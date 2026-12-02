@@ -95,6 +95,11 @@ export function formatMoneyVNDMillion(
     formattedNum = formattedNum.replace(/\.?0+$/, '');
   }
 
+  // Prevent negative zero (-0) display from floating-point residuals
+  if (formattedNum === '-0') {
+    formattedNum = '0';
+  }
+
   // Add thousand separators (commas)
   const parts = formattedNum.split('.');
   parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
@@ -102,7 +107,7 @@ export function formatMoneyVNDMillion(
 
   // Prepend sign if required
   let sign = '';
-  if (options?.signed && num > 0) {
+  if (options?.signed && num > 0 && formattedNum !== '0') {
     sign = '+';
   }
 
@@ -171,6 +176,9 @@ export function formatPercent(value: unknown, decimals = 1): string {
   let formatted = num.toFixed(decimals);
   if (formatted.includes('.')) {
     formatted = formatted.replace(/\.?0+$/, '');
+  }
+  if (formatted === '-0') {
+    formatted = '0';
   }
   return `${formatted}%`;
 }

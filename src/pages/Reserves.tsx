@@ -15,6 +15,7 @@ export const Reserves: React.FC = () => {
     profile: state.profile,
     incomeSchedule: state.incomeSchedule,
     budgetSchedule: state.budgetSchedule,
+    expenseSchedule: state.expenseSchedule,
     lifeEvents: state.lifeEvents,
     assets: state.assets,
     assumptions: state.assumptions,

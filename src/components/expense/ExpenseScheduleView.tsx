@@ -244,7 +244,7 @@ export const ExpenseScheduleView: React.FC = () => {
 
       const totalCatActual = actual;
 
-      if (!isSettled && totalCatActual > budget) {
+      if (!isSettled && totalCatActual > budget + 1e-6) {
         validationWarnings.push(`"${cat.name}" vượt ngân sách (lố ${formatTableMoneyVNDMillion(totalCatActual - budget)}).`);
       }
     });
@@ -442,9 +442,15 @@ export const ExpenseScheduleView: React.FC = () => {
                     </div>
                     <div className="px-4 py-3 bg-white/80 dark:bg-black/20 rounded-xl border border-family-accent/5 flex-1 shadow-sm">
                       <div className="text-[10px] text-family-textMuted font-bold uppercase tracking-widest mb-1">Chênh Lệch</div>
-                      <div className={`text-lg font-bold ${totalBudget - totalActual >= 0 ? 'text-emerald-600' : 'text-red-500'}`}>
-                        {totalBudget - totalActual > 0 ? '+' : ''}{formatTableMoneyVNDMillion(totalBudget - totalActual)}
-                      </div>
+                      {(() => {
+                        const rawTotalRemaining = totalBudget - totalActual;
+                        const totalRemaining = Math.abs(rawTotalRemaining) < 0.005 ? 0 : rawTotalRemaining;
+                        return (
+                          <div className={`text-lg font-bold ${totalRemaining >= 0 ? 'text-emerald-600' : 'text-red-500'}`}>
+                            {totalRemaining > 0 ? '+' : ''}{formatTableMoneyVNDMillion(totalRemaining)}
+                          </div>
+                        );
+                      })()}
                     </div>
                   </div>
                 </div>
@@ -558,7 +564,8 @@ export const ExpenseScheduleView: React.FC = () => {
                     if (val === -1) val = (activeIncome * cat.ratioPercent) / 100;
                     return sum + val;
                   }, 0);
-                  const groupRemaining = groupBudget - groupActual;
+                  const rawGroupRemaining = groupBudget - groupActual;
+                  const groupRemaining = Math.abs(rawGroupRemaining) < 0.005 ? 0 : rawGroupRemaining;
 
                   // Check if group is completely filled (-1 dynamically)
                   const isGroupFilled = leaves.length > 0 && leaves.every(cat => {
@@ -628,7 +635,7 @@ export const ExpenseScheduleView: React.FC = () => {
                             
                             const eventImpact = eventImpacts[cat.id];
                             const totalCatActual = actual + (eventImpact?.total || 0);
-                            const isOver = !isSettled && totalCatActual > budget;
+                            const isOver = !isSettled && totalCatActual > budget + 1e-6;
                             
                             const handleToggleCatFilled = () => {
                               if (isCatFilled) {
@@ -695,7 +702,7 @@ export const ExpenseScheduleView: React.FC = () => {
                                         {isOver && !eventImpact && <span className="text-[9px] text-red-500 font-bold whitespace-nowrap">Vượt mức!</span>}
                                         {eventImpact && (
                                           <div className="text-[11px] text-orange-600 font-bold whitespace-nowrap mt-0.5">
-                                            = {formatTableMoneyVNDMillion(totalCatActual)} <span className="font-medium text-orange-500/80">triệu (Tổng)</span>
+                                            = {formatTableMoneyVNDMillion(totalCatActual)} <span className="font-medium text-orange-500/80">(Tổng)</span>
                                             {isOver && <span className="text-red-500 ml-2">Vượt mức!</span>}
                                           </div>
                                         )}

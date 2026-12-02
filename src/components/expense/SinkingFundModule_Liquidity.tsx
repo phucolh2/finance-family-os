@@ -162,7 +162,7 @@ export const SinkingFundModule_Liquidity: React.FC<SinkingFundModule_LiquidityPr
          balance = currentRow ? currentRow.savingBalance : 0;
          prefix = 'Số dư Quỹ Tiết Kiệm & Dự phòng';
       } else if (sourceId === 'debt_reserve') {
-         balance = (currentRow ? currentRow.debtReserveBalance : 0) + (currentRow ? (currentRow as any)._activeSinkingFundsDebtReserve || 0 : 0);
+         balance = currentRow ? currentRow.debtReserveBalance : 0;
          prefix = 'Quỹ Dự phòng';
       } else if (sourceId.startsWith('expense_surplus')) {
          balance = currentRow ? currentRow.liquidityBalance : 0;

@@ -76,6 +76,14 @@ describe('format utilities', () => {
       expect(formatMoneyVNDMillion(80, { signed: true })).toBe('+80 triệu');
       expect(formatMoneyVNDMillion(-80, { signed: true })).toBe('-80 triệu');
       expect(formatMoneyVNDMillion(0, { signed: true })).toBe('0 triệu');
+      expect(formatMoneyVNDMillion(0.001, { signed: true })).toBe('0 triệu');
+    });
+
+    it('should never output -0 for negative zero or tiny negative residuals', () => {
+      expect(formatMoneyVNDMillion(-0)).toBe('0 triệu');
+      expect(formatMoneyVNDMillion(-1e-15)).toBe('0 triệu');
+      expect(formatMoneyVNDMillion(-0.004)).toBe('0 triệu');
+      expect(formatMoneyVNDMillion(-0.004, { signed: true })).toBe('0 triệu');
     });
 
     it('should strip trailing zeroes', () => {
@@ -131,6 +139,7 @@ describe('format utilities', () => {
     it('should strip trailing zeroes', () => {
       expect(formatPercent(40.0)).toBe('40%');
       expect(formatPercent(40.10, 2)).toBe('40.1%');
+      expect(formatPercent(-0.001)).toBe('0%');
     });
   });
 });
