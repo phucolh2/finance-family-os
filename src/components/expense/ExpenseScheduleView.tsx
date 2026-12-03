@@ -589,38 +589,57 @@ export const ExpenseScheduleView: React.FC = () => {
                     setCategories(newCats);
                   };
 
+                  const usagePct = groupBudget > 0 ? Math.min(100, (groupActual / groupBudget) * 100) : 0;
+                  const barColor =
+                    groupRemaining < 0
+                      ? 'bg-red-500'
+                      : usagePct >= 85
+                        ? 'bg-amber-500'
+                        : 'bg-emerald-500';
+
                   return (
-                    <div key={group.id} className="space-y-2 border border-family-accent/10 rounded-2xl p-4 bg-family-bgDark/5 transition-all">
-                      <div 
-                        className="font-bold text-family-text border-b border-family-accent/10 pb-2 mb-3 flex items-center gap-2 cursor-pointer hover:text-family-accent group"
-                        onClick={() => { toggleGroup(group.id); }}
-                      >
-                        {isExpanded ? <ChevronDown className="w-4 h-4 text-family-textMuted" /> : <ChevronRight className="w-4 h-4 text-family-textMuted" />}
-                        <span>{group.name}</span>
-                        <div className="ml-auto flex items-center gap-2 md:gap-3">
-                          <div className="hidden sm:flex items-center gap-1.5 text-[10px] md:text-xs">
-                            <span className="px-2 py-0.5 bg-gray-100/80 rounded text-gray-500" title="Ngân sách phân bổ">
-                              PB: {formatTableMoneyVNDMillion(groupBudget)}
-                            </span>
-                            <span className="px-2 py-0.5 bg-gray-100/80 rounded text-gray-700 font-medium" title="Thực tế đã chi thường xuyên">
-                              TC: {formatTableMoneyVNDMillion(groupActual)}
-                            </span>
-                            <span className={`px-2 py-0.5 rounded font-bold ${groupRemaining >= 0 ? 'bg-emerald-50 text-emerald-600' : 'bg-red-50 text-red-500'}`} title="Tiền dư">
-                              Dư: {groupRemaining > 0 ? '+' : ''}{formatTableMoneyVNDMillion(groupRemaining)}
-                            </span>
+                    <div key={group.id} className="space-y-2 border border-family-accent/15 rounded-2xl p-4 bg-white/85 shadow-2xs transition-all tabular-nums">
+                      <div className="border-b border-family-accent/10 pb-2.5 mb-3">
+                        <div 
+                          className="font-bold text-family-text flex items-center gap-2 cursor-pointer hover:text-family-accent group"
+                          onClick={() => { toggleGroup(group.id); }}
+                        >
+                          {isExpanded ? <ChevronDown className="w-4 h-4 text-family-textMuted" /> : <ChevronRight className="w-4 h-4 text-family-textMuted" />}
+                          <span>{group.name}</span>
+                          <div className="ml-auto flex items-center gap-2 md:gap-3">
+                            <div className="hidden sm:flex items-center gap-1.5 text-[10px] md:text-xs">
+                              <span className="px-2 py-0.5 bg-family-bgDark/55 border border-family-accent/10 rounded-lg text-family-textMuted" title="Ngân sách phân bổ">
+                                PB: {formatTableMoneyVNDMillion(groupBudget)}
+                              </span>
+                              <span className="px-2 py-0.5 bg-white border border-family-accent/15 rounded-lg text-family-text font-semibold" title="Thực tế đã chi thường xuyên">
+                                TC: {formatTableMoneyVNDMillion(groupActual)}
+                              </span>
+                              <span className={`px-2 py-0.5 rounded-lg font-bold border ${groupRemaining >= 0 ? 'bg-emerald-50 border-emerald-200/70 text-emerald-700' : 'bg-red-50 border-red-200/70 text-red-600'}`} title="Tiền dư">
+                                Dư: {groupRemaining > 0 ? '+' : ''}{formatTableMoneyVNDMillion(groupRemaining)}
+                              </span>
+                            </div>
+                            <div className="sm:hidden text-xs font-bold text-family-textMuted">
+                              {formatTableMoneyVNDMillion(groupBudget)}
+                            </div>
+                            <button 
+                              type="button" 
+                              onClick={handleToggleGroupFilled}
+                              title={isGroupFilled ? "Bỏ dùng hết nhóm" : "Dùng hết toàn bộ nhóm"}
+                              className={`p-1 transition-colors rounded-full hover:bg-black/5 cursor-pointer ${isGroupFilled ? 'text-emerald-500' : 'text-gray-300 hover:text-emerald-400'}`}
+                            >
+                              <CheckCircle2 className="w-5 h-5" />
+                            </button>
                           </div>
-                          <div className="sm:hidden text-xs font-bold text-family-textMuted">
-                            {formatTableMoneyVNDMillion(groupBudget)}
-                          </div>
-                          <button 
-                            type="button" 
-                            onClick={handleToggleGroupFilled}
-                            title={isGroupFilled ? "Bỏ dùng hết nhóm" : "Dùng hết toàn bộ nhóm"}
-                            className={`p-1 transition-colors rounded-full hover:bg-black/5 ${isGroupFilled ? 'text-emerald-500' : 'text-gray-300 hover:text-emerald-400'}`}
-                          >
-                            <CheckCircle2 className="w-5 h-5" />
-                          </button>
                         </div>
+
+                        {groupBudget > 0 && (
+                          <div className="h-1.5 w-full bg-family-bgDark/60 rounded-full overflow-hidden mt-2">
+                            <div
+                              className={`h-full rounded-full transition-all duration-300 ${barColor}`}
+                              style={{ width: `${usagePct}%` }}
+                            />
+                          </div>
+                        )}
                       </div>
                       
                       {isExpanded && (

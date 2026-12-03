@@ -7,6 +7,7 @@ import { DebtLiabilityModule } from '../components/portfolio/DebtLiabilityModule
 import { calculatePMT, safeNumber } from '../utils/math';
 import { HelpTooltip } from '../components/ui/HelpTooltip';
 import { ObservationControls } from '../components/ui/ObservationControls';
+import { PageHeader } from '../components/ui/PageHeader';
 import { runProjection } from '../engines/projectionEngine';
 import { Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ComposedChart, Legend } from 'recharts';
 
@@ -129,109 +130,103 @@ export const DebtManagement: React.FC = () => {
     const getHeroCardProps = () => {
         if (activeDebts.length === 0) {
             return {
-                bg: 'bg-gradient-to-r from-emerald-500/20 to-teal-500/10 border-emerald-500/30',
-                icon: <Heart className="w-12 h-12 text-emerald-400 mb-4" />,
+                bg: 'bg-gradient-to-r from-emerald-50/90 to-teal-50/70 border-emerald-200/80',
+                icon: <Heart className="w-10 h-10 text-emerald-600 mb-3" />,
                 title: 'Tuyệt vời! Gia đình bạn không có khoản nợ nào — Tự do tài chính hoàn toàn.',
                 subtitle: 'Hãy duy trì thói quen chi tiêu lành mạnh và tiếp tục tích lũy tài sản.',
-                textColor: 'text-emerald-300'
+                textColor: 'text-emerald-800'
             };
         }
         if (totalDTI < 30) {
             return {
-                bg: 'bg-gradient-to-r from-emerald-500/20 to-green-500/10 border-emerald-500/30',
-                icon: <ShieldCheck className="w-12 h-12 text-emerald-400 mb-4" />,
+                bg: 'bg-gradient-to-r from-emerald-50/90 to-green-50/70 border-emerald-200/80',
+                icon: <ShieldCheck className="w-10 h-10 text-emerald-600 mb-3" />,
                 title: 'Gia đình bạn đang kiểm soát tốt các khoản nợ.',
                 subtitle: `Tỷ lệ nợ/thu nhập (DTI) ở mức an toàn: ${totalDTI.toFixed(1)}%.`,
-                textColor: 'text-emerald-300'
+                textColor: 'text-emerald-800'
             };
         }
         if (totalDTI <= 50) {
             return {
-                bg: 'bg-gradient-to-r from-yellow-500/20 to-amber-500/10 border-yellow-500/30',
-                icon: <AlertTriangle className="w-12 h-12 text-yellow-400 mb-4" />,
+                bg: 'bg-gradient-to-r from-amber-50/90 to-orange-50/70 border-amber-200/80',
+                icon: <AlertTriangle className="w-10 h-10 text-amber-600 mb-3" />,
                 title: 'Có khoản nợ cần lưu ý — Tỷ lệ nợ/thu nhập đang ở mức trung bình.',
                 subtitle: `DTI hiện tại là ${totalDTI.toFixed(1)}%. Hãy cẩn trọng trước khi nhận thêm nợ mới.`,
-                textColor: 'text-yellow-300'
+                textColor: 'text-amber-800'
             };
         }
         return {
-            bg: 'bg-gradient-to-r from-red-500/20 to-rose-500/10 border-red-500/30',
-            icon: <AlertTriangle className="w-12 h-12 text-red-400 mb-4" />,
+            bg: 'bg-gradient-to-r from-red-50/90 to-rose-50/70 border-red-200/80',
+            icon: <AlertTriangle className="w-10 h-10 text-red-600 mb-3" />,
             title: 'Cảnh báo — Nghĩa vụ nợ vượt ngưỡng an toàn.',
             subtitle: `DTI hiện tại lên tới ${totalDTI.toFixed(1)}%. Cần ưu tiên giảm nợ và cắt giảm chi tiêu ngay lập tức.`,
-            textColor: 'text-red-300'
+            textColor: 'text-red-800'
         };
     };
 
     const heroProps = getHeroCardProps();
 
     return (
-        <div className="space-y-6">
+        <div className="space-y-6 tabular-nums">
             {/* Header */}
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-                <div>
-                    <h1 className="text-2xl font-bold text-family-text flex items-center gap-2">
-                        <Scale className="w-8 h-8 text-family-accent" />
-                        Quản lý Công Nợ Gia đình
-                        <HelpTooltip text="Quản lý toàn diện các khoản vay, đánh giá sức khỏe nợ và lập kế hoạch tất toán hiệu quả." />
-                    </h1>
-                    <p className="text-family-textMuted mt-1">
-                        Kiểm soát nghĩa vụ — Bảo vệ dòng tiền — An tâm tài chính
-                    </p>
-                </div>
-                <ObservationControls />
-            </div>
+            <PageHeader
+                icon={<Scale className="w-5 h-5 text-rose-600" />}
+                title="Quản lý Công Nợ Gia đình"
+                helpText="Quản lý toàn diện các khoản vay, đánh giá sức khỏe nợ và lập kế hoạch tất toán hiệu quả."
+                subtitle="Kiểm soát nghĩa vụ — Bảo vệ dòng tiền — An tâm tài chính"
+                actions={<ObservationControls />}
+            />
 
             {/* Layer 1: Sức khỏe Tổng quan & KPIs */}
             <Card className={`border ${heroProps.bg}`}>
-                <CardContent className="pt-6 flex flex-col items-center text-center">
+                <CardContent className="pt-4 pb-2 flex flex-col items-center text-center">
                     {heroProps.icon}
-                    <h2 className={`text-xl font-semibold mb-2 ${heroProps.textColor}`}>{heroProps.title}</h2>
-                    <p className="text-family-textMuted">{heroProps.subtitle}</p>
+                    <h2 className={`text-lg sm:text-xl font-bold mb-1.5 ${heroProps.textColor}`}>{heroProps.title}</h2>
+                    <p className="text-xs sm:text-sm text-family-textMuted">{heroProps.subtitle}</p>
                 </CardContent>
             </Card>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <Card className="bg-family-bgDark border-family-accent/10">
+                <Card isKpi className="border-l-red-500 bg-white/90 border-family-accent/10">
                     <CardHeader className="pb-2">
-                        <CardTitle className="text-sm font-medium text-family-textMuted flex items-center gap-2">
-                            <Wallet className="w-4 h-4 text-red-400" />
+                        <CardTitle className="text-xs font-sans uppercase tracking-wider text-family-textMuted flex items-center gap-2">
+                            <Wallet className="w-4 h-4 text-red-500" />
                             Dư Nợ Còn Lại
                             <HelpTooltip text="Tổng số tiền gốc còn lại cần phải thanh toán cho tất cả các khoản vay tính đến tháng quan sát." />
                         </CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold text-red-400">
+                        <div className="text-2xl font-extrabold text-red-600">
                             {formatKpiMoneyVNDMillion(totalDebtRemaining)}
                         </div>
                     </CardContent>
                 </Card>
 
-                <Card className="bg-family-bgDark border-family-accent/10">
+                <Card isKpi className="border-l-orange-500 bg-white/90 border-family-accent/10">
                     <CardHeader className="pb-2">
-                        <CardTitle className="text-sm font-medium text-family-textMuted flex items-center gap-2">
-                            <TrendingDown className="w-4 h-4 text-orange-400" />
+                        <CardTitle className="text-xs font-sans uppercase tracking-wider text-family-textMuted flex items-center gap-2">
+                            <TrendingDown className="w-4 h-4 text-orange-500" />
                             Trả Hàng Tháng
                             <HelpTooltip text="Công thức PMT = [P × r × (1 + r)^n] / [(1 + r)^n - 1]. P: Gốc, r: Lãi/tháng, n: Số tháng vay." />
                         </CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold text-orange-400">
+                        <div className="text-2xl font-extrabold text-orange-600">
                             {formatKpiMoneyVNDMillion(totalDebtMonthlyPayment)}
                         </div>
                     </CardContent>
                 </Card>
 
-                <Card className="bg-family-bgDark border-family-accent/10">
+                <Card isKpi className="border-l-blue-500 bg-white/90 border-family-accent/10">
                     <CardHeader className="pb-2">
-                        <CardTitle className="text-sm font-medium text-family-textMuted flex items-center gap-2">
-                            <Scale className="w-4 h-4 text-blue-400" />
+                        <CardTitle className="text-xs font-sans uppercase tracking-wider text-family-textMuted flex items-center gap-2">
+                            <Scale className="w-4 h-4 text-blue-500" />
                             Tỷ lệ Nợ/Thu nhập
                             <HelpTooltip text="Công thức DTI = (Trả Hàng Tháng / Tổng Thu Nhập) × 100%. Lấy thu nhập gần nhất so với Tháng quan sát." />
                         </CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <div className={`text-2xl font-bold ${totalDTI < 36 ? 'text-emerald-400' : totalDTI <= 50 ? 'text-yellow-400' : 'text-red-400'}`}>
+                        <div className={`text-2xl font-extrabold ${totalDTI < 36 ? 'text-emerald-600' : totalDTI <= 50 ? 'text-amber-600' : 'text-red-600'}`}>
                             {totalDTI.toFixed(1)}%
                         </div>
                     </CardContent>

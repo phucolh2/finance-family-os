@@ -311,7 +311,7 @@ export const MonthlyReport: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6 max-w-6xl mx-auto pb-12 print:p-0 print:space-y-4 print:max-w-none text-family-text">
+    <div className="space-y-6 max-w-6xl mx-auto pb-12 print:p-0 print:space-y-4 print:max-w-none text-family-text tabular-nums">
       {/* Top Header / Bar */}
       <div className="glass-panel rounded-3xl p-5 md:p-6 border border-family-accent/15 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 print:border-none print:shadow-none print:p-0">
         <div>

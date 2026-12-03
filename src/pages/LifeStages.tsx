@@ -22,6 +22,7 @@ import { ExpenseScheduleView } from '../components/expense/ExpenseScheduleView';
 import { LiquidityBreakdownTable } from '../components/expense/LiquidityBreakdownTable';
 import { SavingsAndLiquidityView } from '../components/expense/SavingsAndLiquidityView';
 import { ObservationControls } from '../components/ui/ObservationControls';
+import { PageHeader } from '../components/ui/PageHeader';
 import { SmartAllocationAdvisorModal } from '../components/ui/SmartAllocationAdvisorModal';
 import { createAdvisorSnapshot } from '../engines/SmartAllocationAdvisor';
 import { runProjection } from '../engines/projectionEngine';
@@ -679,59 +680,56 @@ export const LifeStages: React.FC = () => {
       )}
 
       {/* Header Area */}
-      <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
-        <div className="flex-1">
-          <h1 className="text-3xl font-serif font-bold text-family-text flex items-center gap-3">
-            <Milestone className="w-8 h-8 text-family-accent shrink-0" /> Quản lý Chi tiêu
-            <HelpTooltip text="Ghi chép các khoản chi tiêu linh hoạt phát sinh ngoài kế hoạch (mua sắm lớn, du lịch, mua xe...) và đối chiếu với ngân sách hàng tháng để kiểm soát dòng tiền." />
-          </h1>
-          <p className="text-sm text-family-textMuted mt-1">
-            Ghi chép các khoản chi tiêu và đối chiếu với ngân sách hàng tháng để kiểm soát tài chính chính xác.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-3 shrink-0">
-          <ObservationControls />
-        </div>
-      </div>
+      <PageHeader
+        icon={<Milestone className="w-5 h-5 text-family-accent" />}
+        title="Quản lý Chi tiêu"
+        helpText="Ghi chép các khoản chi tiêu linh hoạt phát sinh ngoài kế hoạch (mua sắm lớn, du lịch, mua xe...) và đối chiếu với ngân sách hàng tháng để kiểm soát dòng tiền."
+        subtitle="Ghi chép các khoản chi tiêu và đối chiếu với ngân sách hàng tháng để kiểm soát tài chính chính xác."
+        actions={<ObservationControls />}
+      />
 
-      {/* Tabs */}
-      <div className="flex space-x-2 border-b border-gray-200">
+      {/* Segmented Tabs */}
+      <div className="inline-flex flex-wrap gap-1.5 p-1.5 rounded-2xl bg-family-bgDark/55 border border-family-accent/15 shadow-2xs">
         <button
+          type="button"
           onClick={() => { setActiveTab('expense_overview'); }}
-          className={`py-2 px-4 text-sm font-semibold transition-colors border-b-2 ${
+          className={`py-2 px-4 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
             activeTab === 'expense_overview' 
-              ? 'border-family-accent text-family-accent' 
-              : 'border-transparent text-gray-500 hover:text-gray-700'
+              ? 'bg-family-accent text-white shadow-sm shadow-family-accent/25' 
+              : 'text-family-textMuted hover:text-family-text hover:bg-white/60'
           }`}
         >
           Tổng quan
         </button>
         <button
+          type="button"
           onClick={() => { setActiveTab('monthly_reconciliation'); }}
-          className={`py-2 px-4 text-sm font-semibold transition-colors border-b-2 ${
+          className={`py-2 px-4 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
             activeTab === 'monthly_reconciliation' 
-              ? 'border-family-accent text-family-accent' 
-              : 'border-transparent text-gray-500 hover:text-gray-700'
+              ? 'bg-family-accent text-white shadow-sm shadow-family-accent/25' 
+              : 'text-family-textMuted hover:text-family-text hover:bg-white/60'
           }`}
         >
           Chi tiêu thường xuyên
         </button>
         <button
+          type="button"
           onClick={() => { setActiveTab('timeline'); }}
-          className={`py-2 px-4 text-sm font-semibold transition-colors border-b-2 ${
+          className={`py-2 px-4 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
             activeTab === 'timeline' 
-              ? 'border-family-accent text-family-accent' 
-              : 'border-transparent text-gray-500 hover:text-gray-700'
+              ? 'bg-family-accent text-white shadow-sm shadow-family-accent/25' 
+              : 'text-family-textMuted hover:text-family-text hover:bg-white/60'
           }`}
         >
           Chi tiêu linh hoạt
         </button>
         <button
+          type="button"
           onClick={() => { setActiveTab('savings_liquidity'); }}
-          className={`py-2 px-4 text-sm font-semibold transition-colors border-b-2 ${
+          className={`py-2 px-4 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
             activeTab === 'savings_liquidity' 
-              ? 'border-family-accent text-family-accent' 
-              : 'border-transparent text-gray-500 hover:text-gray-700'
+              ? 'bg-family-accent text-white shadow-sm shadow-family-accent/25' 
+              : 'text-family-textMuted hover:text-family-text hover:bg-white/60'
           }`}
         >
           Tiết kiệm & Thanh khoản

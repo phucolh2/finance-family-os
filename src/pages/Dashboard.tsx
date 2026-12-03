@@ -37,11 +37,13 @@ import {
   Scale,
   TrendingDown,
   ShieldCheck,
-  FileSpreadsheet
+  FileSpreadsheet,
+  LayoutDashboard
 } from 'lucide-react';
 import { HelpTooltip } from '../components/ui/HelpTooltip';
 import { safeNumber } from '../utils/math';
 import { ObservationControls } from '../components/ui/ObservationControls';
+import { PageHeader } from '../components/ui/PageHeader';
 import { DailyQuote } from '../components/ui/DailyQuote';
 import { ReminderWidget } from '../components/ui/ReminderWidget';
 
@@ -265,23 +267,20 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
   ].filter(item => item.value > 0);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 tabular-nums">
       {/* Page Header */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6 relative">
-        <div className="relative z-10">
-          <h1 className="text-3xl font-serif font-bold text-family-text flex items-center gap-2 mb-2">
-            Tổng quan tài chính gia đình
-            <HelpTooltip text="Bản sao kỹ thuật số hiển thị KPIs động, AI Twin Advisor và phân tích tài sản ròng/dòng tiền." />
-          </h1>
-          <div className="h-1 w-20 bg-gradient-to-r from-family-accent to-transparent rounded-full mb-3" />
-          <p className="text-sm text-family-textMuted max-w-xl">
-            Bản sao kỹ thuật số tài chính (Financial Digital Twin) của hai vợ chồng <strong className="text-family-text">{state.profile.husbandName} & {state.profile.wifeName}</strong>.
-          </p>
-        </div>
-        <div className="relative z-10">
-          <ObservationControls />
-        </div>
-      </div>
+      <PageHeader
+        icon={<LayoutDashboard className="w-5 h-5 text-indigo-600" />}
+        title="Tổng quan tài chính gia đình"
+        helpText="Bản sao kỹ thuật số hiển thị KPIs động, AI Twin Advisor và phân tích tài sản ròng/dòng tiền."
+        subtitle={
+          <>
+            Bản sao kỹ thuật số tài chính (Financial Digital Twin) của hai vợ chồng{' '}
+            <strong className="text-family-text">{state.profile.husbandName} &amp; {state.profile.wifeName}</strong>.
+          </>
+        }
+        actions={<ObservationControls />}
+      />
 
       <DailyQuote />
 

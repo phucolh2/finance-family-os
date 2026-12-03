@@ -30,12 +30,12 @@ export const PortfolioFundCard: React.FC<FundCardProps> = ({
               <p className="text-xs font-semibold text-blue-600 uppercase tracking-wider">Tài sản mục tiêu: {fund.targetAssetType}</p>
             </div>
           </div>
-          <div className="flex gap-2">
-            <button onClick={onEdit} className="text-slate-400 hover:text-blue-500 transition-colors opacity-0 group-hover:opacity-100">
-              <Edit className="w-4 h-4" />
+          <div className="flex gap-1.5 bg-slate-50 p-1 rounded-xl border border-slate-100">
+            <button type="button" onClick={onEdit} title="Chỉnh sửa quỹ" className="p-1.5 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition-colors opacity-80 sm:opacity-65 group-hover:opacity-100 cursor-pointer">
+              <Edit className="w-3.5 h-3.5" />
             </button>
-            <button onClick={onDelete} className="text-slate-400 hover:text-red-500 transition-colors opacity-0 group-hover:opacity-100">
-              <Trash2 className="w-4 h-4" />
+            <button type="button" onClick={onDelete} title="Xóa quỹ" className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors opacity-80 sm:opacity-65 group-hover:opacity-100 cursor-pointer">
+              <Trash2 className="w-3.5 h-3.5" />
             </button>
           </div>
         </div>
@@ -65,9 +65,11 @@ export const PortfolioFundCard: React.FC<FundCardProps> = ({
           <div className="flex justify-between items-end mb-2">
             <div>
               <p className="text-xs text-slate-500 mb-1">Vốn hóa hiện tại / Mục tiêu</p>
-              <div className="flex items-baseline gap-1.5">
+              <div className="flex items-baseline gap-1.5 flex-wrap tabular-nums">
                 <span className="text-xl font-bold text-slate-800">{formatMoney(balance)}</span>
-                <span className="text-sm text-slate-500 font-medium">/ {formatMoney(fund.targetAmount)}</span>
+                <span className="text-sm text-slate-500 font-medium">
+                  / {fund.targetAmount > 0 ? formatMoney(fund.targetAmount) : 'Tích lũy mở'}
+                </span>
               </div>
               <p className="text-[11px] text-slate-500 mt-1">
                 Vốn thực góp: <span className="font-medium text-slate-700">{formatMoney(totalDeposited)}</span>

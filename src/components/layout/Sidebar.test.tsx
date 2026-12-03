@@ -50,4 +50,11 @@ describe('Sidebar', () => {
     
     expect(onCloseMobileMock).toHaveBeenCalledTimes(1);
   });
+
+  it('filters navigation items with Vietnamese diacritic-insensitive search', () => {
+    render(<Sidebar {...defaultProps} />);
+    const searchInput = screen.getByPlaceholderText(/Tìm nhanh mục/i);
+    fireEvent.change(searchInput, { target: { value: 'du phong' } });
+    expect(screen.getByText('Quỹ Dự phòng')).toBeInTheDocument();
+  });
 });

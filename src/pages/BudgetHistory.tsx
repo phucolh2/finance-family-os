@@ -4,7 +4,7 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../co
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { WarningBox } from '../components/ui/WarningBox';
-import { Trash2, Plus, Save, BarChart2, Check, Sliders, AlertTriangle, Sparkles } from 'lucide-react';
+import { Trash2, Plus, Save, BarChart2, Check, Sliders, AlertTriangle, Sparkles, PieChart as PieChartIcon } from 'lucide-react';
 import type { BudgetTreeNode } from '../types/budget';
 import { BudgetVersionCompareChart } from '../components/budget/BudgetVersionCompareChart';
 import { BudgetHistoryTrendChart } from '../components/budget/BudgetHistoryTrendChart';
@@ -15,6 +15,7 @@ import { BudgetTreeNodeRow } from '../components/budget/BudgetTreeNodeRow';
 import { rebuildTreeFromFlatRatios } from '../engines/budgetEngine';
 import { DEFAULT_BUDGET_TREE, DEFAULT_FAMILY_PROFILE, DEFAULT_ASSUMPTIONS } from '../data/defaultInputs';
 import { ObservationControls } from '../components/ui/ObservationControls';
+import { PageHeader } from '../components/ui/PageHeader';
 import { HelpTooltip } from '../components/ui/HelpTooltip';
 import { SmartAllocationAdvisorModal } from '../components/ui/SmartAllocationAdvisorModal';
 import { createAdvisorSnapshot } from '../engines/SmartAllocationAdvisor';
@@ -517,18 +518,13 @@ export const BudgetHistory: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Top Page Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-serif font-bold text-family-text flex items-center gap-3">
-            Phân Bổ Ngân Sách
-            <HelpTooltip text="Quản lý và thay đổi tỷ lệ phần trăm phân bổ dòng tiền tại các mốc thời gian khác nhau." />
-          </h1>
-          <p className="text-sm text-family-textMuted mt-1">
-            Quản lý và trực quan hóa cơ cấu ngân sách gia đình qua các mốc thời gian cuộc đời.
-          </p>
-        </div>
-        <ObservationControls />
-      </div>
+      <PageHeader
+        icon={<PieChartIcon className="w-5 h-5 text-cyan-600" />}
+        title="Phân Bổ Ngân Sách"
+        helpText="Quản lý và thay đổi tỷ lệ phần trăm phân bổ dòng tiền tại các mốc thời gian khác nhau."
+        subtitle="Quản lý và trực quan hóa cơ cấu ngân sách 4 trụ cột của gia đình qua các mốc thời gian cuộc đời."
+        actions={<ObservationControls />}
+      />
 
 
       
@@ -992,55 +988,87 @@ export const BudgetHistory: React.FC = () => {
                 </CardHeader>
 
                 <CardContent className="pt-6 space-y-4">
-                  {/* Bộ chuyển chế độ nhập: % hoặc số tiền (triệu) */}
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-family-bgDark/30 border border-family-accent/10 rounded-2xl px-4 py-3">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-xs font-bold text-family-text flex items-center gap-1">
-                        Nhập theo
-                        <HelpTooltip text="Chọn nhập tỷ lệ (%) hoặc số tiền (triệu VND). Dữ liệu luôn được lưu dưới dạng tỷ lệ %, số tiền chỉ là giá trị quy đổi theo gốc phân bổ: số tiền = gốc × % / 100. Khi thu nhập các tháng sau thay đổi, số tiền sẽ thay đổi theo tỷ lệ; nhập 'Số tiền phân bổ' ở trên để ghim gốc cố định." />
-                      </span>
-                      <div className="inline-flex rounded-xl border border-family-accent/20 overflow-hidden text-xs font-bold">
-                        <button
-                          type="button"
-                          onClick={() => { setInputMode('percent'); }}
-                          className={`px-3 py-1.5 transition-colors ${effectiveInputMode === 'percent' ? 'bg-family-accent text-white' : 'bg-white text-family-textMuted hover:bg-family-bgDark/40'}`}
-                        >
-                          Tỷ lệ (%)
-                        </button>
-                        <button
-                          type="button"
-                          disabled={!canUseAmountMode}
-                          onClick={() => { setInputMode('amount'); }}
-                          title={canUseAmountMode ? undefined : 'Cần có thu nhập hoặc Số tiền phân bổ lớn hơn 0 để quy đổi'}
-                          className={`px-3 py-1.5 transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${effectiveInputMode === 'amount' ? 'bg-family-accent text-white' : 'bg-white text-family-textMuted hover:bg-family-bgDark/40'}`}
-                        >
-                          Số tiền (triệu)
-                        </button>
+                  {/* Sticky Allocation & Mode Bar */}
+                  <div className="sticky top-0 md:top-[52px] z-20 bg-white/95 backdrop-blur-xl border border-family-accent/20 rounded-2xl px-4 py-3 shadow-family-sm space-y-2.5 tabular-nums">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-xs font-bold text-family-text flex items-center gap-1">
+                          Nhập theo
+                          <HelpTooltip text="Chọn nhập tỷ lệ (%) hoặc số tiền (triệu VND). Dữ liệu luôn được lưu dưới dạng tỷ lệ %, số tiền chỉ là giá trị quy đổi theo gốc phân bổ: số tiền = gốc × % / 100. Khi thu nhập các tháng sau thay đổi, số tiền sẽ thay đổi theo tỷ lệ; nhập 'Số tiền phân bổ' ở trên để ghim gốc cố định." />
+                        </span>
+                        <div className="inline-flex rounded-xl border border-family-accent/20 bg-family-bgDark/40 p-0.5 overflow-hidden text-xs font-bold">
+                          <button
+                            type="button"
+                            onClick={() => { setInputMode('percent'); }}
+                            className={`px-3 py-1 rounded-lg transition-all cursor-pointer ${effectiveInputMode === 'percent' ? 'bg-family-accent text-white shadow-2xs' : 'text-family-textMuted hover:text-family-text'}`}
+                          >
+                            Tỷ lệ (%)
+                          </button>
+                          <button
+                            type="button"
+                            disabled={!canUseAmountMode}
+                            onClick={() => { setInputMode('amount'); }}
+                            title={canUseAmountMode ? undefined : 'Cần có thu nhập hoặc Số tiền phân bổ lớn hơn 0 để quy đổi'}
+                            className={`px-3 py-1 rounded-lg transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${effectiveInputMode === 'amount' ? 'bg-family-accent text-white shadow-2xs' : 'text-family-textMuted hover:text-family-text'}`}
+                          >
+                            Số tiền (triệu)
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between sm:justify-end gap-3 flex-wrap">
+                        {canUseAmountMode ? (
+                          <div className="text-xs text-family-textMuted sm:text-right space-y-0.5">
+                            <div>
+                              Quy đổi theo {isBaseFromIncome ? `thu nhập tháng ${editMonth}/${editYear}` : 'số tiền phân bổ đã nhập'} ={' '}
+                              <span className="font-bold text-family-text">{formatTableMoneyVNDMillion(liveBase)}</span>
+                            </div>
+                            <div>
+                              Đã phân bổ{' '}
+                              <span className={`font-bold ${Math.abs(totalRatio - 100) <= 0.05 ? 'text-emerald-700' : 'text-amber-700'}`}>
+                                {formatTableMoneyVNDMillion((liveBase * totalRatio) / 100)}
+                              </span>
+                              {' '}({roundRatio(totalRatio)}%)
+                              {Math.abs(totalRatio - 100) > 0.05 && (
+                                <span className="font-bold text-amber-600">
+                                  {' '}— {totalRatio < 100 ? 'còn thiếu' : 'vượt'}{' '}
+                                  {formatTableMoneyVNDMillion(Math.abs(liveBase - (liveBase * totalRatio) / 100))}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="text-xs text-amber-600 font-medium">
+                            Chưa có thu nhập hoặc số tiền phân bổ để quy đổi sang số tiền.
+                          </div>
+                        )}
+
+                        {isDirty && (
+                          <Button
+                            size="sm"
+                            onClick={handleSaveChanges}
+                            disabled={Math.abs(totalRatio - 100) > 0.05}
+                            className="h-8 text-xs shrink-0"
+                          >
+                            <Save className="w-3.5 h-3.5" /> Lưu mốc
+                          </Button>
+                        )}
                       </div>
                     </div>
-                    {canUseAmountMode ? (
-                      <div className="text-xs text-family-textMuted sm:text-right space-y-0.5">
-                        <div>
-                          Quy đổi theo {isBaseFromIncome ? `thu nhập tháng ${editMonth}/${editYear}` : 'số tiền phân bổ đã nhập'} ={' '}
-                          <span className="font-bold text-family-text">{formatTableMoneyVNDMillion(liveBase)}</span>
-                        </div>
-                        <div>
-                          Đã phân bổ{' '}
-                          <span className="font-bold text-family-text">{formatTableMoneyVNDMillion((liveBase * totalRatio) / 100)}</span>
-                          {' '}({roundRatio(totalRatio)}%)
-                          {Math.abs(totalRatio - 100) > 0.05 && (
-                            <span className="font-bold text-amber-600">
-                              {' '}— {totalRatio < 100 ? 'còn thiếu' : 'vượt'}{' '}
-                              {formatTableMoneyVNDMillion(Math.abs(liveBase - (liveBase * totalRatio) / 100))}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="text-xs text-amber-600 font-medium">
-                        Chưa có thu nhập hoặc số tiền phân bổ để quy đổi sang số tiền.
-                      </div>
-                    )}
+
+                    {/* Visual Allocation Progress Bar */}
+                    <div className="h-1.5 w-full bg-family-bgDark rounded-full overflow-hidden">
+                      <div
+                        className={`h-full rounded-full transition-all duration-300 ${
+                          Math.abs(totalRatio - 100) <= 0.05
+                            ? 'bg-emerald-500'
+                            : totalRatio > 100
+                              ? 'bg-red-500'
+                              : 'bg-amber-500'
+                        }`}
+                        style={{ width: `${Math.min(100, Math.max(0, totalRatio))}%` }}
+                      />
+                    </div>
                   </div>
                   {Math.abs(totalRatio - 100) > 0.05 && (
                     <WarningBox

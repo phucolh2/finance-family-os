@@ -10,10 +10,11 @@ import { calculateIncome } from '../engines/incomeEngine';
 import { formatTableMoneyVNDMillion, formatKpiMoneyVNDMillion } from '../utils/format';
 import { isWithinObservationPeriod, getPeriodGuardMessage } from '../utils/periodGuard';
 import { safeNumber } from '../utils/math';
-import { Trash2, Plus, Save, BarChart2, Check, Sliders, AlertTriangle } from 'lucide-react';
+import { Trash2, Plus, Save, BarChart2, Check, Sliders, AlertTriangle, TrendingUp } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { IncomePassiveActiveChart, IncomeCumulativeChart } from '../components/income/IncomeAreaCharts';
 import { ObservationControls } from '../components/ui/ObservationControls';
+import { PageHeader } from '../components/ui/PageHeader';
 import { HelpTooltip } from '../components/ui/HelpTooltip';
 import type { IncomeType } from '../types/finance';
 
@@ -253,18 +254,13 @@ export const IncomeSchedule: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Top Page Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-serif font-bold text-family-text flex items-center gap-2">
-            Kế hoạch Thu nhập
-            <HelpTooltip text="Thiết lập các mốc thời gian tăng giảm lương, thưởng, hoặc thêm nguồn thu mới. Hệ thống sẽ mô phỏng dựa trên các mốc này." />
-          </h1>
-          <p className="text-sm text-family-textMuted mt-1">
-            Quản lý và trực quan hóa lịch trình phát triển các nguồn thu nhập theo thời gian.
-          </p>
-        </div>
-        <ObservationControls />
-      </div>
+      <PageHeader
+        icon={<TrendingUp className="w-5 h-5 text-emerald-600" />}
+        title="Kế hoạch Thu nhập"
+        helpText="Thiết lập các mốc thời gian tăng giảm lương, thưởng, hoặc thêm nguồn thu mới. Hệ thống sẽ mô phỏng dựa trên các mốc này."
+        subtitle="Quản lý và trực quan hóa lịch trình phát triển các nguồn thu nhập chủ động & thụ động theo thời gian."
+        actions={<ObservationControls />}
+      />
 
       
       {/* Workspace tab selectors */}

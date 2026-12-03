@@ -6,6 +6,7 @@ import { useAppContext } from '../context/AppContext';
 import { HelpTooltip } from '../components/ui/HelpTooltip';
 import { TransferForm } from '../components/transfer/TransferForm';
 import { ObservationControls } from '../components/ui/ObservationControls';
+import { PageHeader } from '../components/ui/PageHeader';
 import { formatMoneyVNDMillion } from '../utils/format';
 
 import { useLiquidityBreakdown } from '../hooks/useLiquidityBreakdown';
@@ -105,21 +106,14 @@ export const FundTransfers: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-500">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-2xl font-serif font-bold text-family-text flex items-center gap-2">
-            <ArrowRightLeft className="w-6 h-6 text-blue-500" />
-            Điều Chuyển Dòng Tiền
-          </h2>
-          <p className="text-family-textMuted text-sm mt-1">
-            Ghi nhận và mô phỏng các nghiệp vụ chuyển tiền thực tế giữa các nguồn.
-          </p>
-        </div>
-        <div className="flex items-center gap-4">
-          <ObservationControls />
-        </div>
-      </div>
+    <div className="space-y-6 tabular-nums">
+      <PageHeader
+        icon={<ArrowRightLeft className="w-5 h-5 text-orange-600" />}
+        title="Điều Chuyển Dòng Tiền"
+        helpText="Ghi nhận các nghiệp vụ điều chuyển tiền nội bộ giữa các quỹ tổng và quỹ sinh hoạt theo quy chuẩn an toàn của gia đình."
+        subtitle="Ghi nhận và mô phỏng các nghiệp vụ chuyển tiền thực tế giữa các nguồn."
+        actions={<ObservationControls />}
+      />
 
       {showTransferForm && (
          <div className="mb-8">

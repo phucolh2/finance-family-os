@@ -30,11 +30,11 @@ export const SavingsFundCard: React.FC<FundCardProps> = ({
               <p className="text-[11px] font-semibold text-emerald-700 uppercase tracking-wider">Tích luỹ an toàn</p>
             </div>
           </div>
-          <div className="flex gap-2 bg-white/50 p-1 rounded-lg">
-            <button onClick={onEdit} className="text-emerald-400 hover:text-emerald-600 p-1 transition-colors opacity-0 group-hover:opacity-100 bg-white rounded shadow-sm">
+          <div className="flex gap-1.5 bg-white/80 p-1 rounded-xl border border-emerald-100">
+            <button type="button" onClick={onEdit} title="Chỉnh sửa quỹ" className="text-emerald-500 hover:text-emerald-700 p-1.5 transition-colors opacity-80 sm:opacity-65 group-hover:opacity-100 hover:bg-emerald-50 rounded-lg cursor-pointer">
               <Edit className="w-3.5 h-3.5" />
             </button>
-            <button onClick={onDelete} className="text-red-300 hover:text-red-500 p-1 transition-colors opacity-0 group-hover:opacity-100 bg-white rounded shadow-sm">
+            <button type="button" onClick={onDelete} title="Xóa quỹ" className="text-red-400 hover:text-red-600 p-1.5 transition-colors opacity-80 sm:opacity-65 group-hover:opacity-100 hover:bg-red-50 rounded-lg cursor-pointer">
               <Trash2 className="w-3.5 h-3.5" />
             </button>
           </div>
@@ -65,9 +65,11 @@ export const SavingsFundCard: React.FC<FundCardProps> = ({
           <div className="flex justify-between items-end mb-2">
             <div>
               <p className="text-[11px] font-medium text-emerald-800/60 mb-1">Tổng tiền tích lũy / Mục tiêu</p>
-              <div className="flex items-baseline gap-2">
-                <span className="text-2xl font-black text-emerald-700">{formatMoney(balance)}</span>
-                <span className="text-sm text-emerald-800/50 font-bold">/ {formatMoney(fund.targetAmount)}</span>
+              <div className="flex items-baseline gap-2 flex-wrap">
+                <span className="text-2xl font-black text-emerald-700 tabular-nums">{formatMoney(balance)}</span>
+                <span className="text-sm text-emerald-800/55 font-bold tabular-nums">
+                  / {fund.targetAmount > 0 ? formatMoney(fund.targetAmount) : 'Tích lũy mở'}
+                </span>
               </div>
               <p className="text-[11px] text-emerald-800/70 mt-1.5 flex items-center gap-1">
                 Gốc nộp vào: <span className="font-bold text-emerald-900">{formatMoney(totalDisbursed)}</span>

@@ -70,12 +70,22 @@ export const BudgetTreeNodeRow: React.FC<BudgetTreeNodeRowProps> = ({
     zIndex: isDragging ? 1 : 0,
   };
 
+  const pillarKey = node.classification && BUDGET_PILLARS[node.classification] ? node.classification : 'debt_reserve';
+  const groupLeftStripe =
+    pillarKey === 'expense'
+      ? 'border-l-4 border-l-rose-400'
+      : pillarKey === 'investment'
+        ? 'border-l-4 border-l-blue-500'
+        : pillarKey === 'savings'
+          ? 'border-l-4 border-l-emerald-500'
+          : 'border-l-4 border-l-amber-500';
+
   return (
-    <div ref={setNodeRef} style={style} className={`space-y-2 ${indentClass}`}>
-      <div className={`flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl border transition-all ${
+    <div ref={setNodeRef} style={style} className={`space-y-2 tabular-nums ${indentClass}`}>
+      <div className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 px-4 py-3.5 rounded-2xl border transition-all ${
         isGroup 
-          ? 'bg-family-bgDark/40 border-family-accent/15 shadow-md' 
-          : 'bg-family-bgDark/20 border-family-accent/5 hover:border-family-accent/10'
+          ? `bg-white/92 border-family-accent/15 shadow-family-xs hover:border-family-accent/30 ${groupLeftStripe}` 
+          : 'bg-family-bgDark/25 border-family-accent/10 hover:bg-white/80 hover:border-family-accent/20'
       } ${!node.isActive ? 'opacity-50' : ''}`}>
         
         {/* Left Side: Expand toggle, Name, Notes, Type info */}

@@ -14,6 +14,7 @@ import { PortfolioRadarChart } from '../components/portfolio/PortfolioRadarChart
 import { Briefcase, PlusCircle, Trash2 } from 'lucide-react';
 import type { AssetType } from '../types/portfolio';
 import { ObservationControls } from '../components/ui/ObservationControls';
+import { PageHeader } from '../components/ui/PageHeader';
 import { HelpTooltip } from '../components/ui/HelpTooltip';
 import { isWithinObservationPeriod, getPeriodGuardMessage } from '../utils/periodGuard';
 
@@ -254,18 +255,13 @@ export const Portfolio: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Top Page Header */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div className="w-full">
-          <h1 className="text-3xl font-serif font-bold text-family-text flex items-center gap-3">
-            <Briefcase className="w-8 h-8 text-family-accent" /> Danh mục Đầu tư
-            <HelpTooltip text="Bảng điều khiển trung tâm quản lý cấu trúc tài sản đầu tư, đánh giá mức độ rủi ro và hiệu suất của các thương vụ." />
-          </h1>
-          <p className="text-sm text-family-textMuted mt-1">
-            Quản lý và trực quan hóa phân bổ tài sản thực tế dựa trên danh sách thương vụ chi tiết.
-          </p>
-        </div>
-        <ObservationControls />
-      </div>
+      <PageHeader
+        icon={<Briefcase className="w-5 h-5 text-blue-600" />}
+        title="Danh mục Đầu tư"
+        helpText="Bảng điều khiển trung tâm quản lý cấu trúc tài sản đầu tư, đánh giá mức độ rủi ro và hiệu suất của các thương vụ."
+        subtitle="Quản lý và trực quan hóa phân bổ tài sản thực tế dựa trên danh sách thương vụ chi tiết."
+        actions={<ObservationControls />}
+      />
       
 
 

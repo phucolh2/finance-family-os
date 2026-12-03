@@ -7,7 +7,8 @@ import { WarningBox } from '../components/ui/WarningBox';
 import { Download, Upload, ShieldAlert, CheckCircle2, Plus, Trash2, Edit2, X, Save, Cloud } from 'lucide-react';
 import { validateAppState } from '../utils/migration';
 import type { NonTermInterestRatePeriod, IncomeCategory } from '../types/finance';
-import { Clock, History } from 'lucide-react';
+import { Clock, History, Settings as SettingsIcon } from 'lucide-react';
+import { PageHeader } from '../components/ui/PageHeader';
 import { HelpTooltip } from '../components/ui/HelpTooltip';
 import { createDataSummary, formatSummaryLines } from '../utils/dataSummary';
 import type { DataSummary } from '../utils/dataSummary';
@@ -596,9 +597,14 @@ export const Settings: React.FC = () => {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-serif font-bold text-family-text">Cài đặt & Đồng bộ</h1>
+        <PageHeader
+          icon={<SettingsIcon className="w-5 h-5 text-stone-600" />}
+          title="Cài đặt & Đồng bộ"
+          helpText="Cấu hình tỷ trọng tài sản mục tiêu, danh mục thu nhập, giả định vĩ mô, đồng bộ 100% Cloud Firestore và sao lưu an toàn."
+          subtitle="Quản lý cài đặt ứng dụng PWA, đồng bộ Cloud, sao lưu dữ liệu và kiểm soát phiên bản của Hệ điều hành tài chính gia đình."
+        />
         <p className="text-sm text-family-textMuted mt-1">
-          Quản lý cài đặt ứng dụng PWA, đồng bộ Cloud, sao lưu dữ liệu và kiểm soát phiên bản của Hệ điều hành tài chính gia đình.
+
         </p>
       </div>
 

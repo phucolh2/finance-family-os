@@ -718,7 +718,7 @@ export const LoveCorner: React.FC<LoveCornerProps> = ({ isHidden = false }) => {
     <>
       {/* NÚT BẤM NỔI TRÒN ĐỒNG BỘ DOCK (Love Corner) */}
       <div 
-        className={`fixed bottom-4 sm:bottom-6 right-4 sm:right-6 z-40 print:hidden flex items-center justify-end transition-all duration-300 ${
+        className={`fixed bottom-20 md:bottom-6 right-4 sm:right-6 z-40 print:hidden flex items-center justify-end transition-all duration-300 ${
           isHidden ? 'opacity-0 pointer-events-none scale-75' : 'opacity-100 scale-100'
         }`}
       >

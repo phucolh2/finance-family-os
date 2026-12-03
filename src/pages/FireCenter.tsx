@@ -15,7 +15,8 @@ import {
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { Flame, BookOpen, Play, CheckCircle2, AlertTriangle } from 'lucide-react';
 import type { MonteCarloOutput } from '../engines/monteCarloEngine';
-import { HelpTooltip } from '../components/ui/HelpTooltip';
+import { PageHeader } from '../components/ui/PageHeader';
+import { ObservationControls } from '../components/ui/ObservationControls';
 import { useLiquidityBreakdown } from '../hooks/useLiquidityBreakdown';
 
 export const FireCenter: React.FC = () => {
@@ -89,18 +90,14 @@ export const FireCenter: React.FC = () => {
   }));
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-serif font-bold text-family-text flex items-center gap-3">
-            <Flame className="w-8 h-8 text-family-accent animate-pulse" /> FIRE Center
-            <HelpTooltip text="Lộ trình tự do tài chính và giả lập thị trường Monte Carlo 1,000 lần thử ngẫu nhiên dưới biến động." />
-          </h1>
-          <p className="text-sm text-family-textMuted mt-1">
-            Điểm tựa hoạch định tự do tài chính (Financial Independence, Retire Early) và giả lập rủi ro biến động.
-          </p>
-        </div>
-      </div>
+    <div className="space-y-6 tabular-nums">
+      <PageHeader
+        icon={<Flame className="w-5 h-5 text-red-500 animate-pulse" />}
+        title="FIRE Center"
+        helpText="Lộ trình tự do tài chính và giả lập thị trường Monte Carlo 1,000 lần thử ngẫu nhiên dưới biến động."
+        subtitle="Điểm tựa hoạch định tự do tài chính (Financial Independence, Retire Early) và giả lập rủi ro biến động."
+        actions={<ObservationControls />}
+      />
 
       {/* KPI Matrix */}
       <div className="grid grid-cols-2 md:grid-cols-5 gap-4">

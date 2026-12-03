@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { HelpCircle } from 'lucide-react';
 
 interface HelpTooltipProps {
@@ -10,10 +10,37 @@ interface HelpTooltipProps {
 
 /**
  * Reusable premium help tooltip component.
- * Displays a styled floating explainer card on hover.
+ * Displays a styled floating explainer card on hover/click with smart viewport edge clamping.
  */
-export const HelpTooltip: React.FC<HelpTooltipProps> = ({ text, position = 'bottom', theme = 'light', iconClassName = '' }) => {
+export const HelpTooltip: React.FC<HelpTooltipProps> = ({
+  text,
+  position = 'bottom',
+  theme = 'light',
+  iconClassName = '',
+}) => {
   const [visible, setVisible] = useState(false);
+  const [shiftX, setShiftX] = useState(0);
+  const triggerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!visible || !triggerRef.current || typeof window === 'undefined') {
+      setShiftX(0);
+      return;
+    }
+    if (position === 'top' || position === 'bottom') {
+      const rect = triggerRef.current.getBoundingClientRect();
+      const centerX = rect.left + rect.width / 2;
+      const halfTooltip = 136; // ~272px / 2 + padding
+      const vw = window.innerWidth;
+      if (centerX - halfTooltip < 12) {
+        setShiftX(12 - (centerX - halfTooltip));
+      } else if (centerX + halfTooltip > vw - 12) {
+        setShiftX((vw - 12) - (centerX + halfTooltip));
+      } else {
+        setShiftX(0);
+      }
+    }
+  }, [visible, position]);
 
   const positionClasses = {
     top: 'bottom-full left-1/2 -translate-x-1/2 mb-2',
@@ -26,29 +53,34 @@ export const HelpTooltip: React.FC<HelpTooltipProps> = ({ text, position = 'bott
     'top-left': 'bottom-full left-0 mb-2',
   };
 
-  const themeClasses = theme === 'dark' 
-    ? 'bg-[#2f241d]/95 backdrop-blur-md border border-family-accent/20 shadow-xl text-[#d4c6b6]' 
-    : 'bg-white/95 backdrop-blur-md border border-gray-200 shadow-xl text-gray-800';
+  const themeClasses = theme === 'dark'
+    ? 'bg-[#2c2119]/95 backdrop-blur-md border border-amber-400/25 shadow-2xl text-[#f3e8dc]'
+    : 'bg-white/97 backdrop-blur-md border border-family-accent/20 shadow-family-md text-family-text';
 
   return (
     <div
-      className="relative inline-block ml-1.5 select-none group"
+      ref={triggerRef}
+      className="relative inline-flex items-center ml-1.5 select-none group align-middle"
       onMouseEnter={() => { setVisible(true); }}
       onMouseLeave={() => { setVisible(false); }}
       onFocus={() => { setVisible(true); }}
       onBlur={() => { setVisible(false); }}
       onClick={(e) => {
         e.preventDefault();
+        e.stopPropagation();
         setVisible(!visible);
       }}
       tabIndex={0}
       role="button"
       aria-expanded={visible}
     >
-      <HelpCircle className={`w-[14px] h-[14px] text-family-textLight/70 group-hover:text-family-accent transition-colors cursor-help ${iconClassName}`} />
-      
+      <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-family-accent/8 group-hover:bg-family-accent/15 transition-colors">
+        <HelpCircle className={`w-3.5 h-3.5 text-family-textLight group-hover:text-family-accent transition-colors cursor-help ${iconClassName}`} />
+      </span>
+
       <div
-        className={`absolute z-50 w-64 p-3.5 rounded-xl text-xs font-medium leading-relaxed transition-all duration-200 ease-out origin-top ${themeClasses} ${positionClasses[position]} ${
+        style={shiftX !== 0 ? { marginLeft: `${shiftX}px` } : undefined}
+        className={`absolute z-50 w-64 sm:w-72 p-3.5 rounded-2xl text-xs font-normal leading-relaxed transition-all duration-150 ease-out origin-top text-left normal-case tracking-normal ${themeClasses} ${positionClasses[position]} ${
           visible ? 'opacity-100 scale-100 translate-y-0 pointer-events-auto' : 'opacity-0 scale-95 translate-y-1 pointer-events-none'
         }`}
       >

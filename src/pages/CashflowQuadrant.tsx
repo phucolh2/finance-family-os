@@ -28,6 +28,7 @@ import {
   Bar
 } from 'recharts';
 import { HelpTooltip } from '../components/ui/HelpTooltip';
+import { PageHeader } from '../components/ui/PageHeader';
 import { useLiquidityBreakdown } from '../hooks/useLiquidityBreakdown';
 import { simulateSinkingFund } from '../engines/sinkingFundEngine';
 
@@ -258,19 +259,15 @@ export const CashflowQuadrant: React.FC = () => {
     : "* Sự chuyển dịch tỷ trọng lớn sang Đầu tư dài hạn (tím) cho thấy chiến lược nhân giống tài sản đang được phát huy hiệu quả.";
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 tabular-nums">
       {/* Top Page Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-serif font-bold text-family-text flex items-center gap-2">
-            <ArrowRightLeft className="w-8 h-8 text-family-accent" /> Bức tranh Tài chính
-          </h1>
-          <p className="text-sm text-family-textMuted mt-1">
-            Góc nhìn Cashflow Quadrant theo triết lý Cha Giàu Cha Nghèo (Robert Kiyosaki).
-          </p>
-        </div>
-        <ObservationControls />
-      </div>
+      <PageHeader
+        icon={<ArrowRightLeft className="w-5 h-5 text-violet-600" />}
+        title="Bức tranh Tài chính"
+        helpText="Phân tích dòng tiền theo Tứ phân vị Kim Tứ Đồ (Cashflow Quadrant) và tỷ lệ thoát Bẫy Chuột (Thu nhập thụ động / Chi phí)."
+        subtitle="Góc nhìn Cashflow Quadrant theo triết lý Cha Giàu Cha Nghèo (Robert Kiyosaki)."
+        actions={<ObservationControls />}
+      />
 
       {/* Rat Race Meter */}
       <Card className="border border-family-accent/20 bg-gradient-to-br from-family-bgDeep to-family-bgDark shadow-md">

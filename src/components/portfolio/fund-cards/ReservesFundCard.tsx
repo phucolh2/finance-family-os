@@ -11,63 +11,81 @@ export const ReservesFundCard: React.FC<FundCardProps> = ({
   renderDisburseForm, renderCashflowDetails,
   dynamicSources, FUNDING_SOURCES, formatMoney
 }) => {
+  const sourceLabel =
+    dynamicSources?.find(d => d.id === fund.sourceOfFund)?.label ||
+    FUNDING_SOURCES[fund.sourceOfFund as FundingSourceId]?.shortLabel ||
+    fund.sourceOfFund;
+
   return (
-    <div className="border border-rose-200/60 rounded-xl p-4 bg-rose-50/30 hover:bg-rose-50/60 transition-colors relative overflow-hidden group flex flex-col justify-between shadow-sm">
-      
+    <div className="border border-rose-200/70 rounded-2xl p-5 bg-gradient-to-b from-rose-50/45 via-white to-white hover:border-rose-300/80 hover:shadow-family-sm transition-all relative overflow-hidden group flex flex-col justify-between shadow-2xs tabular-nums">
       <div>
-        <div className="flex justify-between items-start mb-3">
-          <div>
-            <h4 className="font-bold text-rose-900 text-lg flex items-center gap-2">
-              <ShieldAlert className="w-5 h-5 text-rose-500" />
-              {fund.name}
-            </h4>
-            {fund.fundGroup && (
-              <span className="text-[10px] font-semibold bg-rose-100/50 text-rose-700 px-2 py-0.5 rounded border border-rose-200 mt-1.5 inline-block uppercase tracking-wider">
-                {fund.fundGroup}
+        <div className="flex justify-between items-start gap-3 mb-3.5">
+          <div className="min-w-0">
+            <h4 className="font-bold text-rose-950 text-lg flex items-center gap-2 flex-wrap">
+              <span className="w-7 h-7 rounded-xl bg-rose-100 text-rose-600 inline-flex items-center justify-center shrink-0">
+                <ShieldAlert className="w-4 h-4" />
               </span>
-            )}
+              <span className="truncate">{fund.name}</span>
+              {fund.fundGroup && (
+                <span className="text-[10px] font-bold bg-rose-100/80 text-rose-700 px-2 py-0.5 rounded-full border border-rose-200/80 uppercase tracking-wider">
+                  {fund.fundGroup}
+                </span>
+              )}
+            </h4>
           </div>
-          <div className="flex gap-2">
-            <button onClick={onEdit} className="text-rose-300 hover:text-rose-600 transition-colors opacity-0 group-hover:opacity-100">
-              <Edit className="w-4 h-4" />
+          <div className="flex gap-1.5 bg-white/80 p-1 rounded-xl border border-rose-100 shrink-0">
+            <button
+              type="button"
+              onClick={onEdit}
+              title="Chỉnh sửa quỹ"
+              className="p-1.5 rounded-lg text-rose-400 hover:text-rose-700 hover:bg-rose-50 transition-colors opacity-80 sm:opacity-65 group-hover:opacity-100 cursor-pointer"
+            >
+              <Edit className="w-3.5 h-3.5" />
             </button>
-            <button onClick={onDelete} className="text-rose-300 hover:text-red-600 transition-colors opacity-0 group-hover:opacity-100">
-              <Trash2 className="w-4 h-4" />
+            <button
+              type="button"
+              onClick={onDelete}
+              title="Xóa quỹ"
+              className="p-1.5 rounded-lg text-rose-400 hover:text-red-600 hover:bg-red-50 transition-colors opacity-80 sm:opacity-65 group-hover:opacity-100 cursor-pointer"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
             </button>
           </div>
         </div>
 
-        <div className="mt-2 mb-4 flex flex-wrap gap-2">
-          <div className="flex flex-col bg-white/60 px-3 py-1.5 rounded-lg border border-rose-100 min-w[80px]">
-            <span className="text-[10px] text-rose-800/60 uppercase tracking-wide">Bắt đầu</span>
-            <span className="text-xs font-semibold text-rose-900">{fund.startMonth}/{fund.startYear}</span>
+        <div className="mt-2 mb-4 grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <div className="flex flex-col bg-rose-50/45 px-3 py-2 rounded-xl border border-rose-100/80">
+            <span className="text-[10px] text-rose-800/65 font-semibold uppercase tracking-wide">Bắt đầu</span>
+            <span className="text-xs font-bold text-rose-950 mt-0.5">{fund.startMonth}/{fund.startYear}</span>
           </div>
-          <div className="flex flex-col bg-white/60 px-3 py-1.5 rounded-lg border border-rose-100 min-w[80px]">
-            <span className="text-[10px] text-rose-800/60 uppercase tracking-wide">Kỳ hạn</span>
-            <span className="text-xs font-semibold text-rose-900">{fund.termMonths === 0 ? 'Không kỳ hạn' : `${fund.termMonths} tháng`}</span>
+          <div className="flex flex-col bg-rose-50/45 px-3 py-2 rounded-xl border border-rose-100/80">
+            <span className="text-[10px] text-rose-800/65 font-semibold uppercase tracking-wide">Kỳ hạn</span>
+            <span className="text-xs font-bold text-rose-950 mt-0.5">{fund.termMonths === 0 ? 'Không kỳ hạn' : `${fund.termMonths} tháng`}</span>
           </div>
-          <div className="flex flex-col bg-white/60 px-3 py-1.5 rounded-lg border border-rose-100 min-w[80px]">
-            <span className="text-[10px] text-rose-800/60 uppercase tracking-wide">Lãi suất</span>
-            <span className="text-xs font-semibold text-rose-900">{fund.interestRateAnnual || 0}%/năm</span>
+          <div className="flex flex-col bg-rose-50/45 px-3 py-2 rounded-xl border border-rose-100/80">
+            <span className="text-[10px] text-rose-800/65 font-semibold uppercase tracking-wide">Lãi suất</span>
+            <span className="text-xs font-bold text-rose-950 mt-0.5">{fund.interestRateAnnual || 0}%/năm</span>
           </div>
-          <div className="flex flex-col bg-white/60 px-3 py-1.5 rounded-lg border border-rose-100 flex-1">
-            <span className="text-[10px] text-rose-800/60 uppercase tracking-wide">Nguồn cấp</span>
-            <span className="text-xs font-semibold text-rose-900 whitespace-nowrap overflow-hidden text-ellipsis block" title={dynamicSources?.find(d => d.id === fund.sourceOfFund)?.label || FUNDING_SOURCES[fund.sourceOfFund as FundingSourceId]?.shortLabel || fund.sourceOfFund}>
-              {dynamicSources?.find(d => d.id === fund.sourceOfFund)?.label || FUNDING_SOURCES[fund.sourceOfFund as FundingSourceId]?.shortLabel || fund.sourceOfFund}
+          <div className="flex flex-col bg-rose-50/45 px-3 py-2 rounded-xl border border-rose-100/80">
+            <span className="text-[10px] text-rose-800/65 font-semibold uppercase tracking-wide">Nguồn cấp</span>
+            <span className="text-xs font-bold text-rose-950 truncate block mt-0.5" title={sourceLabel}>
+              {sourceLabel}
             </span>
           </div>
         </div>
 
-        <div className="mt-auto border-t border-rose-200/50 pt-3">
-          <div className="flex justify-between items-end mb-2">
+        <div className="mt-auto border-t border-rose-100 pt-3.5">
+          <div className="flex justify-between items-end gap-3 mb-2">
             <div>
-              <p className="text-[11px] text-rose-800/70 mb-1">Quy mô quỹ dự phòng / Mức an toàn</p>
-              <div className="flex items-baseline gap-1.5">
-                <span className="text-2xl font-bold text-rose-700">{formatMoney(balance)}</span>
-                <span className="text-sm text-rose-800/60 font-medium">/ {formatMoney(fund.targetAmount)}</span>
+              <p className="text-[11px] font-medium text-rose-800/70 mb-1">Quy mô quỹ dự phòng / Mức an toàn</p>
+              <div className="flex items-baseline gap-1.5 flex-wrap">
+                <span className="text-2xl font-extrabold text-rose-700">{formatMoney(balance)}</span>
+                <span className="text-xs sm:text-sm text-rose-800/60 font-semibold">
+                  / {fund.targetAmount > 0 ? formatMoney(fund.targetAmount) : 'Tích lũy mở'}
+                </span>
               </div>
             </div>
-            
+
             {balance > 0 && (
               <Button size="sm" onClick={onDisburse} className="bg-rose-600 text-white hover:bg-rose-700 shadow-sm border-0 font-semibold px-4">
                 Sử dụng Quỹ
@@ -75,7 +93,6 @@ export const ReservesFundCard: React.FC<FundCardProps> = ({
             )}
           </div>
 
-          {/* Progress Bar */}
           {fund.targetAmount > 0 && (
             <div className="mt-3">
               <div className="flex justify-between items-center mb-1.5">
@@ -91,46 +108,47 @@ export const ReservesFundCard: React.FC<FundCardProps> = ({
                     const estMonth = ((currentM - 1 + monthsRemaining) % 12) + 1;
                     const estYear = currentY + Math.floor((currentM - 1 + monthsRemaining) / 12);
                     return (
-                      <span className="text-[10px] text-rose-800/70 font-medium bg-white/50 px-1.5 py-0.5 rounded">
+                      <span className="text-[10px] text-rose-800/75 font-semibold bg-rose-50 px-2 py-0.5 rounded-md border border-rose-100">
                         Đầy đủ vào: T{estMonth}/{estYear}
                       </span>
                     );
                   }
                   if (remaining <= 0 && fund.targetAmount > 0) {
-                    return <span className="text-[10px] text-green-600 font-bold bg-green-50 px-1.5 py-0.5 rounded">Bảo vệ tối đa</span>;
+                    return <span className="text-[10px] text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">Bảo vệ tối đa</span>;
                   }
                   return null;
                 })()}
               </div>
-              <div className="h-2 w-full bg-rose-200/50 rounded-full overflow-hidden">
-                <div 
-                  className="h-full bg-rose-500 transition-all duration-500 ease-out" 
+              <div className="h-2 w-full bg-rose-100 rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-gradient-to-r from-rose-500 to-amber-500 rounded-full transition-all duration-500 ease-out"
                   style={{ width: `${Math.min(100, progress)}%` }}
-                ></div>
+                />
               </div>
             </div>
           )}
-          
-          <div className="mt-4 flex items-center justify-between bg-white/40 p-2 rounded-lg border border-rose-100">
-            <div className="text-[11px] text-rose-800/80">
-              Vốn ban đầu: <span className="font-bold text-rose-900">{formatMoney(fund.initialDeposit)}</span>
+
+          <div className="mt-3.5 flex items-center justify-between bg-rose-50/35 px-3 py-2 rounded-xl border border-rose-100/80">
+            <div className="text-[11px] text-rose-900/80">
+              Vốn ban đầu: <span className="font-bold text-rose-950">{formatMoney(fund.initialDeposit)}</span>
             </div>
-            <div className="w-px h-3 bg-rose-200"></div>
-            <div className="text-[11px] text-rose-800/80">
-              Đóng góp hàng tháng: <span className="font-bold text-rose-900">+{formatMoney(fund.monthlyContribution)}</span>
+            <div className="w-px h-3.5 bg-rose-200" />
+            <div className="text-[11px] text-rose-900/80">
+              Định kỳ tháng: <span className="font-bold text-rose-700">+{formatMoney(fund.monthlyContribution)}</span>
             </div>
           </div>
         </div>
 
-        <button 
-           onClick={() => { setExpandedFundId(expandedFundId === fund.id ? null : fund.id); }}
-           className="mt-3 text-[11px] text-rose-600 hover:text-rose-700 font-semibold flex items-center justify-center w-full py-1.5 bg-rose-100/30 hover:bg-rose-100/50 rounded transition-colors"
-         >
-           {expandedFundId === fund.id ? 'Đóng chi tiết' : 'Kiểm tra chi tiết & Dòng tiền'}
-         </button>
+        <button
+          type="button"
+          onClick={() => { setExpandedFundId(expandedFundId === fund.id ? null : fund.id); }}
+          className="mt-3 text-[11px] text-rose-700 hover:text-rose-800 font-semibold flex items-center justify-center w-full py-2 bg-rose-50/60 hover:bg-rose-100/60 border border-rose-100 rounded-xl transition-colors cursor-pointer"
+        >
+          {expandedFundId === fund.id ? 'Đóng chi tiết' : 'Kiểm tra chi tiết & Dòng tiền'}
+        </button>
 
         {expandedFundId === fund.id && (
-          <div className="mt-2">
+          <div className="mt-2.5">
             {renderCashflowDetails(fund)}
           </div>
         )}
