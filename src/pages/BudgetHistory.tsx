@@ -249,12 +249,10 @@ export const BudgetHistory: React.FC = () => {
             const originalChildrenSum = activeChildren.reduce((sum, c) => sum + c.ratioPercent, 0);
             
             if (originalChildrenSum > 0) {
-              let remaining = parentRatio;
               updatedNode.children = node.children.map((child) => {
                 if (!child.isActive) return child;
                 
-                const scaled = Math.round((child.ratioPercent / originalChildrenSum) * parentRatio * 100) / 100;
-                remaining = Math.round((remaining - scaled) * 100) / 100;
+                const scaled = (child.ratioPercent / originalChildrenSum) * parentRatio;
                 
                 return {
                   ...child,
@@ -269,7 +267,7 @@ export const BudgetHistory: React.FC = () => {
                     .slice(0, -1)
                     .reduce((sum, c) => sum + c.ratioPercent, 0);
                   
-                  const targetLastRatio = Math.max(0, Math.round((parentRatio - newChildrenSumWithoutLast) * 100) / 100);
+                  const targetLastRatio = Math.max(0, parentRatio - newChildrenSumWithoutLast);
                   
                   let activeCount = 0;
                   updatedNode.children = updatedNode.children.map(c => {
@@ -285,14 +283,14 @@ export const BudgetHistory: React.FC = () => {
             } else {
               const activeCount = activeChildren.length;
               if (activeCount > 0) {
-                const equalShare = Math.round((parentRatio / activeCount) * 100) / 100;
+                const equalShare = parentRatio / activeCount;
                 let remaining = parentRatio;
                 
                 updatedNode.children = node.children.map((child, idx) => {
                   if (!child.isActive) return child;
                   const isLastActive = idx === node.children!.map(c => c.isActive).lastIndexOf(true);
-                  const share = isLastActive ? remaining : equalShare;
-                  remaining = Math.round((remaining - share) * 100) / 100;
+                  const share = isLastActive ? Math.max(0, remaining) : equalShare;
+                  remaining -= share;
                   return {
                     ...child,
                     ratioPercent: share,
@@ -313,7 +311,7 @@ export const BudgetHistory: React.FC = () => {
             return {
               ...node,
               children: updatedChildren,
-              ratioPercent: Math.round(childrenSum * 100) / 100,
+              ratioPercent: childrenSum,
             };
           }
           
@@ -390,7 +388,7 @@ export const BudgetHistory: React.FC = () => {
         const childrenSum = activeChildren.reduce((sum, c) => sum + c.ratioPercent, 0);
         return {
           ...group,
-          ratioPercent: Math.round(childrenSum * 100) / 100,
+          ratioPercent: childrenSum,
         };
       }
       return group;
@@ -1028,12 +1026,12 @@ export const BudgetHistory: React.FC = () => {
                         </div>
                         <div>
                           Đã phân bổ{' '}
-                          <span className="font-bold text-family-text">{formatTableMoneyVNDMillion((liveBase * roundRatio(totalRatio)) / 100)}</span>
+                          <span className="font-bold text-family-text">{formatTableMoneyVNDMillion((liveBase * totalRatio) / 100)}</span>
                           {' '}({roundRatio(totalRatio)}%)
                           {Math.abs(totalRatio - 100) > 0.05 && (
                             <span className="font-bold text-amber-600">
                               {' '}— {totalRatio < 100 ? 'còn thiếu' : 'vượt'}{' '}
-                              {formatTableMoneyVNDMillion(Math.abs(liveBase - (liveBase * roundRatio(totalRatio)) / 100))}
+                              {formatTableMoneyVNDMillion(Math.abs(liveBase - (liveBase * totalRatio) / 100))}
                             </span>
                           )}
                         </div>
@@ -1049,7 +1047,7 @@ export const BudgetHistory: React.FC = () => {
                       type="warning"
                       message={
                         effectiveInputMode === 'amount'
-                          ? `Tổng số tiền phân bổ của các nhóm chính hiện là ${formatTableMoneyVNDMillion((liveBase * roundRatio(totalRatio)) / 100)} (${roundRatio(totalRatio)}%), khác so với gốc ${formatTableMoneyVNDMillion(liveBase)} (100%). Vui lòng chỉnh sửa để có thể Lưu mốc.`
+                          ? `Tổng số tiền phân bổ của các nhóm chính hiện là ${formatTableMoneyVNDMillion((liveBase * totalRatio) / 100)} (${roundRatio(totalRatio)}%), khác so với gốc ${formatTableMoneyVNDMillion(liveBase)} (100%). Vui lòng chỉnh sửa để có thể Lưu mốc.`
                           : `Tổng tỷ lệ phân bổ của các nhóm chính hiện tại là ${roundRatio(totalRatio)}%, khác biệt so với mức chuẩn 100%. Vui lòng chỉnh sửa để có thể Lưu mốc.`
                       }
                     />

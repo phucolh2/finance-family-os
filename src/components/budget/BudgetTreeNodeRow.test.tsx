@@ -59,10 +59,19 @@ describe('BudgetTreeNodeRow input modes', () => {
     expect(onUpdate).toHaveBeenCalledWith('n1', { ratioPercent: 20 });
   });
 
-  it('amount mode keeps 2-decimal precision when converting (1.5 trieu @ 80 -> 1.88%)', () => {
+  it('amount mode keeps full ratio precision on convert and displays rounded percent badge (1.5 trieu @ 80 -> 1.875%)', () => {
     const onUpdate = renderRow({ node: makeNode({ ratioPercent: 10 }), inputMode: 'amount', allocationBase: 80 });
     fireEvent.change(screen.getByDisplayValue('8'), { target: { value: '1.5' } });
-    expect(onUpdate).toHaveBeenCalledWith('n1', { ratioPercent: 1.88 });
+    expect(onUpdate).toHaveBeenCalledWith('n1', { ratioPercent: 1.875 });
+  });
+
+  it('amount mode preserves exact typed amount on blur for large bases (44.5 @ 489.82 stays 44.5, badge shows ≈ 9.08%)', () => {
+    const onUpdate = renderRow({ node: makeNode({ ratioPercent: 9.084969988975542 }), inputMode: 'amount', allocationBase: 489.82 });
+    const input = screen.getByDisplayValue('44.5') as HTMLInputElement;
+    expect(input).toBeTruthy();
+    expect(screen.getByText('≈ 9.08%')).toBeTruthy();
+    fireEvent.change(input, { target: { value: '44.525' } });
+    expect(onUpdate).toHaveBeenCalledWith('n1', { ratioPercent: (44.525 / 489.82) * 100 });
   });
 
   it('amount mode falls back to percent input when base is invalid (avoid divide by zero)', () => {

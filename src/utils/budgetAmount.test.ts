@@ -14,16 +14,20 @@ describe('budgetAmount', () => {
     expect(percentToAmount(0, 80)).toBe(0);
   });
 
-  it('amountToPercent converts and keeps 2 decimals', () => {
-    expect(amountToPercent(1.5, 80)).toBe(1.88); // 1.875 -> 1.88
+  it('amountToPercent preserves high precision so amount round-trips accurately', () => {
+    expect(amountToPercent(1.5, 80)).toBe(1.875);
     expect(amountToPercent(8, 80)).toBe(10);
     expect(amountToPercent(80, 80)).toBe(100);
   });
 
-  it('round-trip amount -> percent -> amount error is below 0.01 trieu at base 80', () => {
+  it('round-trip amount -> percent -> amount is exact even on large bases like 489.82', () => {
     for (const amount of [0.5, 1.5, 1.76, 3.33, 12.34, 64, 79.99]) {
-      const back = percentToAmount(amountToPercent(amount, 80), 80);
-      expect(Math.abs(back - amount)).toBeLessThan(0.01);
+      const back80 = percentToAmount(amountToPercent(amount, 80), 80);
+      expect(back80).toBeCloseTo(amount, 10);
+    }
+    for (const amount of [0.15, 0.69, 1.08, 1.3, 1.5, 44.5, 44.525, 97.6, 343.6]) {
+      const backReal = percentToAmount(amountToPercent(amount, 489.82), 489.82);
+      expect(backReal).toBeCloseTo(amount, 10);
     }
   });
 

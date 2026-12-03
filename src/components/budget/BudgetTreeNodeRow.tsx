@@ -4,7 +4,7 @@ import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import type { BudgetTreeNode } from '../../types/budget';
 import { BUDGET_PILLARS } from '../../constants/pillars';
-import { amountToPercent, percentToAmount, roundAmount, isValidBase } from '../../utils/budgetAmount';
+import { amountToPercent, percentToAmount, roundAmount, roundRatio, isValidBase } from '../../utils/budgetAmount';
 import { formatTableMoneyVNDMillion } from '../../utils/format';
 
 interface BudgetTreeNodeRowProps {
@@ -35,11 +35,13 @@ export const BudgetTreeNodeRow: React.FC<BudgetTreeNodeRowProps> = ({
   const [editName, setEditName] = useState(node.name);
   const [editNote, setEditNote] = useState(node.note || '');
   const [editClassification, setEditClassification] = useState<BudgetTreeNode['classification']>(node.classification);
-  // Giá trị đang gõ dở ở ô số tiền (tránh bị định dạng lại khi đang gõ, vd "1.")
+  // Giá trị đang gõ dở ở ô số tiền / tỷ lệ (tránh bị định dạng lại khi đang gõ, vd "1.")
   const [amountDraft, setAmountDraft] = useState<string | null>(null);
+  const [percentDraft, setPercentDraft] = useState<string | null>(null);
 
   const amountMode = inputMode === 'amount' && isValidBase(allocationBase);
-  const amountValue = amountMode ? roundAmount(percentToAmount(node.ratioPercent, allocationBase as number)) : 0;
+  const amountValue = amountMode ? roundAmount(percentToAmount(node.ratioPercent, allocationBase as number), 4) : 0;
+  const percentDisplayValue = Math.round(node.ratioPercent * 10000) / 10000;
 
   // const hasChildren = node.children && node.children.length > 0;
   const isGroup = node.nodeType === 'group';
@@ -175,7 +177,7 @@ export const BudgetTreeNodeRow: React.FC<BudgetTreeNodeRowProps> = ({
                 <input
                   type="number"
                   min={0}
-                  step={0.1}
+                  step="any"
                   value={amountDraft ?? amountValue}
                   onChange={(e) => {
                     const raw = e.target.value;
@@ -189,7 +191,7 @@ export const BudgetTreeNodeRow: React.FC<BudgetTreeNodeRowProps> = ({
                 />
                 <span className="text-xs font-bold text-family-accent">triệu</span>
                 <span className="text-[10px] text-family-textMuted w-14 text-right" title="Tỷ lệ tương đương trên gốc phân bổ">
-                  ≈ {node.ratioPercent}%
+                  ≈ {roundRatio(node.ratioPercent)}%
                 </span>
               </>
             ) : (
@@ -199,13 +201,16 @@ export const BudgetTreeNodeRow: React.FC<BudgetTreeNodeRowProps> = ({
                   type="number"
                   min={0}
                   max={100}
-                  step={0.1}
-                  value={node.ratioPercent}
+                  step="any"
+                  value={percentDraft ?? percentDisplayValue}
                   onChange={(e) => {
-                    const val = Number(e.target.value);
+                    const raw = e.target.value;
+                    setPercentDraft(raw);
+                    const val = Number(raw);
                     const clamped = Math.max(0, Math.min(100, isNaN(val) ? 0 : val));
                     onUpdate(node.id, { ratioPercent: clamped });
                   }}
+                  onBlur={() => { setPercentDraft(null); }}
                   className="w-16 text-right font-bold text-base md:text-sm bg-family-bgDeep border border-family-accent/20 rounded-xl px-2 py-1 text-family-accent focus:ring-1 focus:ring-family-accent"
                 />
                 <span className="text-xs font-bold text-family-accent">%</span>
