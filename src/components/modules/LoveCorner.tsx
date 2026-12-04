@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { Heart, X, Send, Trash2, Pen, Type, Eraser, RotateCcw, Pin, Search, Sparkles, ImagePlus, Filter, LayoutGrid, Move, Plus, Calendar, CalendarPlus, Mic, Square } from 'lucide-react';
 import { useAppContext } from '../../context/AppContext';
 import { useAuth } from '../../context/AuthContext';
@@ -782,8 +783,8 @@ export const LoveCorner: React.FC<LoveCornerProps> = ({ isHidden = false, varian
         onChange={handleUploadPhoto}
       />
 
-      {isOpen && (
-        <div className="fixed inset-0 z-[70] flex items-center justify-center p-0 md:p-6 lg:p-8 bg-slate-900/40 backdrop-blur-sm print:hidden animate-in fade-in duration-300">
+      {isOpen && createPortal(
+        <div className="fixed inset-0 z-[80] flex items-center justify-center p-0 md:p-6 lg:p-8 bg-slate-900/40 backdrop-blur-sm print:hidden animate-in fade-in duration-300">
           <div 
             className="bg-[#fcfaf9] w-full h-[100dvh] md:h-full md:rounded-[2rem] shadow-2xl flex flex-col lg:flex-row overflow-hidden animate-in zoom-in-95 duration-300"
             onClick={(e) => e.stopPropagation()}
@@ -1696,7 +1697,8 @@ export const LoveCorner: React.FC<LoveCornerProps> = ({ isHidden = false, varian
             </div>
 
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </>
   );

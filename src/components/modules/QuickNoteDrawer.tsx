@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import {
   StickyNote,
   Plus,
@@ -184,9 +185,9 @@ export const QuickNoteModal: React.FC<QuickNoteModalProps> = ({ isOpen, onClose 
     }
   };
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-[70] bg-black/40 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4 animate-in fade-in duration-150"
+      className="fixed inset-0 z-[80] bg-black/45 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4 animate-in fade-in duration-150"
       onClick={onClose}
     >
       <div
@@ -430,7 +431,8 @@ export const QuickNoteModal: React.FC<QuickNoteModalProps> = ({ isOpen, onClose 
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 
