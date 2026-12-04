@@ -336,7 +336,7 @@ export const IncomeSchedule: React.FC = () => {
                     <HelpTooltip text="Thu nhập chủ động là khoản tiền bạn nhận được từ sức lao động (tiền lương, thưởng, kinh doanh). Thu nhập thụ động sinh ra từ tài sản mà không cần bạn làm việc trực tiếp." />
                   </label>
                   <select 
-                    className="w-full bg-family-bgDeep border border-family-accent/20 rounded-xl px-4 py-2.5 text-family-text focus:outline-none focus:border-family-accent/60 transition-colors text-xs h-[38px]"
+                    className="w-full bg-white border border-stone-200/90 hover:border-family-accent/35 rounded-xl px-3.5 py-2 text-family-text focus:outline-none focus:border-family-accent focus:ring-4 focus:ring-family-accent/10 shadow-2xs transition-all text-xs h-[40px] cursor-pointer"
                     value={newType}
                     onChange={(e) => { setNewType(e.target.value); }}
                   >
@@ -350,7 +350,7 @@ export const IncomeSchedule: React.FC = () => {
                     Trạng thái
                   </label>
                   <select 
-                    className="w-full bg-family-bgDeep border border-family-accent/20 rounded-xl px-4 py-2.5 text-family-text focus:outline-none focus:border-family-accent/60 transition-colors text-xs h-[38px]"
+                    className="w-full bg-white border border-stone-200/90 hover:border-family-accent/35 rounded-xl px-3.5 py-2 text-family-text focus:outline-none focus:border-family-accent focus:ring-4 focus:ring-family-accent/10 shadow-2xs transition-all text-xs h-[40px] cursor-pointer"
                     value={newStatus}
                     onChange={(e) => { setNewStatus(e.target.value as 'active' | 'cancelled' | 'settled' | 'planned'); }}
                   >
@@ -766,7 +766,7 @@ export const IncomeSchedule: React.FC = () => {
                         <HelpTooltip text="Thu nhập chủ động là khoản tiền bạn nhận được từ sức lao động (tiền lương, thưởng, kinh doanh). Thu nhập thụ động sinh ra từ tài sản mà không cần bạn làm việc trực tiếp." />
                       </label>
                       <select 
-                        className="w-full bg-family-bgDeep border border-family-accent/20 rounded-xl px-4 py-2.5 text-family-text focus:outline-none focus:border-family-accent/60 transition-colors text-xs h-[38px]"
+                        className="w-full bg-white border border-stone-200/90 hover:border-family-accent/35 rounded-xl px-3.5 py-2 text-family-text focus:outline-none focus:border-family-accent focus:ring-4 focus:ring-family-accent/10 shadow-2xs transition-all text-xs h-[40px] cursor-pointer"
                         value={editType}
                         onChange={(e) => { setEditType(e.target.value); }}
                       >
@@ -780,7 +780,7 @@ export const IncomeSchedule: React.FC = () => {
                         Trạng thái
                       </label>
                       <select 
-                        className="w-full bg-family-bgDeep border border-family-accent/20 rounded-xl px-4 py-2.5 text-family-text focus:outline-none focus:border-family-accent/60 transition-colors text-xs h-[38px]"
+                        className="w-full bg-white border border-stone-200/90 hover:border-family-accent/35 rounded-xl px-3.5 py-2 text-family-text focus:outline-none focus:border-family-accent focus:ring-4 focus:ring-family-accent/10 shadow-2xs transition-all text-xs h-[40px] cursor-pointer"
                         value={editStatus}
                         onChange={(e) => { setEditStatus(e.target.value as 'active' | 'cancelled' | 'settled' | 'planned'); }}
                       >

@@ -50,7 +50,24 @@ export const BudgetHistory: React.FC = () => {
     })
   );
 
+  const nowRef = new Date();
+  const currentMonthPeriodKey = `${nowRef.getFullYear()}-${String(nowRef.getMonth() + 1).padStart(2, '0')}`;
+  const effectiveObservedKey =
+    selectedPeriodKey ||
+    (state.resolvedMonthlyDbMap?.[currentMonthPeriodKey]
+      ? currentMonthPeriodKey
+      : state.resolvedMonthlyDb?.[0]?.periodKey || undefined);
+
   const [selectedVersionId, setSelectedVersionId] = useState<string | null>(() => {
+    if (effectiveObservedKey && sortedHistory.length > 0) {
+      const [y, m] = effectiveObservedKey.split('-').map(Number);
+      const pastOrActive = sortedHistory.filter(
+        (item) => item.effectiveYear < y || (item.effectiveYear === y && item.effectiveMonth <= m)
+      );
+      if (pastOrActive.length > 0) {
+        return pastOrActive[pastOrActive.length - 1].id;
+      }
+    }
     return sortedHistory.length > 0 ? sortedHistory[0].id : null;
   });
 
@@ -69,9 +86,9 @@ export const BudgetHistory: React.FC = () => {
   // Find the real resolved income at the active milestone month using O(1) index map
   const activeVersionKey = activeVersion 
     ? `${activeVersion.effectiveYear}-${String(activeVersion.effectiveMonth).padStart(2, '0')}`
-    : (selectedPeriodKey || '2026-10');
-  const previewPeriodKey = workspaceTab === 'charts' && selectedPeriodKey 
-    ? selectedPeriodKey 
+    : (effectiveObservedKey || '2026-10');
+  const previewPeriodKey = workspaceTab === 'charts' && effectiveObservedKey 
+    ? effectiveObservedKey 
     : activeVersionKey;
   const activeDbItem = state.resolvedMonthlyDbMap?.[previewPeriodKey];
   const actualIncome = activeDbItem ? activeDbItem.income : 80;
@@ -529,25 +546,25 @@ export const BudgetHistory: React.FC = () => {
 
       
       {/* Workspace tab selectors */}
-      <div className="flex justify-end pt-1">
-        <div className="flex bg-family-bgDark p-1 rounded-xl border border-family-accent/15 h-10 shrink-0">
+      <div className="flex">
+        <div className="grid grid-cols-2 sm:inline-flex w-full sm:w-auto bg-family-bgDark/70 p-1 rounded-xl border border-family-accent/15 shrink-0">
           <button
             type="button"
             onClick={() => { setWorkspaceTab('charts'); }}
-            className={`text-xs py-1.5 px-4 rounded-lg font-bold transition-all flex items-center gap-1.5 ${
-              workspaceTab === 'charts' ? 'bg-family-accent text-white shadow-sm' : 'text-family-textMuted hover:text-family-text'
+            className={`text-xs py-2 px-3 sm:px-4 rounded-lg font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+              workspaceTab === 'charts' ? 'bg-family-accent text-white shadow-2xs' : 'text-family-textMuted hover:text-family-text'
             }`}
           >
-            <BarChart2 className="w-3.5 h-3.5" /> 1. Trực quan hóa BI
+            <BarChart2 className="w-3.5 h-3.5 shrink-0" /> 1. Trực quan hóa BI
           </button>
           <button
             type="button"
             onClick={() => { setWorkspaceTab('editor'); }}
-            className={`text-xs py-1.5 px-4 rounded-lg font-bold transition-all flex items-center gap-1.5 ${
-              workspaceTab === 'editor' ? 'bg-family-accent text-white shadow-sm' : 'text-family-textMuted hover:text-family-text'
+            className={`text-xs py-2 px-3 sm:px-4 rounded-lg font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+              workspaceTab === 'editor' ? 'bg-family-accent text-white shadow-2xs' : 'text-family-textMuted hover:text-family-text'
             }`}
           >
-            <Sliders className="w-3.5 h-3.5" /> 2. Biên tập Cây tỷ lệ
+            <Sliders className="w-3.5 h-3.5 shrink-0" /> 2. Biên tập Cây tỷ lệ
           </button>
         </div>
       </div>
@@ -633,78 +650,78 @@ export const BudgetHistory: React.FC = () => {
           .reduce((sum, g) => sum + (g.ratioPercent / 100) * allocationBase, 0);
 
         return (
-          <div className="space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-family-bgDark/35 p-4 rounded-2xl border border-family-accent/10 shadow-sm">
-              <div>
-                <div className="flex items-center gap-1">
-                  <span className="text-xs text-family-textMuted uppercase font-bold tracking-wider">KẾ HOẠCH PHÂN BỔ ÁP DỤNG</span>
+          <div className="space-y-4 sm:space-y-6 tabular-nums">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-3.5 sm:p-4 rounded-2xl border border-family-accent/15 shadow-2xs">
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-[10px] text-family-textMuted uppercase font-bold tracking-wider">Kế hoạch áp dụng:</span>
+                  <span className="text-sm font-extrabold text-family-accent">
+                    Tháng {workspaceTab === 'charts' && effectiveObservedKey
+                      ? `${effectiveObservedKey.split('-')[1]}/${effectiveObservedKey.split('-')[0]}`
+                      : (activeVersion ? `${activeVersion.effectiveMonth}/${activeVersion.effectiveYear}` : '—')}
+                  </span>
                 </div>
-                <h2 className="text-lg font-bold text-family-accent mt-0.5">
-                  Tháng {workspaceTab === 'charts' && selectedPeriodKey 
-                    ? `${selectedPeriodKey.split('-')[1]}/${selectedPeriodKey.split('-')[0]}` 
-                    : (activeVersion ? `${activeVersion.effectiveMonth}/${activeVersion.effectiveYear}` : '—')}
-                </h2>
-                {workspaceTab === 'charts' && selectedPeriodKey && activeVersion && previewPeriodKey !== activeVersionKey ? (
-                  <p className="text-xs text-family-textMuted mt-1">
+                {workspaceTab === 'charts' && effectiveObservedKey && activeVersion && previewPeriodKey !== activeVersionKey ? (
+                  <p className="text-[11px] text-family-textMuted mt-0.5">
                     Kế thừa cơ cấu tỷ lệ từ mốc <strong>Tháng {activeVersion.effectiveMonth}/{activeVersion.effectiveYear}</strong> ({activeVersion.note || 'Không có ghi chú'}).
                   </p>
                 ) : (
-                  <p className="text-xs text-family-textMuted mt-1">{activeVersion?.note || 'Không có ghi chú'}</p>
+                  <p className="text-[11px] text-family-textMuted mt-0.5">{activeVersion?.note || 'Không có ghi chú'}</p>
                 )}
               </div>
-              
-              <div className="flex items-center gap-6 text-right">
+
+              <div className="flex items-center justify-between sm:justify-end gap-4 pt-2 sm:pt-0 border-t sm:border-t-0 border-family-accent/10">
                 {activeVersion?.allocationBaseAmount && activeVersion.allocationBaseAmount > 0 && (
                   <div>
-                    <span className="text-xs text-orange-400 uppercase font-bold tracking-wider block">Gốc phân bổ</span>
-                    <span className="text-xl font-extrabold text-orange-400">
-                      {allocationBase} triệu VND
+                    <span className="text-[10px] text-amber-700 uppercase font-bold tracking-wider block">Gốc phân bổ</span>
+                    <span className="text-base sm:text-lg font-extrabold text-amber-700">
+                      {formatTableMoneyVNDMillion(allocationBase)}
                     </span>
                   </div>
                 )}
-                <div className="pl-6 border-l border-family-accent/20">
-                  <span className="text-xs text-family-textMuted uppercase font-bold tracking-wider block">
-                    {workspaceTab === 'charts' ? 'Thu nhập Tháng quan sát' : 'Thu nhập thực tế mốc'}
+                <div className="sm:pl-4 sm:border-l border-family-accent/15 text-right ml-auto sm:ml-0">
+                  <span className="text-[10px] text-family-textMuted uppercase font-bold tracking-wider block">
+                    {workspaceTab === 'charts' ? 'Thu nhập tháng quan sát' : 'Thu nhập thực tế mốc'}
                   </span>
-                  <span className="text-xl font-extrabold text-family-text">
-                    {actualIncome} triệu VND
+                  <span className="text-base sm:text-lg font-extrabold text-family-text">
+                    {formatTableMoneyVNDMillion(actualIncome)}
                   </span>
                 </div>
               </div>
             </div>
 
-            {/* KPI CARDS ROW */}
-            <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
-              <Card className="bg-family-bgDark/20 border border-family-accent/10">
-                <CardContent className="p-4 flex flex-col items-center justify-center text-center">
-                  <span className="text-[10px] uppercase text-family-textMuted font-bold mb-1">
+            {/* KPI CARDS ROW (1 Hero + 2x2 Pillars on Mobile, 5 Columns on Desktop) */}
+            <div className="grid grid-cols-2 md:grid-cols-5 gap-2.5 sm:gap-4">
+              <Card className="col-span-2 md:col-span-1 bg-white border border-family-accent/15">
+                <CardContent className="p-3 sm:p-4 flex sm:flex-col items-center justify-between sm:justify-center text-left sm:text-center">
+                  <span className="text-[10px] uppercase text-family-textMuted font-bold sm:mb-1">
                     {activeVersion?.allocationBaseAmount ? 'Gốc Phân Bổ' : 'Thu Nhập'}
                   </span>
-                  <span className="text-xl font-bold text-family-text">{allocationBase} triệu</span>
+                  <span className="text-base sm:text-lg font-extrabold text-family-text">{formatTableMoneyVNDMillion(allocationBase)}</span>
                 </CardContent>
               </Card>
-              <Card className="bg-red-500/10 border border-red-500/20">
-                <CardContent className="p-4 flex flex-col items-center justify-center text-center">
-                  <span className="text-[10px] uppercase text-red-400/80 font-bold mb-1">Tổng Chi Phí</span>
-                  <span className="text-xl font-bold text-red-400">{expenseAmt.toFixed(1)} triệu</span>
+              <Card className="bg-rose-50/70 border border-rose-200/70">
+                <CardContent className="p-3 sm:p-4 flex flex-col items-start sm:items-center justify-center sm:text-center">
+                  <span className="text-[10px] uppercase text-rose-700 font-bold mb-0.5">Tổng Chi Phí</span>
+                  <span className="text-base sm:text-lg font-extrabold text-rose-600">{formatTableMoneyVNDMillion(expenseAmt)}</span>
                 </CardContent>
               </Card>
-              <Card className="bg-blue-500/10 border border-blue-500/20">
-                <CardContent className="p-4 flex flex-col items-center justify-center text-center">
-                  <span className="text-[10px] uppercase text-blue-400/80 font-bold mb-1">Tổng Đầu Tư</span>
-                  <span className="text-xl font-bold text-blue-400">{investmentAmt.toFixed(1)} triệu</span>
+              <Card className="bg-blue-50/70 border border-blue-200/70">
+                <CardContent className="p-3 sm:p-4 flex flex-col items-start sm:items-center justify-center sm:text-center">
+                  <span className="text-[10px] uppercase text-blue-700 font-bold mb-0.5">Tổng Đầu Tư</span>
+                  <span className="text-base sm:text-lg font-extrabold text-blue-600">{formatTableMoneyVNDMillion(investmentAmt)}</span>
                 </CardContent>
               </Card>
-              <Card className="bg-emerald-500/10 border border-emerald-500/20">
-                <CardContent className="p-4 flex flex-col items-center justify-center text-center">
-                  <span className="text-[10px] uppercase text-emerald-500/80 font-bold mb-1">Tổng Tiết Kiệm</span>
-                  <span className="text-xl font-bold text-emerald-500">{savingsAmt.toFixed(1)} triệu</span>
+              <Card className="bg-emerald-50/70 border border-emerald-200/70">
+                <CardContent className="p-3 sm:p-4 flex flex-col items-start sm:items-center justify-center sm:text-center">
+                  <span className="text-[10px] uppercase text-emerald-700 font-bold mb-0.5">Tổng Tiết Kiệm</span>
+                  <span className="text-base sm:text-lg font-extrabold text-emerald-600">{formatTableMoneyVNDMillion(savingsAmt)}</span>
                 </CardContent>
               </Card>
-              <Card className="bg-amber-500/10 border border-amber-500/20">
-                <CardContent className="p-4 flex flex-col items-center justify-center text-center">
-                  <span className="text-[10px] uppercase text-amber-500/80 font-bold mb-1">Tổng Dự Phòng</span>
-                  <span className="text-xl font-bold text-amber-500">{reserveAmt.toFixed(1)} triệu</span>
+              <Card className="bg-amber-50/70 border border-amber-200/70">
+                <CardContent className="p-3 sm:p-4 flex flex-col items-start sm:items-center justify-center sm:text-center">
+                  <span className="text-[10px] uppercase text-amber-800 font-bold mb-0.5">Tổng Dự Phòng</span>
+                  <span className="text-base sm:text-lg font-extrabold text-amber-600">{formatTableMoneyVNDMillion(reserveAmt)}</span>
                 </CardContent>
               </Card>
             </div>
@@ -987,20 +1004,23 @@ export const BudgetHistory: React.FC = () => {
                   </div>
                 </CardHeader>
 
-                <CardContent className="pt-6 space-y-4">
-                  {/* Sticky Allocation & Mode Bar */}
-                  <div className="sticky top-0 md:top-[52px] z-20 bg-white/95 backdrop-blur-xl border border-family-accent/20 rounded-2xl px-4 py-3 shadow-family-sm space-y-2.5 tabular-nums">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-xs font-bold text-family-text flex items-center gap-1">
+                <CardContent className="pt-4 space-y-3">
+                  {/* Ultra-Compact Sticky Allocation & Mode Bar */}
+                  <div className="sticky top-0 z-20 bg-white/96 backdrop-blur-xl border border-family-accent/20 rounded-xl px-3 py-2 shadow-family-sm space-y-1.5 tabular-nums">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <div className="flex items-center gap-1.5">
+                        <span className="hidden sm:inline-flex text-xs font-bold text-family-text items-center gap-1">
                           Nhập theo
-                          <HelpTooltip text="Chọn nhập tỷ lệ (%) hoặc số tiền (triệu VND). Dữ liệu luôn được lưu dưới dạng tỷ lệ %, số tiền chỉ là giá trị quy đổi theo gốc phân bổ: số tiền = gốc × % / 100. Khi thu nhập các tháng sau thay đổi, số tiền sẽ thay đổi theo tỷ lệ; nhập 'Số tiền phân bổ' ở trên để ghim gốc cố định." />
+                          <HelpTooltip text="Chọn nhập tỷ lệ (%) hoặc số tiền (triệu VND). Dữ liệu luôn được lưu dưới dạng tỷ lệ %, số tiền chỉ là giá trị quy đổi theo gốc phân bổ: số tiền = gốc × % / 100." />
                         </span>
-                        <div className="inline-flex rounded-xl border border-family-accent/20 bg-family-bgDark/40 p-0.5 overflow-hidden text-xs font-bold">
+                        <span className="sm:hidden text-[11px] font-bold text-family-text flex items-center">
+                          Nhập theo <HelpTooltip text="Chọn nhập theo Tỷ lệ (%) hoặc Số tiền (triệu VND)." />
+                        </span>
+                        <div className="inline-flex rounded-lg border border-family-accent/20 bg-family-bgDark/50 p-0.5 text-[11px] font-bold">
                           <button
                             type="button"
                             onClick={() => { setInputMode('percent'); }}
-                            className={`px-3 py-1 rounded-lg transition-all cursor-pointer ${effectiveInputMode === 'percent' ? 'bg-family-accent text-white shadow-2xs' : 'text-family-textMuted hover:text-family-text'}`}
+                            className={`px-2.5 py-1 rounded-md transition-all cursor-pointer ${effectiveInputMode === 'percent' ? 'bg-family-accent text-white shadow-2xs' : 'text-family-textMuted hover:text-family-text'}`}
                           >
                             Tỷ lệ (%)
                           </button>
@@ -1009,37 +1029,27 @@ export const BudgetHistory: React.FC = () => {
                             disabled={!canUseAmountMode}
                             onClick={() => { setInputMode('amount'); }}
                             title={canUseAmountMode ? undefined : 'Cần có thu nhập hoặc Số tiền phân bổ lớn hơn 0 để quy đổi'}
-                            className={`px-3 py-1 rounded-lg transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${effectiveInputMode === 'amount' ? 'bg-family-accent text-white shadow-2xs' : 'text-family-textMuted hover:text-family-text'}`}
+                            className={`px-2.5 py-1 rounded-md transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${effectiveInputMode === 'amount' ? 'bg-family-accent text-white shadow-2xs' : 'text-family-textMuted hover:text-family-text'}`}
                           >
                             Số tiền (triệu)
                           </button>
                         </div>
                       </div>
 
-                      <div className="flex items-center justify-between sm:justify-end gap-3 flex-wrap">
+                      <div className="flex items-center gap-2 ml-auto">
                         {canUseAmountMode ? (
-                          <div className="text-xs text-family-textMuted sm:text-right space-y-0.5">
-                            <div>
-                              Quy đổi theo {isBaseFromIncome ? `thu nhập tháng ${editMonth}/${editYear}` : 'số tiền phân bổ đã nhập'} ={' '}
-                              <span className="font-bold text-family-text">{formatTableMoneyVNDMillion(liveBase)}</span>
-                            </div>
-                            <div>
-                              Đã phân bổ{' '}
-                              <span className={`font-bold ${Math.abs(totalRatio - 100) <= 0.05 ? 'text-emerald-700' : 'text-amber-700'}`}>
-                                {formatTableMoneyVNDMillion((liveBase * totalRatio) / 100)}
-                              </span>
-                              {' '}({roundRatio(totalRatio)}%)
-                              {Math.abs(totalRatio - 100) > 0.05 && (
-                                <span className="font-bold text-amber-600">
-                                  {' '}— {totalRatio < 100 ? 'còn thiếu' : 'vượt'}{' '}
-                                  {formatTableMoneyVNDMillion(Math.abs(liveBase - (liveBase * totalRatio) / 100))}
-                                </span>
-                              )}
-                            </div>
+                          <div className="text-[11px] sm:text-xs text-family-textMuted text-right leading-tight">
+                            <span className="hidden md:inline">
+                              Gốc {isBaseFromIncome ? `T${editMonth}/${editYear}` : 'nhập'}: <strong className="text-family-text">{formatTableMoneyVNDMillion(liveBase)}</strong> •{' '}
+                            </span>
+                            <span className={`font-bold ${Math.abs(totalRatio - 100) <= 0.05 ? 'text-emerald-700' : 'text-amber-700'}`}>
+                              {formatTableMoneyVNDMillion((liveBase * totalRatio) / 100)}
+                            </span>
+                            <span className="text-family-textMuted"> / {formatTableMoneyVNDMillion(liveBase)} ({roundRatio(totalRatio)}%)</span>
                           </div>
                         ) : (
-                          <div className="text-xs text-amber-600 font-medium">
-                            Chưa có thu nhập hoặc số tiền phân bổ để quy đổi sang số tiền.
+                          <div className="text-[11px] text-amber-600 font-medium">
+                            Chưa có gốc quy đổi
                           </div>
                         )}
 
@@ -1048,16 +1058,15 @@ export const BudgetHistory: React.FC = () => {
                             size="sm"
                             onClick={handleSaveChanges}
                             disabled={Math.abs(totalRatio - 100) > 0.05}
-                            className="h-8 text-xs shrink-0"
+                            className="h-7 px-2.5 text-[11px] shrink-0"
                           >
-                            <Save className="w-3.5 h-3.5" /> Lưu mốc
+                            <Save className="w-3 h-3" /> Lưu
                           </Button>
                         )}
                       </div>
                     </div>
 
-                    {/* Visual Allocation Progress Bar */}
-                    <div className="h-1.5 w-full bg-family-bgDark rounded-full overflow-hidden">
+                    <div className="h-1 w-full bg-family-bgDark rounded-full overflow-hidden">
                       <div
                         className={`h-full rounded-full transition-all duration-300 ${
                           Math.abs(totalRatio - 100) <= 0.05
@@ -1080,14 +1089,14 @@ export const BudgetHistory: React.FC = () => {
                       }
                     />
                   )}
-                  <div className="space-y-4">
+                  <div className="space-y-3">
                     <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
                       <SortableContext items={rootGroups.map(g => g.id)} strategy={verticalListSortingStrategy}>
                         {rootGroups.map((group) => {
                           const isExpanded = !!expandedGroups[group.id];
                           const childIds = group.children ? group.children.map(c => c.id) : [];
                           return (
-                            <div key={group.id} className="space-y-2 border border-family-accent/10 rounded-2xl p-2.5 bg-family-bgDark/5">
+                            <div key={group.id} className="space-y-2 border border-family-accent/10 rounded-2xl p-1.5 sm:p-2.5 bg-family-bgDark/15">
                               <BudgetTreeNodeRow
                                 node={group}
                                 onUpdate={handleUpdateNode}

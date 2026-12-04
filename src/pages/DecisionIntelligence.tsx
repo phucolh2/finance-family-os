@@ -622,33 +622,33 @@ export const DecisionIntelligence: React.FC = () => {
         </div>
 
         {/* Action Tabs */}
-        <div className="flex items-center gap-1.5 bg-stone-100/80 p-1.5 rounded-2xl border border-stone-200 shrink-0 self-start md:self-center">
+        <div className="grid grid-cols-3 sm:flex items-center gap-1 bg-stone-100/80 p-1 rounded-2xl border border-stone-200/80 shrink-0 w-full md:w-auto">
           <button
             type="button"
             onClick={() => setActiveSubTab('wizard')}
-            className={`px-3 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${
-              activeSubTab === 'wizard' ? 'bg-white text-family-accent shadow-xs' : 'text-stone-600 hover:text-stone-900'
+            className={`px-2 sm:px-3 py-2 rounded-xl text-[11px] sm:text-xs font-semibold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+              activeSubTab === 'wizard' ? 'bg-white text-family-accent shadow-xs font-bold' : 'text-stone-600 hover:text-stone-900'
             }`}
           >
-            <Compass className="w-4 h-4" /> Phiên Đồng Thuận
+            <Compass className="w-3.5 h-3.5 shrink-0" /> <span className="truncate">Phiên Đồng Thuận</span>
           </button>
           <button
             type="button"
             onClick={() => setActiveSubTab('vault')}
-            className={`px-3 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${
-              activeSubTab === 'vault' ? 'bg-white text-family-accent shadow-xs' : 'text-stone-600 hover:text-stone-900'
+            className={`px-2 sm:px-3 py-2 rounded-xl text-[11px] sm:text-xs font-semibold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+              activeSubTab === 'vault' ? 'bg-white text-family-accent shadow-xs font-bold' : 'text-stone-600 hover:text-stone-900'
             }`}
           >
-            <Bookmark className="w-4 h-4" /> Sổ Tay Đồng Thuận ({decisions.length})
+            <Bookmark className="w-3.5 h-3.5 shrink-0" /> <span className="truncate">Sổ Tay ({decisions.length})</span>
           </button>
           <button
             type="button"
             onClick={() => setActiveSubTab('templates')}
-            className={`px-3 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${
-              activeSubTab === 'templates' ? 'bg-white text-family-accent shadow-xs' : 'text-stone-600 hover:text-stone-900'
+            className={`px-2 sm:px-3 py-2 rounded-xl text-[11px] sm:text-xs font-semibold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+              activeSubTab === 'templates' ? 'bg-white text-family-accent shadow-xs font-bold' : 'text-stone-600 hover:text-stone-900'
             }`}
           >
-            <Sparkles className="w-4 h-4 text-amber-500" /> Tình Huống Điển Hình
+            <Sparkles className="w-3.5 h-3.5 text-amber-500 shrink-0" /> <span className="truncate">Tình Huống Mẫu</span>
           </button>
         </div>
       </div>
@@ -866,15 +866,15 @@ export const DecisionIntelligence: React.FC = () => {
           </div>
 
           {/* Form Card 1: Khởi tạo vấn đề */}
-          <Card className="border-stone-200">
-            <CardHeader className="pb-3">
-              <CardTitle className="flex items-center justify-between text-base">
+          <Card className="border-stone-200/90">
+            <CardHeader className="pb-3 border-b border-stone-100">
+              <CardTitle className="flex flex-wrap items-center justify-between gap-2 text-sm sm:text-base">
                 <span className="flex items-center gap-2">
-                  <Scale className="w-4 h-4 text-amber-600" />
+                  <Scale className="w-4 h-4 text-family-accent" />
                   1. Khởi Tạo Vấn Đề & Bối Cảnh Quyết Định
                 </span>
-                <span className="text-[11px] font-normal text-stone-500">
-                  Bạn đang thao tác với vai trò: <strong>{currentActorName}</strong>
+                <span className="text-[11px] font-medium text-family-textMuted bg-stone-100 px-2.5 py-1 rounded-full">
+                  Vai trò: <strong className="text-family-text">{currentActorName}</strong>
                 </span>
               </CardTitle>
               <CardDescription>
@@ -883,7 +883,7 @@ export const DecisionIntelligence: React.FC = () => {
             </CardHeader>
             <CardContent className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-family-text uppercase tracking-wider mb-1.5">
+                <label className="block text-[11px] font-bold text-family-textMuted uppercase tracking-wider mb-1.5">
                   Tiêu đề quyết định / Vấn đề cần đồng thuận: *
                 </label>
                 <input
@@ -891,19 +891,19 @@ export const DecisionIntelligence: React.FC = () => {
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="VD: Mua ô tô 7 chỗ che mưa nắng cho con hay tiếp tục tích lũy mua nhà?"
-                  className="w-full bg-family-bgDeep border border-family-accent/20 rounded-xl px-4 py-2.5 text-xs text-family-text font-medium focus:outline-none focus:border-family-accent/60"
+                  className="w-full bg-white border border-stone-200/90 hover:border-family-accent/35 rounded-xl px-4 py-2.5 text-sm text-family-text font-medium placeholder:text-family-textLight/70 focus:outline-none focus:border-family-accent focus:ring-4 focus:ring-family-accent/10 shadow-2xs transition-all"
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-family-textMuted uppercase mb-1.5">
+                  <label className="block text-[11px] font-bold text-family-textMuted uppercase tracking-wider mb-1.5">
                     Lĩnh vực quyết định:
                   </label>
                   <select
                     value={category}
                     onChange={(e) => setCategory(e.target.value as any)}
-                    className="w-full bg-family-bgDeep border border-family-accent/20 rounded-xl px-4 py-2 text-xs text-family-text"
+                    className="w-full bg-white border border-stone-200/90 hover:border-family-accent/35 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-family-text font-medium focus:outline-none focus:border-family-accent focus:ring-4 focus:ring-family-accent/10 shadow-2xs transition-all cursor-pointer"
                   >
                     <option value="lifestyle">Tiện nghi & Tiêu sản đời sống (Mua xe, Du lịch...)</option>
                     <option value="property">Bất động sản & Nhà ở (Mua nhà, Đất đai...)</option>
@@ -916,13 +916,13 @@ export const DecisionIntelligence: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-family-textMuted uppercase mb-1.5">
+                  <label className="block text-[11px] font-bold text-family-textMuted uppercase tracking-wider mb-1.5">
                     Độ phức tạp bối cảnh:
                   </label>
                   <select
                     value={contextType}
                     onChange={(e) => setContextType(e.target.value as any)}
-                    className="w-full bg-family-bgDeep border border-family-accent/20 rounded-xl px-4 py-2 text-xs text-family-text"
+                    className="w-full bg-white border border-stone-200/90 hover:border-family-accent/35 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-family-text font-medium focus:outline-none focus:border-family-accent focus:ring-4 focus:ring-family-accent/10 shadow-2xs transition-all cursor-pointer"
                   >
                     <option value="complicated">Phức tạp (Cần tính toán dòng tiền & lãi suất)</option>
                     <option value="complex">Bất định (Nhiều cảm xúc & rủi ro khó lường)</option>
@@ -935,14 +935,14 @@ export const DecisionIntelligence: React.FC = () => {
           </Card>
 
           {/* Form Card 2: Lắng nghe 2 chiều (Chồng vs Vợ) */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
             {/* Chồng */}
-            <Card className="border-blue-200/60 bg-blue-50/20">
-              <CardHeader className="pb-3">
-                <CardTitle className="text-sm font-bold text-blue-900 flex items-center justify-between">
+            <Card className="border-indigo-200/70 border-t-4 border-t-indigo-500 bg-white">
+              <CardHeader className="pb-2.5 border-b border-indigo-100/70">
+                <CardTitle className="text-sm font-bold text-slate-900 flex items-center justify-between gap-2">
                   <span>👨‍💼 Góc nhìn & Tiếng nói của {husbandName}</span>
                   {activeActor === 'husband' && (
-                    <span className="text-[10px] font-bold uppercase bg-blue-600 text-white px-2 py-0.5 rounded-full">
+                    <span className="text-[10px] font-bold uppercase bg-indigo-50 text-indigo-700 border border-indigo-200 px-2.5 py-0.5 rounded-full shrink-0">
                       Bạn đang nhập
                     </span>
                   )}
@@ -950,19 +950,19 @@ export const DecisionIntelligence: React.FC = () => {
               </CardHeader>
               <CardContent className="space-y-3">
                 <div>
-                  <label className="block text-[11px] font-bold text-blue-950 mb-1">
+                  <label className="block text-[11px] font-bold text-slate-700 mb-1">
                     Mong muốn / Kế hoạch của Chồng:
                   </label>
                   <textarea
                     rows={2}
                     value={husbandWants}
                     onChange={(e) => setHusbandWants(e.target.value)}
-                    placeholder="VD: Muốn mua xe 800tr để đi lại an toàn cho con, ngoại giao làm ăn..."
-                    className="w-full bg-white border border-blue-200 rounded-xl p-2.5 text-xs text-family-text focus:outline-none focus:ring-2 focus:ring-blue-400"
+                    placeholder="VD: Muốn mua xe 800 triệu để đi lại an toàn cho con, ngoại giao làm ăn..."
+                    className="w-full bg-stone-50/50 focus:bg-white border border-stone-200/90 hover:border-indigo-300 rounded-xl p-2.5 text-xs text-family-text focus:outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 transition-all"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-blue-950 mb-1">
+                  <label className="block text-[11px] font-bold text-slate-700 mb-1">
                     Nỗi lo lắng / Băn khoăn của Chồng:
                   </label>
                   <textarea
@@ -970,29 +970,29 @@ export const DecisionIntelligence: React.FC = () => {
                     value={husbandConcerns}
                     onChange={(e) => setHusbandConcerns(e.target.value)}
                     placeholder="VD: Lo chi phí nuôi xe hàng tháng tốn kém, sợ tạo áp lực trả góp..."
-                    className="w-full bg-white border border-blue-200 rounded-xl p-2.5 text-xs text-family-text focus:outline-none focus:ring-2 focus:ring-blue-400"
+                    className="w-full bg-stone-50/50 focus:bg-white border border-stone-200/90 hover:border-indigo-300 rounded-xl p-2.5 text-xs text-family-text focus:outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 transition-all"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-blue-950 mb-1">Kết quả kỳ vọng lớn nhất:</label>
+                  <label className="block text-[11px] font-bold text-slate-700 mb-1">Kết quả kỳ vọng lớn nhất:</label>
                   <input
                     type="text"
                     value={husbandTarget}
                     onChange={(e) => setHusbandTarget(e.target.value)}
                     placeholder="VD: Gia đình có phương tiện an toàn che mưa nắng, an tâm khi đi xa"
-                    className="w-full bg-white border border-blue-200 rounded-xl px-2.5 py-1.5 text-xs text-family-text focus:outline-none"
+                    className="w-full bg-stone-50/50 focus:bg-white border border-stone-200/90 hover:border-indigo-300 rounded-xl px-3 py-2 text-xs text-family-text focus:outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 transition-all"
                   />
                 </div>
               </CardContent>
             </Card>
 
             {/* Vợ */}
-            <Card className="border-pink-200/60 bg-pink-50/20">
-              <CardHeader className="pb-3">
-                <CardTitle className="text-sm font-bold text-pink-900 flex items-center justify-between">
+            <Card className="border-rose-200/70 border-t-4 border-t-rose-500 bg-white">
+              <CardHeader className="pb-2.5 border-b border-rose-100/70">
+                <CardTitle className="text-sm font-bold text-rose-950 flex items-center justify-between gap-2">
                   <span>👩‍💼 Góc nhìn & Tiếng nói của {wifeName}</span>
                   {activeActor === 'wife' && (
-                    <span className="text-[10px] font-bold uppercase bg-pink-600 text-white px-2 py-0.5 rounded-full">
+                    <span className="text-[10px] font-bold uppercase bg-rose-50 text-rose-700 border border-rose-200 px-2.5 py-0.5 rounded-full shrink-0">
                       Bạn đang nhập
                     </span>
                   )}
@@ -1000,7 +1000,7 @@ export const DecisionIntelligence: React.FC = () => {
               </CardHeader>
               <CardContent className="space-y-3">
                 <div>
-                  <label className="block text-[11px] font-bold text-pink-950 mb-1">
+                  <label className="block text-[11px] font-bold text-rose-900/80 mb-1">
                     Mong muốn / Kế hoạch của Vợ:
                   </label>
                   <textarea
@@ -1008,11 +1008,11 @@ export const DecisionIntelligence: React.FC = () => {
                     value={wifeWants}
                     onChange={(e) => setWifeWants(e.target.value)}
                     placeholder="VD: Muốn giữ tiền mặt an toàn trong sổ tiết kiệm để tích lũy mua nhà..."
-                    className="w-full bg-white border border-pink-200 rounded-xl p-2.5 text-xs text-family-text focus:outline-none focus:ring-2 focus:ring-pink-400"
+                    className="w-full bg-stone-50/50 focus:bg-white border border-stone-200/90 hover:border-rose-300 rounded-xl p-2.5 text-xs text-family-text focus:outline-none focus:border-rose-500 focus:ring-4 focus:ring-rose-500/10 transition-all"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-pink-950 mb-1">
+                  <label className="block text-[11px] font-bold text-rose-900/80 mb-1">
                     Nỗi lo lắng / Băn khoăn của Vợ:
                   </label>
                   <textarea
@@ -1020,17 +1020,17 @@ export const DecisionIntelligence: React.FC = () => {
                     value={wifeConcerns}
                     onChange={(e) => setWifeConcerns(e.target.value)}
                     placeholder="VD: Sợ xe mất giá nhanh, chi phí bảo dưỡng làm hụt quỹ khẩn cấp của con..."
-                    className="w-full bg-white border border-pink-200 rounded-xl p-2.5 text-xs text-family-text focus:outline-none focus:ring-2 focus:ring-pink-400"
+                    className="w-full bg-stone-50/50 focus:bg-white border border-stone-200/90 hover:border-rose-300 rounded-xl p-2.5 text-xs text-family-text focus:outline-none focus:border-rose-500 focus:ring-4 focus:ring-rose-500/10 transition-all"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-pink-950 mb-1">Kết quả kỳ vọng lớn nhất:</label>
+                  <label className="block text-[11px] font-bold text-rose-900/80 mb-1">Kết quả kỳ vọng lớn nhất:</label>
                   <input
                     type="text"
                     value={wifeTarget}
                     onChange={(e) => setWifeTarget(e.target.value)}
                     placeholder="VD: Quỹ sinh hoạt và dự phòng an toàn vững vàng, không phải lo nghĩ"
-                    className="w-full bg-white border border-pink-200 rounded-xl px-2.5 py-1.5 text-xs text-family-text focus:outline-none"
+                    className="w-full bg-stone-50/50 focus:bg-white border border-stone-200/90 hover:border-rose-300 rounded-xl px-3 py-2 text-xs text-family-text focus:outline-none focus:border-rose-500 focus:ring-4 focus:ring-rose-500/10 transition-all"
                   />
                 </div>
               </CardContent>
@@ -1263,7 +1263,7 @@ export const DecisionIntelligence: React.FC = () => {
 
                       <div className="pt-3 mt-3 border-t border-stone-200/80 flex items-center justify-between text-xs">
                         <span className="font-bold text-stone-700">
-                          Chi phí: {opt.costEstimate > 0 ? `${opt.costEstimate.toLocaleString('vi-VN')} tr` : '0 đ'}
+                          Chi phí: {opt.costEstimate > 0 ? `${opt.costEstimate.toLocaleString('vi-VN')} triệu` : '0 triệu'}
                         </span>
                         <span className="font-bold text-amber-700 text-xs">Điểm: {opt.score}/100</span>
                       </div>
@@ -1280,7 +1280,7 @@ export const DecisionIntelligence: React.FC = () => {
                     type="text"
                     value={guardrails}
                     onChange={(e) => setGuardrails(e.target.value)}
-                    placeholder="VD: Chi phí phát sinh không vượt quá 10 tr/tháng, kiểm tra lại sau 3 tháng..."
+                    placeholder="VD: Chi phí phát sinh không vượt quá 10 triệu/tháng, kiểm tra lại sau 3 tháng..."
                     className="w-full bg-white border border-stone-200 rounded-xl px-3 py-2 text-xs text-family-text focus:outline-none"
                   />
                 </div>

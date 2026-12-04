@@ -73,17 +73,24 @@ export const BudgetVersionCompareChart: React.FC<BudgetVersionCompareChartProps>
             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(var(--color-accent-rgb), 0.05)" />
             <XAxis dataKey="version" stroke="#6b7280" fontSize={11} />
             <YAxis stroke="#6b7280" fontSize={11} unit="%" domain={[0, 100]} />
-            <Tooltip
-              contentStyle={{ backgroundColor: '#1e293b', border: '1px solid rgba(226, 180, 76, 0.15)', borderRadius: '12px' }}
-              itemStyle={{ color: '#f8fafc', fontSize: 11 }}
-              labelStyle={{ color: '#94a3b8', fontWeight: 'bold', fontSize: 11 }}
-            />
-            <Legend wrapperStyle={{ fontSize: 11 }} />
+            <Legend iconType="circle" wrapperStyle={{ fontSize: 11, zIndex: 1 }} />
             <Bar dataKey="Nhà cửa & sinh hoạt" stackId="a" fill="#d97706" />
             <Bar dataKey="Tương lai & đầu tư" stackId="a" fill="#4d7c0f" />
             <Bar dataKey="Bình an & dự phòng" stackId="a" fill="#0f766e" />
             <Bar dataKey="Yêu thương & sự kiện" stackId="a" fill="#8b5cf6" />
-            <Bar dataKey="Sức khỏe & phát triển" stackId="a" fill="#2563eb" />
+            <Bar dataKey="Sức khỏe & phát triển" stackId="a" fill="#2563eb" radius={[4, 4, 0, 0]} />
+            <Tooltip
+              wrapperStyle={{ zIndex: 60, pointerEvents: 'none' }}
+              formatter={(value: any, name: any) => [`${Number(value).toFixed(1)}%`, name]}
+              contentStyle={{
+                backgroundColor: '#ffffff',
+                border: '1px solid rgba(120, 86, 52, 0.16)',
+                borderRadius: '14px',
+                boxShadow: '0 10px 28px -6px rgba(44, 33, 25, 0.14)',
+              }}
+              itemStyle={{ color: '#261d16', fontSize: 11, fontWeight: 600 }}
+              labelStyle={{ color: '#6b584b', fontWeight: 'bold', fontSize: 11, marginBottom: 4 }}
+            />
           </BarChart>
         </ResponsiveContainer>
       ) : (

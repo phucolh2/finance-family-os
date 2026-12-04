@@ -137,7 +137,7 @@ export const BudgetHistoryTrendChart: React.FC<BudgetHistoryTrendChartProps> = (
         <>
           <button
             onClick={() => { setSelectedGroupKey(null); }}
-            className="absolute top-0 left-2 z-10 flex items-center gap-1 bg-family-bgDark/40 hover:bg-family-primary text-white text-[10px] font-bold px-3 py-1.5 rounded-lg shadow-sm transition-all"
+            className="absolute top-0 left-2 z-10 flex items-center gap-1 bg-family-accent hover:bg-family-accentDark text-white text-[10px] font-bold px-3 py-1.5 rounded-lg shadow-xs transition-all cursor-pointer"
           >
             <ChevronLeft className="w-3 h-3" />
             Về tổng quan
@@ -159,17 +159,11 @@ export const BudgetHistoryTrendChart: React.FC<BudgetHistoryTrendChartProps> = (
             data={data}
             margin={{ top: 35, right: 30, left: 10, bottom: 5 }}
           >
-            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(226, 180, 76, 0.05)" />
-            <XAxis dataKey="version" stroke="#6b7280" fontSize={11} tickMargin={10} />
-            <YAxis stroke="#6b7280" fontSize={11} unit=" tr" />
-            <Tooltip
-              contentStyle={{ backgroundColor: '#1e293b', border: '1px solid rgba(226, 180, 76, 0.15)', borderRadius: '12px' }}
-              itemStyle={{ color: '#f8fafc', fontSize: 11 }}
-              labelStyle={{ color: '#94a3b8', fontWeight: 'bold', fontSize: 11 }}
-              formatter={(value: any) => [`${value} tr`, '']}
-            />
+            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(120, 86, 52, 0.08)" />
+            <XAxis dataKey="version" stroke="#6b584b" fontSize={11} tickMargin={8} axisLine={false} tickLine={false} />
+            <YAxis stroke="#947e6e" fontSize={11} tickFormatter={(v) => `${v}M`} axisLine={false} tickLine={false} />
             <Legend 
-              wrapperStyle={{ fontSize: 11, cursor: selectedGroupKey ? 'default' : 'pointer' }}
+              wrapperStyle={{ fontSize: 11, cursor: selectedGroupKey ? 'default' : 'pointer', zIndex: 1 }}
               onClick={handleLegendClick}
             />
             {seriesArray.map((name, index) => {
@@ -186,11 +180,23 @@ export const BudgetHistoryTrendChart: React.FC<BudgetHistoryTrendChartProps> = (
                   dataKey={name}
                   stroke={lineColor}
                   strokeWidth={2.5}
-                  dot={{ r: 4, fill: lineColor, strokeWidth: 1.5, stroke: '#1e293b' }}
+                  dot={{ r: 3.5, fill: lineColor, strokeWidth: 1.5, stroke: '#ffffff' }}
                   activeDot={{ r: 6 }}
                 />
               );
             })}
+            <Tooltip
+              wrapperStyle={{ zIndex: 60, pointerEvents: 'none' }}
+              contentStyle={{
+                backgroundColor: '#ffffff',
+                border: '1px solid rgba(120, 86, 52, 0.16)',
+                borderRadius: '14px',
+                boxShadow: '0 10px 28px -6px rgba(44, 33, 25, 0.14)',
+              }}
+              itemStyle={{ color: '#261d16', fontSize: 11, fontWeight: 600 }}
+              labelStyle={{ color: '#6b584b', fontWeight: 'bold', fontSize: 11, marginBottom: 4 }}
+              formatter={(value: any, name: any) => [`${value} triệu`, name]}
+            />
           </LineChart>
         </ResponsiveContainer>
       ) : (

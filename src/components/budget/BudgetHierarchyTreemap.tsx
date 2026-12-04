@@ -36,10 +36,9 @@ const CustomizedContent: React.FC<any> = (props) => {
         height={height}
         style={{
           fill: color,
-          stroke: '#1e293b',
-          strokeWidth: 1.5,
-          strokeOpacity: 0.25,
-          fillOpacity: 0.85,
+          stroke: '#ffffff',
+          strokeWidth: 2,
+          fillOpacity: 0.9,
         }}
       />
       {width > 80 && height > 45 ? (
@@ -114,13 +113,14 @@ export const BudgetHierarchyTreemap: React.FC<BudgetHierarchyTreemapProps> = ({ 
             content={<CustomizedContent />}
           >
             <Tooltip
+              wrapperStyle={{ zIndex: 60, pointerEvents: 'none' }}
               content={({ active, payload }) => {
                 if (active && payload && payload.length) {
                   const data = payload[0].payload;
                   return (
-                    <div className="bg-family-bgDark border border-family-accent/15 px-3 py-2 rounded-xl shadow-lg text-xs font-sans">
+                    <div className="bg-white border border-family-accent/20 px-3.5 py-2.5 rounded-xl shadow-family-md text-xs font-sans tabular-nums">
                       <p className="font-bold text-family-text">{data.name}</p>
-                      <p className="text-family-accent mt-0.5 font-semibold">Tỷ trọng: {data.value}%</p>
+                      <p className="text-family-accent mt-0.5 font-semibold">Tỷ trọng: {Number(data.value).toFixed(2)}%</p>
                       <p className="text-family-textMuted mt-0.5">Số tiền: {formatTableMoneyVNDMillion(data.amount)}</p>
                     </div>
                   );

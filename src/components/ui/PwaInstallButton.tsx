@@ -97,7 +97,7 @@ export const PwaInstallButton: React.FC<PwaInstallButtonProps> = ({
 
       {/* iOS Installation Guide Modal */}
       {showIosGuide && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-200">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in duration-200">
           <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 relative animate-in zoom-in-95 duration-200">
             <button
               onClick={() => setShowIosGuide(false)}

@@ -62,18 +62,19 @@ export const ObservationControls: React.FC = () => {
   const isLocked = Boolean(state.profile.lockedUntilPeriod && activeKey <= state.profile.lockedUntilPeriod);
 
   return (
-    <div className="inline-flex flex-wrap items-center gap-2 bg-white/90 backdrop-blur-md p-1.5 rounded-2xl border border-family-accent/15 shadow-family-xs tabular-nums">
-      {/* Planning Start Date Selector */}
-      <div className="flex items-center gap-1.5 text-xs font-semibold text-family-text px-2.5 py-1 rounded-xl bg-family-bgDark/45 border border-family-accent/10">
+    <div className="w-full md:w-auto inline-flex items-center justify-between md:justify-start gap-1.5 sm:gap-2 bg-white px-2.5 py-1.5 rounded-xl border border-family-accent/15 shadow-2xs text-[11px] sm:text-xs tabular-nums">
+      {/* Start Milestone */}
+      <div className="flex items-center gap-1 text-family-text shrink-0">
         <Calendar className="w-3.5 h-3.5 text-family-textLight shrink-0" />
-        <span className="text-family-textMuted font-medium whitespace-nowrap text-[11px]">Mốc bắt đầu:</span>
+        <span className="text-family-textMuted font-medium hidden sm:inline">Mốc bắt đầu:</span>
+        <span className="text-family-textMuted font-medium sm:hidden">Gốc:</span>
         <select
           value={activeStartKey}
           onChange={(e) => {
             const [year, month] = e.target.value.split('-').map(Number);
             updateProfile({ ...state.profile, planningStartMonth: month, planningStartYear: year });
           }}
-          className="bg-transparent border-none text-family-accentDark focus:outline-none focus:ring-0 cursor-pointer font-bold p-0 text-xs"
+          className="bg-transparent border-none text-family-accentDark focus:outline-none focus:ring-0 cursor-pointer font-bold p-0 text-[11px] sm:text-xs"
         >
           {startMonthOptions.map((opt) => (
             <option key={opt.key} value={opt.key} className="bg-white text-family-text">
@@ -83,14 +84,17 @@ export const ObservationControls: React.FC = () => {
         </select>
       </div>
 
-      {/* Observation Month Selector */}
-      <div className="flex items-center gap-1.5 text-xs font-semibold text-family-text px-2.5 py-1 rounded-xl bg-white border border-family-accent/15">
+      <div className="h-3.5 w-px bg-family-accent/15 shrink-0" />
+
+      {/* Observed Month + Lock + Reset */}
+      <div className="flex items-center gap-1 sm:gap-1.5 text-family-text shrink-0">
         <Eye className="w-3.5 h-3.5 text-family-accent shrink-0" />
-        <span className="text-family-textMuted font-medium whitespace-nowrap text-[11px]">Tháng quan sát:</span>
+        <span className="text-family-textMuted font-medium hidden sm:inline">Tháng quan sát:</span>
+        <span className="text-family-textMuted font-medium sm:hidden">Kỳ:</span>
         <select
           value={activeKey}
           onChange={(e) => { setSelectedPeriodKey(e.target.value); }}
-          className="bg-transparent border-none text-family-accent focus:outline-none focus:ring-0 cursor-pointer font-bold p-0 text-xs"
+          className="bg-transparent border-none text-family-accent focus:outline-none focus:ring-0 cursor-pointer font-bold p-0 text-[11px] sm:text-xs"
         >
           {projection.monthlyRows.map((row) => (
             <option key={row.period.key} value={row.period.key} className="bg-white text-family-text">
@@ -99,24 +103,27 @@ export const ObservationControls: React.FC = () => {
           ))}
         </select>
 
-        {/* Lock/Unlock Button */}
         {isLocked ? (
           <button
             type="button"
             onClick={() => updateProfile({ ...state.profile, lockedUntilPeriod: undefined })}
-            className="ml-1 px-2 py-0.5 text-[10px] font-bold text-amber-800 bg-amber-100/90 border border-amber-200 rounded-lg flex items-center gap-1 hover:bg-amber-200 transition-colors whitespace-nowrap cursor-pointer"
+            className="ml-0.5 px-1.5 sm:px-2 py-0.5 text-[10px] font-bold text-amber-800 bg-amber-100 border border-amber-200 rounded-md flex items-center gap-1 hover:bg-amber-200 transition-colors whitespace-nowrap cursor-pointer"
             title="Sổ đang chốt. Nhấn để mở khóa."
           >
-            <Lock className="w-3 h-3" /> Đã chốt sổ
+            <Lock className="w-2.5 h-2.5" />
+            <span className="hidden sm:inline">Đã chốt sổ</span>
+            <span className="sm:hidden">Khóa</span>
           </button>
         ) : (
           <button
             type="button"
             onClick={() => updateProfile({ ...state.profile, lockedUntilPeriod: activeKey })}
-            className="ml-1 px-2 py-0.5 text-[10px] font-bold text-family-textMuted bg-family-bgDark/60 border border-family-accent/15 rounded-lg flex items-center gap-1 hover:bg-family-bgDeep/80 hover:text-family-text transition-colors whitespace-nowrap cursor-pointer"
-            title="Nhấn để chốt sổ tháng này (Khóa không cho chỉnh sửa quá khứ)"
+            className="ml-0.5 px-1.5 sm:px-2 py-0.5 text-[10px] font-bold text-family-textMuted bg-family-bgDark/60 border border-family-accent/15 rounded-md flex items-center gap-1 hover:bg-family-bgDeep/80 hover:text-family-text transition-colors whitespace-nowrap cursor-pointer"
+            title="Nhấn để chốt sổ tháng này"
           >
-            <Unlock className="w-3 h-3" /> Chốt sổ
+            <Unlock className="w-2.5 h-2.5" />
+            <span className="hidden sm:inline">Chốt sổ</span>
+            <span className="sm:hidden">Chốt</span>
           </button>
         )}
 
@@ -124,10 +131,11 @@ export const ObservationControls: React.FC = () => {
           <button
             type="button"
             onClick={() => { setSelectedPeriodKey(undefined); }}
-            className="ml-0.5 px-2 py-0.5 text-[10px] font-bold text-white bg-family-accent rounded-lg hover:bg-family-accentDark transition-colors whitespace-nowrap flex items-center gap-1 cursor-pointer shadow-2xs"
+            className="px-1.5 sm:px-2 py-0.5 text-[10px] font-bold text-white bg-family-accent rounded-md hover:bg-family-accentDark transition-colors whitespace-nowrap flex items-center gap-1 cursor-pointer"
             title="Trở về hiện tại"
           >
-            <RotateCcw className="w-2.5 h-2.5" /> Về hiện tại
+            <RotateCcw className="w-2.5 h-2.5" />
+            <span className="hidden sm:inline">Về hiện tại</span>
           </button>
         )}
       </div>

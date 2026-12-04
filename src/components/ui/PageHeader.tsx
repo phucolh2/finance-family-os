@@ -12,8 +12,8 @@ interface PageHeaderProps {
 }
 
 /**
- * Standardized Private Family Office Hero Header across screens.
- * Prevents top clipping, guarantees consistent typography, accent bar, HelpTooltip, and right-aligned controls.
+ * Space-efficient, responsive Page Header.
+ * Compact single-line footprint on mobile (no vertical bloat), rich Private Family Office header on desktop.
  */
 export const PageHeader: React.FC<PageHeaderProps> = ({
   title,
@@ -25,32 +25,31 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
   className = '',
 }) => {
   return (
-    <div className={`pt-1 pb-2 flex flex-col lg:flex-row lg:items-end justify-between gap-4 ${className}`}>
+    <div className={`flex flex-col md:flex-row md:items-center justify-between gap-2.5 md:gap-4 ${className}`}>
       <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-3 flex-wrap">
+        <div className="flex items-center gap-2.5">
           {icon && (
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-family-bgDark to-white border border-family-accent/20 shadow-2xs flex items-center justify-center shrink-0">
+            <div className="hidden sm:flex w-9 h-9 rounded-xl bg-white border border-family-accent/15 shadow-2xs items-center justify-center shrink-0">
               {icon}
             </div>
           )}
-          <div className="min-w-0">
-            <h1 className="text-2xl sm:text-3xl font-serif font-bold tracking-tight text-family-text flex items-center flex-wrap gap-1.5 leading-snug">
+          <div className="min-w-0 flex-1">
+            <h1 className="text-lg sm:text-2xl md:text-2xl font-serif font-bold tracking-tight text-family-text flex items-center flex-wrap gap-1 leading-tight">
               <span>{title}</span>
               {helpText && <HelpTooltip text={helpText} />}
               {badge}
             </h1>
-            <div className="h-1 w-16 bg-gradient-to-r from-family-accent via-amber-400/70 to-transparent rounded-full mt-2" />
+            {subtitle && (
+              <p className="hidden sm:block text-xs text-family-textMuted leading-snug mt-1 max-w-2xl">
+                {subtitle}
+              </p>
+            )}
           </div>
         </div>
-        {subtitle && (
-          <p className="text-xs sm:text-sm text-family-textMuted leading-relaxed mt-2.5 max-w-2xl">
-            {subtitle}
-          </p>
-        )}
       </div>
 
       {actions && (
-        <div className="flex items-center flex-wrap gap-2.5 shrink-0">
+        <div className="w-full md:w-auto flex items-center shrink-0">
           {actions}
         </div>
       )}

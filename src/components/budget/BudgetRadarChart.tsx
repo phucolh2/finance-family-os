@@ -24,54 +24,57 @@ export const BudgetRadarChart: React.FC<BudgetRadarChartProps> = ({ rootGroups =
     {
       subject: 'Chi phí (Needs)',
       A: Math.round(expenseActual),
-      B: 50, // Benchmark
+      B: 50,
       fullMark: 100,
     },
     {
       subject: 'Tiết kiệm (Savings)',
       A: Math.round(savingsActual),
-      B: 20, // Benchmark
+      B: 20,
       fullMark: 100,
     },
     {
-      subject: 'Đầu tư (Wants/Invest)',
+      subject: 'Đầu tư (Invest)',
       A: Math.round(investmentActual),
-      B: 30, // Benchmark
+      B: 30,
       fullMark: 100,
     }
   ];
 
   return (
     <ResponsiveContainer width="100%" height="100%">
-      <RadarChart cx="50%" cy="50%" outerRadius="70%" data={data}>
-        <PolarGrid stroke="rgba(226, 180, 76, 0.15)" />
-        <PolarAngleAxis dataKey="subject" tick={{ fill: '#9ca3af', fontSize: 11 }} />
+      <RadarChart cx="50%" cy="46%" outerRadius="68%" data={data}>
+        <PolarGrid stroke="rgba(120, 86, 52, 0.14)" />
+        <PolarAngleAxis dataKey="subject" tick={{ fill: '#6b584b', fontSize: 11, fontWeight: 600 }} />
         <PolarRadiusAxis angle={90} domain={[0, 100]} tick={false} axisLine={false} />
-        
-        {/* Benchmark Area */}
-        <Radar 
-          name="Chuẩn 50/30/20" 
-          dataKey="B" 
-          stroke="#9ca3af" 
-          fill="#9ca3af" 
-          fillOpacity={0.2} 
+        <Radar
+          name="Chuẩn 50/30/20"
+          dataKey="B"
+          stroke="#947e6e"
+          fill="#947e6e"
+          fillOpacity={0.15}
           strokeDasharray="3 3"
         />
-        
-        {/* Actual Area */}
-        <Radar 
-          name="Thực tế của bạn" 
-          dataKey="A" 
-          stroke="#e2b44c" 
-          fill="#e2b44c" 
-          fillOpacity={0.5} 
+        <Radar
+          name="Thực tế của bạn"
+          dataKey="A"
+          stroke="#d97706"
+          fill="#f59e0b"
+          fillOpacity={0.35}
+          strokeWidth={2}
         />
-        
+        <Legend iconType="circle" wrapperStyle={{ fontSize: '11px', paddingTop: '8px', zIndex: 1 }} />
         <Tooltip
-          contentStyle={{ backgroundColor: '#1e293b', border: '1px solid rgba(226, 180, 76, 0.15)', borderRadius: '8px' }}
-          itemStyle={{ fontSize: '12px' }}
+          wrapperStyle={{ zIndex: 60, pointerEvents: 'none' }}
+          formatter={(value: any, name: any) => [`${value}%`, name]}
+          contentStyle={{
+            backgroundColor: '#ffffff',
+            border: '1px solid rgba(120, 86, 52, 0.16)',
+            borderRadius: '14px',
+            boxShadow: '0 10px 28px -6px rgba(44, 33, 25, 0.14)',
+            fontSize: '12px',
+          }}
         />
-        <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '10px' }} />
       </RadarChart>
     </ResponsiveContainer>
   );

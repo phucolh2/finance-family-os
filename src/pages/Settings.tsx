@@ -91,7 +91,7 @@ const IncomeCategoriesSettings: React.FC = () => {
             <div className="w-48">
               <label className="block text-xs font-semibold text-family-textMuted uppercase mb-1.5">Loại (Chủ động/Thụ động)</label>
               <select 
-                className="w-full bg-family-bgDeep border border-family-accent/20 rounded-xl px-4 py-2.5 text-family-text focus:outline-none focus:border-family-accent/60 transition-colors text-xs h-[42px]"
+                className="w-full bg-white border border-stone-200/90 hover:border-family-accent/35 rounded-xl px-4 py-2.5 text-family-text focus:outline-none focus:border-family-accent focus:ring-4 focus:ring-family-accent/10 shadow-2xs transition-all text-xs h-[42px] cursor-pointer"
                 value={newCat.type}
                 onChange={(e) => { setNewCat({...newCat, type: e.target.value as 'active' | 'passive'}); }}
               >

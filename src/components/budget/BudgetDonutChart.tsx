@@ -46,7 +46,7 @@ export const BudgetDonutChart: React.FC<BudgetDonutChartProps> = ({ rootGroups =
     if (key === BUDGET_PILLARS.investment.id) return BUDGET_PILLARS.investment.colorHex;
     if (key === BUDGET_PILLARS.debt_reserve.id) return BUDGET_PILLARS.debt_reserve.colorHex;
     return '#9ca3af';
-  }
+  };
 
   return (
     <ResponsiveContainer width="100%" height="100%">
@@ -54,23 +54,31 @@ export const BudgetDonutChart: React.FC<BudgetDonutChartProps> = ({ rootGroups =
         <Pie
           data={data}
           cx="50%"
-          cy="50%"
-          innerRadius={60}
-          outerRadius={90}
-          paddingAngle={2}
+          cy="46%"
+          innerRadius={56}
+          outerRadius={84}
+          paddingAngle={3}
           dataKey="value"
-          stroke="rgba(0,0,0,0)"
+          stroke="#ffffff"
+          strokeWidth={2}
         >
           {data.map((entry, index) => (
             <Cell key={`cell-${index}`} fill={getFillColor(entry.key)} />
           ))}
         </Pie>
+        <Legend verticalAlign="bottom" height={36} iconType="circle" wrapperStyle={{ fontSize: '11px', paddingTop: '8px', zIndex: 1 }} />
         <Tooltip
-          formatter={(value: any) => [`${Number(value).toFixed(1)}%`, 'Tỷ trọng']}
-          contentStyle={{ backgroundColor: '#1e293b', border: '1px solid rgba(226, 180, 76, 0.15)', borderRadius: '8px' }}
-          itemStyle={{ color: '#e2b44c', fontWeight: 'bold' }}
+          wrapperStyle={{ zIndex: 60, pointerEvents: 'none' }}
+          formatter={(value: any, name: any) => [`${Number(value).toFixed(2)}%`, name]}
+          contentStyle={{
+            backgroundColor: '#ffffff',
+            border: '1px solid rgba(120, 86, 52, 0.16)',
+            borderRadius: '14px',
+            boxShadow: '0 10px 28px -6px rgba(44, 33, 25, 0.14)',
+            padding: '8px 12px',
+          }}
+          itemStyle={{ color: '#261d16', fontWeight: 700, fontSize: '12px' }}
         />
-        <Legend verticalAlign="bottom" height={36} wrapperStyle={{ fontSize: '11px', paddingTop: '10px' }} />
       </PieChart>
     </ResponsiveContainer>
   );

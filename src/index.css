@@ -5,22 +5,23 @@
 @tailwind utilities;
 
 :root {
-  --bg: #fff9f2;
-  --bg2: rgba(255, 255, 255, 0.92);
-  --bg3: #fff1df;
-  --bg4: #f7dec1;
+  color-scheme: light;
+  --bg: #faf6f0;
+  --bg2: rgba(255, 255, 255, 0.96);
+  --bg3: #f5ede2;
+  --bg4: #ebd9c3;
 
-  --surface-card: rgba(255, 255, 255, 0.90);
-  --surface-elevated: rgba(255, 255, 255, 0.97);
-  --surface-sunken: rgba(255, 243, 226, 0.55);
+  --surface-card: #ffffff;
+  --surface-elevated: #ffffff;
+  --surface-sunken: #f7f2ea;
 
-  --border: rgba(125, 83, 45, 0.12);
-  --border2: rgba(180, 83, 9, 0.24);
+  --border: rgba(120, 86, 52, 0.11);
+  --border2: rgba(180, 83, 9, 0.26);
 
-  --text: #2c2119;
-  --text2: #6b584b;
-  --text3: #967b67;
-  --text-light: #7c6758;
+  --text: #1f1712;
+  --text2: #645347;
+  --text3: #8f7968;
+  --text-light: #786455;
 
   --accent: #d97706;
   --accent2: #b45309;
@@ -113,6 +114,14 @@ input[type=number] {
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
 /* ─── Custom Scrollbar ─────────────────────────────── */

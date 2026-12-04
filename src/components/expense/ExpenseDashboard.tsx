@@ -1,10 +1,25 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import { useAppContext } from '../../context/AppContext';
 import { analyzeExpense } from '../../engines/expenseEngine';
 import { Card, CardHeader, CardTitle, CardContent } from '../ui/Card';
 import { HelpTooltip } from '../ui/HelpTooltip';
-import { formatTableMoneyVNDMillion } from '../../utils/format';
-import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip as RechartsTooltip, Legend, Bar, XAxis, YAxis, CartesianGrid, ComposedChart, Area, ReferenceLine, Scatter } from 'recharts';
+import { formatTableMoneyVNDMillion, formatAxisMoneyVNDMillion } from '../../utils/format';
+import {
+  PieChart,
+  Pie,
+  Cell,
+  ResponsiveContainer,
+  Tooltip as RechartsTooltip,
+  Legend,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  ComposedChart,
+  Area,
+  ReferenceLine,
+  Scatter,
+} from 'recharts';
 import { PieChart as PieChartIcon } from 'lucide-react';
 import type { BudgetGroup } from '../../types/budget';
 
@@ -14,29 +29,31 @@ const CustomExpenseTooltip = ({ active, payload, label }: any) => {
     const totalActual = data.actual;
     const budget = data.budget;
     const diff = budget - totalActual;
-    const isOverBudget = diff < 0;
+    const isOverBudget = diff < -0.005;
 
     return (
-      <div className="bg-white p-3 border border-gray-100 shadow-xl rounded-xl min-w-[220px]">
-        <p className="font-bold text-gray-800 mb-2 border-b pb-1">{label}</p>
+      <div className="bg-white border border-family-accent/20 shadow-family-md rounded-2xl p-3.5 min-w-[215px] tabular-nums">
+        <p className="font-bold text-xs text-family-text mb-2 border-b border-family-accent/10 pb-1.5 uppercase tracking-wider">
+          Kỳ {label}
+        </p>
         <div className="space-y-1.5 text-xs">
           <div className="flex justify-between gap-4">
-            <span className="text-gray-500">Ngân sách hạn mức:</span>
-            <span className="font-semibold text-orange-500">{formatTableMoneyVNDMillion(budget)}</span>
+            <span className="text-family-textMuted">Ngân sách hạn mức:</span>
+            <span className="font-bold text-amber-600">{formatTableMoneyVNDMillion(budget)}</span>
           </div>
           <div className="flex justify-between gap-4">
-            <span className="text-gray-500">Chi thường xuyên:</span>
-            <span className="font-semibold text-sky-500">{formatTableMoneyVNDMillion(data.regularActual)}</span>
+            <span className="text-family-textMuted">Chi thường xuyên:</span>
+            <span className="font-bold text-sky-600">{formatTableMoneyVNDMillion(data.regularActual)}</span>
           </div>
           <div className="flex justify-between gap-4">
-            <span className="text-gray-500">Chi linh hoạt:</span>
-            <span className="font-semibold text-rose-500">{formatTableMoneyVNDMillion(data.flexibleActual)}</span>
+            <span className="text-family-textMuted">Chi linh hoạt:</span>
+            <span className="font-bold text-rose-600">{formatTableMoneyVNDMillion(data.flexibleActual)}</span>
           </div>
-          <div className="flex justify-between gap-4 pt-1.5 border-t border-dashed mt-1">
-            <span className="text-gray-700 font-medium">Tổng chi thực tế:</span>
-            <span className="font-bold text-gray-800">{formatTableMoneyVNDMillion(totalActual)}</span>
+          <div className="flex justify-between gap-4 pt-1.5 border-t border-dashed border-family-accent/15 mt-1">
+            <span className="text-family-text font-semibold">Tổng chi thực tế:</span>
+            <span className="font-extrabold text-family-text">{formatTableMoneyVNDMillion(totalActual)}</span>
           </div>
-          <div className={`flex justify-between gap-4 mt-2 pt-1 font-bold ${isOverBudget ? 'text-red-500' : 'text-emerald-500'}`}>
+          <div className={`flex justify-between gap-4 pt-1 font-bold ${isOverBudget ? 'text-red-600' : 'text-emerald-600'}`}>
             <span>{isOverBudget ? 'Vượt ngân sách:' : 'Tiết kiệm được:'}</span>
             <span>{isOverBudget ? '-' : '+'}{formatTableMoneyVNDMillion(Math.abs(diff))}</span>
           </div>
@@ -53,14 +70,6 @@ export interface ExpenseDashboardProps {
 }
 
 export const ExpenseDashboard: React.FC<ExpenseDashboardProps> = ({ filter, setFilter }) => {
-  const [] = useState<Record<string, boolean>>({});
-
-  /* const toggleExpand = (id: string) => {
-    setExpandedNodes(prev => ({
-      ...prev,
-      [id]: !prev[id]
-    }));
-  }; */
   const { state, selectedPeriodKey } = useAppContext();
 
   const activeBudget = useMemo(() => {
@@ -69,7 +78,7 @@ export const ExpenseDashboard: React.FC<ExpenseDashboardProps> = ({ filter, setF
       const [y, m] = selectedPeriodKey.split('-').map(Number);
       const pastOrActive = state.budgetSchedule.filter(b => b.effectiveYear < y || (b.effectiveYear === y && b.effectiveMonth <= m));
       if (pastOrActive.length > 0) {
-        pastOrActive.sort((a,b) => (a.effectiveYear * 12 + a.effectiveMonth) - (b.effectiveYear * 12 + b.effectiveMonth));
+        pastOrActive.sort((a, b) => (a.effectiveYear * 12 + a.effectiveMonth) - (b.effectiveYear * 12 + b.effectiveMonth));
         budget = pastOrActive[pastOrActive.length - 1];
       }
     }
@@ -79,10 +88,10 @@ export const ExpenseDashboard: React.FC<ExpenseDashboardProps> = ({ filter, setF
   const FILTER_GROUPS = useMemo(() => {
     const budgetTree = activeBudget ? activeBudget.rootGroups : [];
     const expenseTree = budgetTree.filter(g => g.classification === 'expense');
-    
-    const groups: { value: BudgetGroup | 'all'; label: string }[] = [{ value: 'all', label: 'Tất cả' }];
+
+    const groups: { value: BudgetGroup | 'all'; label: string }[] = [{ value: 'all', label: 'Tất cả nhóm' }];
     expenseTree.forEach(g => {
-      groups.push({ value: g.groupId, label: `TỔNG ${g.name}` });
+      groups.push({ value: g.groupId, label: g.name });
     });
     return groups;
   }, [activeBudget]);
@@ -93,9 +102,9 @@ export const ExpenseDashboard: React.FC<ExpenseDashboardProps> = ({ filter, setF
 
   const expenseData = useMemo(() => {
     return analyzeExpense(
-      state.resolvedMonthlyDb || [], 
-      state.lifeEvents, 
-      selectedPeriodKey, 
+      state.resolvedMonthlyDb || [],
+      state.lifeEvents,
+      selectedPeriodKey,
       expenseGroupIds,
       state.sinkingFunds || [],
       activeBudget
@@ -105,8 +114,8 @@ export const ExpenseDashboard: React.FC<ExpenseDashboardProps> = ({ filter, setF
   const currentSummary = expenseData.summaryByGroup[filter] || { totalBudget: 0, totalActual: 0, totalRegularActual: 0 };
   const currentSeries = expenseData.monthlySeries[filter] || [];
 
-  const percentageSpent = currentSummary.totalBudget > 0 
-    ? (currentSummary.totalRegularActual / currentSummary.totalBudget) * 100 
+  const percentageSpent = currentSummary.totalBudget > 0
+    ? (currentSummary.totalRegularActual / currentSummary.totalBudget) * 100
     : 0;
 
   const pieData = [
@@ -114,17 +123,14 @@ export const ExpenseDashboard: React.FC<ExpenseDashboardProps> = ({ filter, setF
     { name: 'Còn lại', value: Math.max(0, currentSummary.totalBudget - currentSummary.totalRegularActual) },
   ];
 
-  const pieColors = ['#3b82f6', '#f97316']; // Blue for actual, Orange for remaining budget
-  
+  const pieColors = ['#0284c7', '#f59e0b'];
+
   const currentSeriesWithRemaining = currentSeries.map(s => ({
     ...s,
-    remaining: Math.max(0, s.budget - s.actual)
+    remaining: Math.max(0, s.budget - s.actual),
   }));
 
   const remainingTotal = Math.max(0, currentSummary.totalBudget - currentSummary.totalRegularActual);
-
-  // A nice color palette for the breakdown bars
-  /* const BREAKDOWN_COLORS = ['#10b981', '#3b82f6', '#f59e0b', '#8b5cf6', '#ec4899', '#06b6d4', '#84cc16']; */
 
   const averageActual = useMemo(() => {
     if (currentSeriesWithRemaining.length === 0) return 0;
@@ -132,24 +138,24 @@ export const ExpenseDashboard: React.FC<ExpenseDashboardProps> = ({ filter, setF
     return sum / currentSeriesWithRemaining.length;
   }, [currentSeriesWithRemaining]);
 
-  // Map to add overBudget markers for Scatter
   const seriesWithAlerts = currentSeriesWithRemaining.map(s => ({
     ...s,
-    overBudgetAlert: s.actual > s.budget ? s.actual : null
+    overBudgetAlert: s.actual > s.budget ? s.actual : null,
   }));
 
   return (
-    <div className="space-y-6 mb-8">
-      {/* Filters */}
-      <div className="flex flex-wrap gap-2">
+    <div className="space-y-4 tabular-nums">
+      {/* Horizontal Scrollable Pill Filter Strip */}
+      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
         {FILTER_GROUPS.map(f => (
           <button
             key={f.value}
+            type="button"
             onClick={() => { setFilter(f.value); }}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-              filter === f.value 
-                ? 'bg-family-accent text-family-bgDeep shadow-sm' 
-                : 'bg-white/50 text-family-textMuted hover:text-family-text hover:bg-family-accent/10 border border-family-accent/10'
+            className={`px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all shrink-0 cursor-pointer ${
+              filter === f.value
+                ? 'bg-family-accent text-white shadow-2xs'
+                : 'bg-white text-family-textMuted hover:text-family-text border border-family-accent/15'
             }`}
           >
             {f.label}
@@ -158,41 +164,41 @@ export const ExpenseDashboard: React.FC<ExpenseDashboardProps> = ({ filter, setF
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {/* Total Summary Sparkline-like Cards */}
-        <Card className="bg-white/80 border-family-accent/10 md:col-span-1">
+        {/* Cumulative Summary Donut Card */}
+        <Card className="md:col-span-1">
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-semibold text-family-textMuted uppercase flex items-center justify-between">
-              <span className="flex items-center gap-1.5">
+            <CardTitle className="text-xs font-sans font-bold text-family-textMuted uppercase tracking-wider flex items-center justify-between">
+              <span className="flex items-center gap-1">
                 Ngân sách vs Thực tế (Cộng dồn)
                 <HelpTooltip text="Theo dõi tỷ lệ sử dụng ngân sách so với hạn mức đã phân bổ trong thời gian quan sát." />
               </span>
-              <PieChartIcon className="w-4 h-4" />
+              <PieChartIcon className="w-4 h-4 text-family-accent shrink-0" />
             </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="flex flex-col gap-2">
-              <div className="flex justify-between items-end">
-                <span className="text-xs text-family-textMuted">Ngân sách phân bổ:</span>
-                <span className="font-bold text-orange-500">{formatTableMoneyVNDMillion(currentSummary.totalBudget)}</span>
+              <div className="flex justify-between items-center text-xs">
+                <span className="text-family-textMuted">Ngân sách phân bổ:</span>
+                <span className="font-bold text-amber-600">{formatTableMoneyVNDMillion(currentSummary.totalBudget)}</span>
               </div>
-              <div className="flex justify-between items-end">
-                <span className="text-xs text-family-textMuted">Thực tế chi tiêu thường xuyên:</span>
-                <span className="font-bold text-blue-500">{formatTableMoneyVNDMillion(currentSummary.totalRegularActual)}</span>
+              <div className="flex justify-between items-center text-xs">
+                <span className="text-family-textMuted">Chi thường xuyên:</span>
+                <span className="font-bold text-sky-600">{formatTableMoneyVNDMillion(currentSummary.totalRegularActual)}</span>
               </div>
-              <div className="flex justify-between items-end border-t border-dashed pt-1 mt-1">
-                <span className="text-xs font-semibold text-family-textMuted">Số tiền chi tiêu còn lại:</span>
-                <span className="font-bold text-gray-400">{formatTableMoneyVNDMillion(remainingTotal)}</span>
+              <div className="flex justify-between items-center text-xs border-t border-dashed border-family-accent/15 pt-1.5 mt-0.5">
+                <span className="font-semibold text-family-text">Ngân sách còn lại:</span>
+                <span className="font-extrabold text-emerald-600">{formatTableMoneyVNDMillion(remainingTotal)}</span>
               </div>
-              
-              <div className="mt-2 h-24 relative">
+
+              <div className="mt-2 h-28 relative">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
                     <Pie
                       data={pieData}
                       cx="50%"
                       cy="50%"
-                      innerRadius={25}
-                      outerRadius={40}
+                      innerRadius={28}
+                      outerRadius={44}
                       paddingAngle={2}
                       dataKey="value"
                       stroke="none"
@@ -201,74 +207,84 @@ export const ExpenseDashboard: React.FC<ExpenseDashboardProps> = ({ filter, setF
                         <Cell key={`cell-${index}`} fill={pieColors[index % pieColors.length]} />
                       ))}
                     </Pie>
-                    <RechartsTooltip formatter={(value: any) => formatTableMoneyVNDMillion(value as number)} />
+                    <RechartsTooltip
+                      wrapperStyle={{ zIndex: 60, pointerEvents: 'none' }}
+                      formatter={(value: any) => formatTableMoneyVNDMillion(value as number)}
+                      contentStyle={{ borderRadius: '12px', border: '1px solid rgba(120,86,52,0.15)', boxShadow: '0 8px 24px rgba(0,0,0,0.10)' }}
+                    />
                   </PieChart>
                 </ResponsiveContainer>
-                {/* Center text for Donut */}
                 <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                  <span className="text-[10px] font-bold text-family-textMuted">
+                  <span className="text-xs font-extrabold text-family-text">
                     {percentageSpent.toFixed(0)}%
                   </span>
                 </div>
               </div>
-              <div className="text-center text-xs font-semibold mt-1">
+
+              <div className="text-center text-xs font-bold">
                 {percentageSpent > 100 ? (
-                  <span className="text-red-500">Đã vượt ngân sách {Math.round(percentageSpent - 100)}%!</span>
+                  <span className="inline-flex px-2.5 py-0.5 rounded-full bg-red-50 text-red-600 border border-red-200">
+                    Vượt ngân sách {Math.round(percentageSpent - 100)}%
+                  </span>
                 ) : (
-                  <span>Tỷ lệ sử dụng an toàn</span>
+                  <span className="inline-flex px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/80">
+                    Tỷ lệ sử dụng an toàn
+                  </span>
                 )}
               </div>
             </div>
           </CardContent>
         </Card>
 
-        {/* Monthly Series Chart */}
-        <Card className="bg-white/80 border-family-accent/10 md:col-span-2">
+        {/* Monthly Series Trend Chart */}
+        <Card className="md:col-span-2">
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-semibold text-family-textMuted uppercase flex items-center gap-1.5">
-              Xu hướng Chi tiêu & Hạn mức Ngân sách
+            <CardTitle className="text-xs font-sans font-bold text-family-textMuted uppercase tracking-wider flex items-center gap-1">
+              Xu hướng Chi tiêu &amp; Hạn mức Ngân sách
               <HelpTooltip text="Biểu diễn tổng chi tiêu thực tế (cột) so sánh với vùng giới hạn ngân sách (màu cam). Các tháng vượt ngân sách sẽ bị cảnh báo đỏ." />
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="h-48">
+            <div className="h-56 sm:h-60">
               <ResponsiveContainer width="100%" height="100%">
-                <ComposedChart data={seriesWithAlerts} margin={{ top: 15, right: 10, left: -20, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e5e7eb" opacity={0.5} />
-                  <XAxis dataKey="periodKey" tick={{ fontSize: 10 }} tickMargin={8} axisLine={false} tickLine={false} />
-                  <YAxis tickFormatter={(val) => `${val}M`} tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
-                  <RechartsTooltip content={<CustomExpenseTooltip />} cursor={{fill: '#f3f4f6', opacity: 0.4}} />
-                  <Legend wrapperStyle={{ fontSize: 11 }} iconType="circle" />
-                  
-                  {/* Area Envelope for Budget */}
-                  <Area 
-                    type="stepAfter" 
-                    dataKey="budget" 
-                    name="Vùng Ngân sách" 
-                    fill="#fed7aa" 
-                    fillOpacity={0.4} 
-                    stroke="#f97316" 
+                <ComposedChart data={seriesWithAlerts} margin={{ top: 12, right: 8, left: -12, bottom: 4 }}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e7dfd5" opacity={0.7} />
+                  <XAxis dataKey="periodKey" tick={{ fontSize: 10, fill: '#645347' }} tickMargin={8} axisLine={false} tickLine={false} />
+                  <YAxis tickFormatter={(val) => formatAxisMoneyVNDMillion(val).replace(' triệu', 'tr').replace(' tỷ', 'tỷ')} width={44} tick={{ fontSize: 10, fill: '#645347' }} axisLine={false} tickLine={false} />
+                  <Legend
+                    verticalAlign="bottom"
+                    height={28}
+                    wrapperStyle={{ fontSize: 11, paddingTop: 8, zIndex: 1 }}
+                    iconType="circle"
+                  />
+                  <Area
+                    type="stepAfter"
+                    dataKey="budget"
+                    name="Vùng Ngân sách"
+                    fill="#fed7aa"
+                    fillOpacity={0.35}
+                    stroke="#f97316"
                     strokeWidth={2}
                     strokeDasharray="4 4"
                     activeDot={false}
                   />
-
-                  {/* Reference Line for Average Spending */}
                   {averageActual > 0 && (
-                     <ReferenceLine 
-                       y={averageActual} 
-                       stroke="#9ca3af" 
-                       strokeDasharray="3 3" 
-                       label={{ position: 'insideTopLeft', value: 'Trung bình', fill: '#9ca3af', fontSize: 10 }} 
-                     />
+                    <ReferenceLine
+                      y={averageActual}
+                      stroke="#9ca3af"
+                      strokeDasharray="3 3"
+                      label={{ position: 'insideTopLeft', value: 'Trung bình', fill: '#786455', fontSize: 10 }}
+                    />
                   )}
-
-                  {/* Stacked Columns for Regular and Flexible Actual */}
-                  <Bar dataKey="regularActual" name="Thường xuyên" stackId="a" fill="#38bdf8" maxBarSize={32} />
-                  <Bar dataKey="flexibleActual" name="Linh hoạt" stackId="a" fill="#fb7185" radius={[4, 4, 0, 0]} maxBarSize={32} />
-                  
-                  {/* Alert Dots for over budget */}
+                  <Bar dataKey="regularActual" name="Thường xuyên" stackId="a" fill="#38bdf8" maxBarSize={28} />
+                  <Bar dataKey="flexibleActual" name="Linh hoạt" stackId="a" fill="#fb7185" radius={[4, 4, 0, 0]} maxBarSize={28} />
                   <Scatter dataKey="overBudgetAlert" name="Vượt ngân sách" fill="#ef4444" shape="circle" />
+                  {/* Render Tooltip LAST with high zIndex so it NEVER collides behind Legend! */}
+                  <RechartsTooltip
+                    wrapperStyle={{ zIndex: 60, pointerEvents: 'none' }}
+                    content={<CustomExpenseTooltip />}
+                    cursor={{ fill: 'rgba(217, 119, 6, 0.06)' }}
+                  />
                 </ComposedChart>
               </ResponsiveContainer>
             </div>

@@ -135,6 +135,56 @@ describe('MonthlyReport Component', () => {
     expect(screen.getByText('Quỹ Học Phí Con')).toBeInTheDocument();
   });
 
+  it('maps raw item_... category IDs in actualExpenseCategories to real budget tree names', () => {
+    (useAppContext as any).mockReturnValue({
+      state: {
+        ...mockState,
+        budgetSchedule: [
+          {
+            id: 'b-tree',
+            effectiveMonth: 10,
+            effectiveYear: 2026,
+            ratios: [],
+            rootGroups: [
+              {
+                id: 'g-essential',
+                groupId: 'housing_basic',
+                name: 'Chi tiêu cần thiết',
+                classification: 'expense',
+                ratioPercent: 50,
+                isActive: true,
+                children: [
+                  {
+                    id: 'item_1794676890432_gwm3laxhu',
+                    name: 'Thuê nhà/Mua nhà cơ bản',
+                    ratioPercent: 25,
+                    isActive: true,
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+        resolvedMonthlyDbMap: {
+          '2026-10': {
+            ...mockState.resolvedMonthlyDbMap['2026-10'],
+            actualExpenseCategories: {
+              item_1794676890432_gwm3laxhu: 12.46,
+            },
+          },
+        },
+      },
+      selectedPeriodKey: '2026-10',
+      setSelectedPeriodKey: setSelectedPeriodKeyMock,
+      isPeriodLocked: isPeriodLockedMock,
+    });
+
+    render(<MonthlyReport />);
+    expect(screen.getByText('Thuê nhà/Mua nhà cơ bản')).toBeInTheDocument();
+    expect(screen.getByText('Chi tiêu cần thiết')).toBeInTheDocument();
+    expect(screen.queryByText('item_1794676890432_gwm3laxhu')).not.toBeInTheDocument();
+  });
+
   it('handles month navigation buttons', () => {
     render(<MonthlyReport />);
     const prevBtn = screen.getByTitle('Tháng trước');

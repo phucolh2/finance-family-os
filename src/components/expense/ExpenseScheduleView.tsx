@@ -26,8 +26,26 @@ export const ExpenseScheduleView: React.FC = () => {
     return a.effectiveMonth - b.effectiveMonth;
   });
 
+  const currentMonthPeriodKey = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`;
+  const effectiveObservedKey = selectedPeriodKey
+    || (state.resolvedMonthlyDbMap?.[currentMonthPeriodKey]
+      ? currentMonthPeriodKey
+      : state.resolvedMonthlyDb && state.resolvedMonthlyDb.length > 0
+        ? state.resolvedMonthlyDb[state.resolvedMonthlyDb.length - 1].periodKey
+        : currentMonthPeriodKey);
+
   const [selectedVersionId, setSelectedVersionId] = useState<string | null>(() => {
-    return sortedHistory.length > 0 ? sortedHistory[0].id : null;
+    if (sortedHistory.length === 0) return null;
+    if (effectiveObservedKey) {
+      const [y, m] = effectiveObservedKey.split('-').map(Number);
+      const pastOrActive = sortedHistory.filter(
+        (item) => item.effectiveYear < y || (item.effectiveYear === y && item.effectiveMonth <= m)
+      );
+      if (pastOrActive.length > 0) {
+        return pastOrActive[pastOrActive.length - 1].id;
+      }
+    }
+    return sortedHistory[0].id;
   });
 
   const activeVersion = sortedHistory.find(item => item.id === selectedVersionId) || sortedHistory[0];
@@ -64,8 +82,8 @@ export const ExpenseScheduleView: React.FC = () => {
   
   React.useEffect(() => {
     setIsCreatingNew(false);
-    if (selectedPeriodKey) {
-      const [y, m] = selectedPeriodKey.split('-').map(Number);
+    if (effectiveObservedKey) {
+      const [y, m] = effectiveObservedKey.split('-').map(Number);
       setNewYear(y);
       setNewMonth(m);
       
@@ -81,7 +99,7 @@ export const ExpenseScheduleView: React.FC = () => {
         }
       }
     }
-  }, [selectedPeriodKey]);
+  }, [effectiveObservedKey]);
 
   const [newMonth, setNewMonth] = useState<number>(() => {
     if (selectedPeriodKey) return parseInt(selectedPeriodKey.split('-')[1], 10);
@@ -336,22 +354,22 @@ export const ExpenseScheduleView: React.FC = () => {
       <div className="order-1 xl:order-1 w-full xl:col-span-3 flex flex-col gap-4">
         {activeVersion ? (
           <Card className="flex-1 border border-family-accent/10 shadow-md">
-            <CardHeader className="flex flex-col border-b border-family-accent/10 pb-4">
-              <div className="flex flex-col gap-4">
-                <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
+            <CardHeader className="flex flex-col border-b border-family-accent/10 pb-3.5">
+              <div className="flex flex-col gap-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div className="flex-1">
-                    <CardTitle className="text-xl font-serif flex flex-wrap items-center gap-2">
-                      <span>Biên tập Chi tiêu thường xuyên:</span>
+                    <CardTitle className="text-base sm:text-xl font-serif flex flex-wrap items-center gap-1.5">
+                      <span>Chi tiêu thường xuyên:</span>
                       <span className="text-family-accent whitespace-nowrap">Tháng {activeVersion.effectiveMonth}/{activeVersion.effectiveYear}</span>
                     </CardTitle>
-                    <CardDescription className="mt-1">
+                    <CardDescription className="hidden sm:block mt-0.5">
                       Nhập số tiền thực tế chi tiêu thường xuyên. Số tiền dư sẽ tự động chuyển vào phần Tiết kiệm/Đầu tư.
                     </CardDescription>
                   </div>
                 </div>
                 
-                <div className="flex flex-wrap items-center justify-between gap-4 bg-family-bgDark/5 p-2 rounded-xl border border-family-accent/10">
-                  <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 bg-stone-50/90 p-2 rounded-xl border border-stone-200/80">
+                  <div className="flex items-center gap-2">
                     {/* Nút Điền nhanh */}
                     {!isSettled && (
                       <Button
@@ -367,34 +385,34 @@ export const ExpenseScheduleView: React.FC = () => {
                           });
                           setCategories(newCats);
                         }}
-                        className="text-xs h-8 px-3 rounded-full border-blue-200 text-blue-600 hover:bg-blue-50"
+                        className="text-[11px] h-7 px-2.5 rounded-lg border-blue-200 text-blue-600 hover:bg-blue-50"
                         title="Tự động điền số liệu bằng đúng mức Ngân sách phân bổ"
                       >
-                        <Zap className="w-3.5 h-3.5 mr-1.5" /> Dùng hết ngân sách
+                        <Zap className="w-3.5 h-3.5 mr-1" /> Dùng hết NS
                       </Button>
                     )}
 
                     {/* Công tắc Chốt sổ */}
-                    <div className="flex items-center gap-2 bg-white px-3 py-1.5 rounded-full border border-gray-200 shadow-sm shrink-0">
-                      <span className={`text-sm font-semibold ${isSettled ? 'text-emerald-600' : 'text-gray-500'}`}>
+                    <div className="flex items-center gap-1.5 bg-white px-2.5 py-1 rounded-lg border border-stone-200/90 shadow-2xs shrink-0">
+                      <span className={`text-xs font-semibold ${isSettled ? 'text-emerald-600' : 'text-stone-600'}`}>
                         {isSettled ? 'Đã khóa sổ' : 'Chốt sổ'}
                       </span>
                       <button
                         type="button"
                         onClick={() => { setIsSettled(!isSettled); }}
                         title="Khóa dữ liệu tháng này để không bị vô tình chỉnh sửa"
-                        className={`w-10 h-5 flex items-center rounded-full p-0.5 transition-colors duration-200 focus:outline-none shrink-0 ${
-                          isSettled ? 'bg-emerald-500' : 'bg-gray-300'
+                        className={`w-9 h-5 flex items-center rounded-full p-0.5 transition-colors duration-200 focus:outline-none shrink-0 cursor-pointer ${
+                          isSettled ? 'bg-emerald-500' : 'bg-stone-300'
                         }`}
                       >
-                        <div className={`bg-white w-4 h-4 rounded-full shadow-md transform duration-200 ${
-                          isSettled ? 'translate-x-5' : 'translate-x-0'
+                        <div className={`bg-white w-4 h-4 rounded-full shadow-sm transform duration-200 ${
+                          isSettled ? 'translate-x-4' : 'translate-x-0'
                         }`} />
                       </button>
                     </div>
                   </div>
                   
-                  <div className="flex items-center gap-2 flex-wrap justify-end">
+                  <div className="flex items-center gap-1.5 flex-wrap justify-end">
                     {activeVersion && !isWithinObservationPeriod(activeVersion.effectiveMonth, activeVersion.effectiveYear, selectedPeriodKey) && (
                       <span className="text-red-500 text-[10px] w-full text-right">{getPeriodGuardMessage(selectedPeriodKey)}</span>
                     )}
@@ -408,45 +426,45 @@ export const ExpenseScheduleView: React.FC = () => {
                           status: 'active'
                         });
                       }
-                    }} className="gap-2 shrink-0 border-orange-200 text-orange-600 hover:bg-orange-50 hover:text-orange-700">
-                      <RefreshCw className="w-4 h-4" /> Đặt lại
+                    }} className="h-7 px-2.5 text-xs gap-1 shrink-0 border-orange-200 text-orange-600 hover:bg-orange-50 hover:text-orange-700">
+                      <RefreshCw className="w-3.5 h-3.5" /> Đặt lại
                     </Button>
-                    <Button variant="danger" size="sm" onClick={handleDelete} className="gap-2 shrink-0">
-                      <Trash2 className="w-4 h-4" /> Xóa mốc
+                    <Button variant="danger" size="sm" onClick={handleDelete} className="h-7 px-2.5 text-xs gap-1 shrink-0">
+                      <Trash2 className="w-3.5 h-3.5" /> Xóa mốc
                     </Button>
                     <Button 
                       size="sm" 
                       onClick={handleSave} 
-                      className="gap-2 shrink-0"
+                      className="h-7 px-3 text-xs gap-1 shrink-0"
                       disabled={hasValidationError || (activeVersion ? !isWithinObservationPeriod(activeVersion.effectiveMonth, activeVersion.effectiveYear, selectedPeriodKey) : false)}
                     >
-                      <Save className="w-4 h-4" /> Lưu mốc
+                      <Save className="w-3.5 h-3.5" /> Lưu mốc
                     </Button>
                   </div>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6 bg-family-bgDark/5 p-5 rounded-2xl border border-family-accent/10">
-                <div className="flex flex-col justify-center gap-4">
-                  <div className="px-5 py-4 bg-white dark:bg-black/40 rounded-xl border border-family-accent/5 flex-1 shadow-sm flex flex-col justify-center">
-                    <div className="text-[11px] text-family-textMuted font-bold uppercase tracking-widest mb-1.5 flex items-center gap-1.5">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4 bg-family-bgDark/30 p-3.5 sm:p-5 rounded-2xl border border-family-accent/12 tabular-nums">
+                <div className="flex flex-col justify-center gap-3">
+                  <div className="px-4 py-3.5 bg-gradient-to-br from-amber-50/90 to-white rounded-xl border border-family-accent/15 flex-1 shadow-2xs flex flex-col justify-center">
+                    <div className="text-[10px] text-family-textMuted font-bold uppercase tracking-widest mb-1 flex items-center gap-1.5">
                       <div className="w-2 h-2 rounded-full bg-family-accent"></div>
                       Tổng Thực Chi
                     </div>
-                    <div className="text-4xl font-bold text-family-accent">{formatTableMoneyVNDMillion(totalActual)}</div>
+                    <div className="text-2xl sm:text-3xl font-extrabold text-family-accent">{formatTableMoneyVNDMillion(totalActual)}</div>
                   </div>
-                  <div className="flex gap-4">
-                    <div className="px-4 py-3 bg-white/80 dark:bg-black/20 rounded-xl border border-family-accent/5 flex-1 shadow-sm">
-                      <div className="text-[10px] text-family-textMuted font-bold uppercase tracking-widest mb-1">Ngân Sách (Tham khảo)</div>
-                      <div className="text-lg font-bold text-family-text">{formatTableMoneyVNDMillion(totalBudget)}</div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="px-3.5 py-3 bg-white rounded-xl border border-family-accent/12 shadow-2xs">
+                      <div className="text-[10px] text-family-textMuted font-bold uppercase tracking-wider mb-1">Ngân Sách</div>
+                      <div className="text-base sm:text-lg font-extrabold text-family-text">{formatTableMoneyVNDMillion(totalBudget)}</div>
                     </div>
-                    <div className="px-4 py-3 bg-white/80 dark:bg-black/20 rounded-xl border border-family-accent/5 flex-1 shadow-sm">
-                      <div className="text-[10px] text-family-textMuted font-bold uppercase tracking-widest mb-1">Chênh Lệch</div>
+                    <div className="px-3.5 py-3 bg-white rounded-xl border border-family-accent/12 shadow-2xs">
+                      <div className="text-[10px] text-family-textMuted font-bold uppercase tracking-wider mb-1">Chênh Lệch</div>
                       {(() => {
                         const rawTotalRemaining = totalBudget - totalActual;
                         const totalRemaining = Math.abs(rawTotalRemaining) < 0.005 ? 0 : rawTotalRemaining;
                         return (
-                          <div className={`text-lg font-bold ${totalRemaining >= 0 ? 'text-emerald-600' : 'text-red-500'}`}>
+                          <div className={`text-base sm:text-lg font-extrabold ${totalRemaining >= 0 ? 'text-emerald-600' : 'text-red-500'}`}>
                             {totalRemaining > 0 ? '+' : ''}{formatTableMoneyVNDMillion(totalRemaining)}
                           </div>
                         );
@@ -455,7 +473,7 @@ export const ExpenseScheduleView: React.FC = () => {
                   </div>
                 </div>
                 
-                <div className="h-[220px] flex items-center justify-center relative bg-white/50 dark:bg-black/20 rounded-xl border border-family-accent/5 p-4">
+                <div className="min-h-[220px] flex items-center justify-center relative bg-white rounded-xl border border-family-accent/12 p-3.5 shadow-2xs">
                   {(() => {
                     const pieData = expenseTree.map(group => {
                       const leaves = collectLeafNodes(group);
@@ -473,7 +491,7 @@ export const ExpenseScheduleView: React.FC = () => {
                       const x = cx + radius * Math.cos(-midAngle * RADIAN);
                       const y = cy + radius * Math.sin(-midAngle * RADIAN);
 
-                      if (percent < 0.05) return null;
+                      if (percent < 0.06) return null;
 
                       return (
                         <text x={x} y={y} fill="white" textAnchor="middle" dominantBaseline="central" fontSize="11" fontWeight="bold" style={{ textShadow: '0px 1px 3px rgba(0,0,0,0.4)' }}>
@@ -484,8 +502,8 @@ export const ExpenseScheduleView: React.FC = () => {
 
                     if (totalActual === 0) {
                       return (
-                        <div className="text-sm text-family-textMuted italic flex flex-col items-center justify-center h-full">
-                          <PieChart className="w-12 h-12 mb-2 text-gray-300" />
+                        <div className="text-sm text-family-textMuted italic flex flex-col items-center justify-center h-full py-8">
+                          <PieChart className="w-10 h-10 mb-2 text-stone-300" />
                           Chưa có dữ liệu chi tiêu
                         </div>
                       );
@@ -493,44 +511,47 @@ export const ExpenseScheduleView: React.FC = () => {
 
                     return (
                       <div className="flex flex-col w-full h-full">
-                        <div className="text-[10px] text-family-textMuted font-bold uppercase tracking-widest mb-1 w-full text-left pl-1">Cơ cấu Thực chi</div>
-                        <div className="flex w-full flex-1 items-center gap-6">
-                        <div className="w-[180px] h-[180px] relative shrink-0">
-                          <ResponsiveContainer width="100%" height="100%">
-                            <PieChart>
-                              <Pie
-                                data={pieData}
-                                cx="50%"
-                                cy="50%"
-                                outerRadius={85}
-                                dataKey="value"
-                                stroke="white"
-                                strokeWidth={2}
-                                labelLine={false}
-                                label={renderCustomizedLabel}
-                              >
-                                {pieData.map((_entry, index) => (
-                                  <Cell key={`cell-${index}`} fill={CHART_COLORS[index % CHART_COLORS.length]} />
-                                ))}
-                              </Pie>
-                              <RechartsTooltip 
-                                formatter={(value: any) => [formatTableMoneyVNDMillion(value as number), 'Thực chi']}
-                                contentStyle={{ borderRadius: '12px', border: '1px solid rgba(0,0,0,0.05)', boxShadow: '0 8px 24px rgba(0,0,0,0.12)' }}
-                                itemStyle={{ fontWeight: 600 }}
-                              />
-                            </PieChart>
-                          </ResponsiveContainer>
+                        <div className="text-[10px] text-family-textMuted font-bold uppercase tracking-widest mb-2 w-full text-left">Cơ cấu Thực chi</div>
+                        <div className="flex flex-col sm:flex-row w-full flex-1 items-center gap-4">
+                          <div className="w-[160px] h-[160px] relative shrink-0">
+                            <ResponsiveContainer width="100%" height="100%">
+                              <PieChart>
+                                <Pie
+                                  data={pieData}
+                                  cx="50%"
+                                  cy="50%"
+                                  outerRadius={76}
+                                  dataKey="value"
+                                  stroke="white"
+                                  strokeWidth={2}
+                                  labelLine={false}
+                                  label={renderCustomizedLabel}
+                                >
+                                  {pieData.map((_entry, index) => (
+                                    <Cell key={`cell-${index}`} fill={CHART_COLORS[index % CHART_COLORS.length]} />
+                                  ))}
+                                </Pie>
+                                <RechartsTooltip 
+                                  wrapperStyle={{ zIndex: 50 }}
+                                  formatter={(value: any) => [formatTableMoneyVNDMillion(value as number), 'Thực chi']}
+                                  contentStyle={{ borderRadius: '12px', border: '1px solid rgba(120,86,52,0.15)', boxShadow: '0 8px 24px rgba(0,0,0,0.12)' }}
+                                  itemStyle={{ fontWeight: 600 }}
+                                />
+                              </PieChart>
+                            </ResponsiveContainer>
+                          </div>
+                          <div className="w-full flex-1 flex flex-col gap-2 overflow-y-auto max-h-[165px] pr-1">
+                            {pieData.map((d, i) => (
+                              <div key={d.name} className="flex items-center justify-between gap-2">
+                                <div className="flex items-center gap-2 min-w-0">
+                                  <div className="w-2.5 h-2.5 rounded-sm shrink-0" style={{ backgroundColor: CHART_COLORS[i % CHART_COLORS.length] }}></div>
+                                  <span className="text-xs font-medium text-family-text truncate" title={d.name}>{d.name}</span>
+                                </div>
+                                <span className="text-xs font-bold text-family-accent shrink-0">{formatTableMoneyVNDMillion(d.value)}</span>
+                              </div>
+                            ))}
+                          </div>
                         </div>
-                        <div className="flex-1 flex flex-col gap-3 overflow-y-auto max-h-full pr-1">
-                          {pieData.map((d, i) => (
-                            <div key={d.name} className="flex items-center gap-2.5">
-                              <div className="w-3 h-3 rounded-sm shrink-0" style={{ backgroundColor: CHART_COLORS[i % CHART_COLORS.length] }}></div>
-                              <span className="text-[11px] font-medium text-family-text flex-1 truncate" title={d.name}>{d.name}</span>
-                              <span className="text-[11px] font-bold text-family-accent shrink-0">{formatTableMoneyVNDMillion(d.value)}</span>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
                       </div>
                     );
                   })()}
@@ -667,24 +688,24 @@ export const ExpenseScheduleView: React.FC = () => {
                             };
                             
                             return (
-                              <div key={cat.id} className="flex flex-col md:flex-row md:items-center justify-between gap-2 p-3 hover:bg-white border border-transparent hover:border-family-accent/10 hover:shadow-sm rounded-xl transition-all">
-                                <div className="flex-1">
-                                  <div className="text-sm font-semibold text-family-text">{cat.name}</div>
-                                  {cat.note && <div className="text-[11px] text-family-textMuted mt-0.5">{cat.note}</div>}
+                              <div key={cat.id} className="flex flex-col md:flex-row md:items-center justify-between gap-2.5 p-2.5 sm:p-3 bg-stone-50/40 md:bg-transparent hover:bg-white border border-stone-100 md:border-transparent hover:border-family-accent/15 hover:shadow-2xs rounded-xl transition-all">
+                                <div className="flex-1 min-w-0">
+                                  <div className="text-xs sm:text-sm font-semibold text-family-text">{cat.name}</div>
+                                  {cat.note && <div className="text-[11px] text-family-textMuted mt-0.5 line-clamp-2">{cat.note}</div>}
                                   {eventImpact && (
                                     <div className="text-[11px] text-orange-600/80 font-medium mt-0.5 flex items-center gap-1">
-                                      <WarningBox message={`Cộng ${eventImpact.total}tr từ sự kiện: ${eventImpact.names.join(', ')}`} type="warning" />
+                                      <WarningBox message={`Cộng ${eventImpact.total} triệu từ sự kiện: ${eventImpact.names.join(', ')}`} type="warning" />
                                     </div>
                                   )}
                                 </div>
-                                <div className="flex items-center gap-5 shrink-0">
-                                  <div className="flex flex-col items-end justify-center h-full">
-                                    <span className="text-[9px] uppercase font-bold text-family-textMuted">Phân bổ</span>
-                                    <span className="text-sm font-bold text-family-textMuted">{formatTableMoneyVNDMillion(budget)}</span>
+                                <div className="w-full md:w-auto flex items-center justify-between md:justify-end gap-4 pt-1.5 md:pt-0 border-t border-stone-200/50 md:border-0 shrink-0">
+                                  <div className="flex flex-col items-start md:items-end justify-center">
+                                    <span className="text-[9px] uppercase font-bold text-family-textMuted tracking-wider">Phân bổ</span>
+                                    <span className="text-xs sm:text-sm font-bold text-family-textMuted">{formatTableMoneyVNDMillion(budget)}</span>
                                   </div>
-                                  <div className="min-w-[120px] flex flex-col items-end">
-                                    <span className="text-[9px] uppercase font-bold text-family-textMuted mb-1">
-                                      Thực tế (tr)
+                                  <div className="min-w-[125px] flex flex-col items-end">
+                                    <span className="text-[9px] uppercase font-bold text-family-textMuted tracking-wider mb-1">
+                                      Thực tế (triệu)
                                     </span>
                                     <div className="relative w-full flex flex-col gap-1 items-end">
                                       <div className="flex items-center gap-1.5 w-full justify-end">
@@ -692,11 +713,11 @@ export const ExpenseScheduleView: React.FC = () => {
                                           type="button" 
                                           onClick={handleToggleCatFilled}
                                           title={isCatFilled ? "Bỏ dùng hết" : "Dùng hết mức phân bổ (tự động khớp khi cập nhật NS)"}
-                                          className={`p-1 transition-colors ${isCatFilled ? 'text-emerald-500' : 'text-gray-300 hover:text-emerald-400'}`}
+                                          className={`p-1 transition-colors cursor-pointer ${isCatFilled ? 'text-emerald-500' : 'text-stone-300 hover:text-emerald-400'}`}
                                         >
                                           <CheckCircle2 className="w-4 h-4" />
                                         </button>
-                                        <div className="relative w-[80px]">
+                                        <div className="relative w-[84px]">
                                           <Input 
                                             type="number"
                                             min="0"
@@ -704,9 +725,9 @@ export const ExpenseScheduleView: React.FC = () => {
                                             value={isCatFilled ? roundedBudget : (categories[cat.id] === undefined ? '' : categories[cat.id])}
                                             onChange={(e) => { handleCategoryChange(cat.id, e.target.value); }}
                                             placeholder="0"
-                                            className={`text-right font-bold w-full h-8 px-2 text-sm ${isOver ? 'border-red-500 text-red-600 focus-visible:ring-red-500' : (isCatFilled ? 'text-emerald-600 bg-emerald-50/50' : 'text-family-accent')}`}
+                                            className={`text-right font-bold w-full h-8 px-2 text-xs sm:text-sm ${isOver ? 'border-red-500 text-red-600 focus-visible:ring-red-500' : (isCatFilled ? 'text-emerald-600 bg-emerald-50/50' : 'text-family-accent')}`}
                                             disabled={isSettled || isCatFilled}
-                                            title={eventImpact ? `Chi phí gốc (chưa tính ${eventImpact.total}tr từ sự kiện)` : undefined}
+                                            title={eventImpact ? `Chi phí gốc (chưa tính ${eventImpact.total} triệu từ sự kiện)` : undefined}
                                           />
                                         </div>
                                         {eventImpact && (

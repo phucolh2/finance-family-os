@@ -213,8 +213,9 @@ export const CopilotChat: React.FC<CopilotChatProps> = ({
   const contextPrompts = getSmartContextPrompts(activeTab, state);
   const currentTabName = TAB_NAMES[activeTab] || 'Gợi ý thông minh';
 
-  // NÚT BẤM NỔI TRÒN ĐỒNG BỘ DOCK (KHI ĐANG ĐÓNG) - Tách biệt 20px so với nút Love Corner
+  // Khi đóng: nếu được điều khiển từ thanh Header của Layout thì ẩn hoàn toàn FAB nổi để không che khuất nội dung trên mobile
   if (!isOpen) {
+    if (isControlled) return null;
     return (
       <div className="fixed bottom-[5.25rem] sm:bottom-[6.25rem] right-4 sm:right-6 z-40 print:hidden flex items-center justify-end">
         <div className="relative flex items-center group">
@@ -242,14 +243,14 @@ export const CopilotChat: React.FC<CopilotChatProps> = ({
     );
   }
 
-  // CỬA SỔ CHAT (KHI ĐANG MỞ) - z-[70] phủ trọn góc dưới, nút Love Corner tự động ẩn nhịp nhàng
+  // CỬA SỔ CHAT (KHI ĐANG MỞ) - Bottom sheet mượt mà trên Mobile, Floating panel trên Desktop
   return (
-    <div className="fixed bottom-4 sm:bottom-6 right-3 sm:right-6 w-[94vw] sm:w-[460px] md:w-[480px] h-[640px] max-h-[85vh] bg-white rounded-3xl shadow-2xl flex flex-col z-[70] border border-slate-200 overflow-hidden print:hidden animate-in fade-in slide-in-from-bottom-6 duration-300">
+    <div className="fixed inset-x-0 bottom-0 sm:inset-auto sm:bottom-6 sm:right-6 w-full sm:w-[440px] md:w-[460px] h-[86dvh] sm:h-[640px] max-h-[88dvh] bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col z-[80] border border-family-accent/15 overflow-hidden print:hidden animate-modal-in">
       
       {/* HEADER */}
       <div className="bg-gradient-to-r from-indigo-600 via-purple-600 to-indigo-700 p-4 text-white flex items-center justify-between shadow-md shrink-0">
         <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-xl bg-white/15 backdrop-blur-xs flex items-center justify-center shadow-inner">
+          <div className="w-9 h-9 rounded-xl bg-white/15 backdrop-blur-sm flex items-center justify-center shadow-inner">
             <Bot className="w-5 h-5 text-amber-300" />
           </div>
           <div>

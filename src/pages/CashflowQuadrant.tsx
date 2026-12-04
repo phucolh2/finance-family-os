@@ -647,17 +647,18 @@ export const CashflowQuadrant: React.FC = () => {
                     <XAxis dataKey="periodKey" stroke="#6b7280" fontSize={10} tickFormatter={(v) => { const [y,m] = v.split('-'); return `${m}/${y}`; }} dy={10} />
                     <YAxis yAxisId="left" stroke="#6b7280" fontSize={10} width={65} tickFormatter={(v) => formatTableMoneyVNDMillion(v)} />
                     <YAxis yAxisId="right" orientation="right" stroke="#10b981" fontSize={10} width={65} tickFormatter={(v) => formatTableMoneyVNDMillion(v)} />
-                    <Tooltip
-                      contentStyle={{ backgroundColor: '#0f172a', border: '1px solid rgba(59, 130, 246, 0.3)', borderRadius: '12px', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.5)' }}
-                      itemStyle={{ fontSize: 12, fontWeight: 'bold' }}
-                      labelStyle={{ color: '#94a3b8', fontSize: 11, marginBottom: '6px' }}
-                      formatter={(value: any, name: any) => [formatTableMoneyVNDMillion(value), name]}
-                    />
-                    <Legend wrapperStyle={{ fontSize: 12, bottom: 0 }} />
+                    <Legend wrapperStyle={{ fontSize: 12, bottom: 0, zIndex: 1 }} />
                     
                     <Area yAxisId="left" type="monotone" name="Thu nhập chủ động" dataKey="activeIncome" fill="url(#colorActiveIncome)" stroke="#3b82f6" strokeWidth={1} strokeOpacity={0.5} />
                     <Bar yAxisId="left" name="Tổng Chi phí" dataKey="totalExpenses" fill="#ef4444" opacity={0.7} barSize={20} radius={[4, 4, 0, 0]} />
                     <Line yAxisId="right" type="monotone" name="Thu nhập thụ động" dataKey="passiveIncome" stroke="#10b981" strokeWidth={3} dot={{ r: 0 }} activeDot={{ r: 6, fill: "#10b981", stroke: "#fff", strokeWidth: 2 }} />
+                    <Tooltip
+                      wrapperStyle={{ zIndex: 60, pointerEvents: 'none' }}
+                      contentStyle={{ backgroundColor: '#ffffff', border: '1px solid rgba(120, 86, 52, 0.16)', borderRadius: '14px', boxShadow: '0 10px 28px -6px rgba(44, 33, 25, 0.14)' }}
+                      itemStyle={{ fontSize: 12, fontWeight: 'bold', color: '#261d16' }}
+                      labelStyle={{ color: '#6b584b', fontSize: 11, fontWeight: 'bold', marginBottom: '4px' }}
+                      formatter={(value: any, name: any) => [formatTableMoneyVNDMillion(value), name]}
+                    />
                   </ComposedChart>
                 </ResponsiveContainer>
                 </div>
@@ -705,17 +706,18 @@ export const CashflowQuadrant: React.FC = () => {
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(255, 255, 255, 0.05)" />
                     <XAxis dataKey="periodKey" stroke="#6b7280" fontSize={10} tickFormatter={(v) => { const [y,m] = v.split('-'); return `${m}/${y}`; }} dy={10} />
                     <YAxis stroke="#6b7280" fontSize={10} width={65} tickFormatter={(v) => wealthViewMode === 'percent' ? `${(v * 100).toFixed(0)}%` : formatTableMoneyVNDMillion(v)} />
-                    <Tooltip
-                      contentStyle={{ backgroundColor: '#0f172a', border: '1px solid rgba(139, 92, 246, 0.3)', borderRadius: '12px', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.5)' }}
-                      itemStyle={{ fontSize: 12, fontWeight: 'bold' }}
-                      labelStyle={{ color: '#94a3b8', fontSize: 11, marginBottom: '6px' }}
-                      formatter={(value: any, name: any) => [formatTableMoneyVNDMillion(value), name]}
-                    />
-                    <Legend wrapperStyle={{ fontSize: 12, bottom: 0 }} />
+                    <Legend wrapperStyle={{ fontSize: 12, bottom: 0, zIndex: 1 }} />
                     
                     <Area type="monotone" name="Đầu tư dài hạn" dataKey="investmentAssets" stackId="1" stroke="#8b5cf6" fill="url(#colorInvest)" strokeWidth={2} />
                     <Area type="monotone" name="Các Quỹ mục tiêu (Sinking Funds)" dataKey="sinkingFundAssets" stackId="1" stroke="#0ea5e9" fill="url(#colorSinking)" strokeWidth={2} />
                     <Area type="monotone" name="Quỹ thanh khoản & Tiền mặt" dataKey="liquidityAssets" stackId="1" stroke="#f59e0b" fill="url(#colorLiquid)" strokeWidth={2} />
+                    <Tooltip
+                      wrapperStyle={{ zIndex: 60, pointerEvents: 'none' }}
+                      contentStyle={{ backgroundColor: '#ffffff', border: '1px solid rgba(120, 86, 52, 0.16)', borderRadius: '14px', boxShadow: '0 10px 28px -6px rgba(44, 33, 25, 0.14)' }}
+                      itemStyle={{ fontSize: 12, fontWeight: 'bold', color: '#261d16' }}
+                      labelStyle={{ color: '#6b584b', fontSize: 11, fontWeight: 'bold', marginBottom: '4px' }}
+                      formatter={(value: any, name: any) => [formatTableMoneyVNDMillion(value), name]}
+                    />
                   </AreaChart>
                 </ResponsiveContainer>
                 </div>
@@ -733,18 +735,19 @@ export const CashflowQuadrant: React.FC = () => {
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(255, 255, 255, 0.05)" />
                     <XAxis dataKey="periodKey" stroke="#6b7280" fontSize={10} tickFormatter={(v) => { const [y,m] = v.split('-'); return `${m}/${y}`; }} dy={10} />
                     <YAxis stroke="#6b7280" fontSize={10} width={65} tickFormatter={(v) => formatTableMoneyVNDMillion(v)} />
-                    <Tooltip
-                      contentStyle={{ backgroundColor: '#0f172a', border: '1px solid rgba(244, 63, 94, 0.3)', borderRadius: '12px', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.5)' }}
-                      itemStyle={{ fontSize: 12, fontWeight: 'bold' }}
-                      labelStyle={{ color: '#94a3b8', fontSize: 11, marginBottom: '6px' }}
-                      formatter={(value: any, name: any) => [formatTableMoneyVNDMillion(value), name]}
-                    />
-                    <Legend wrapperStyle={{ fontSize: 12, bottom: 0 }} />
+                    <Legend wrapperStyle={{ fontSize: 12, bottom: 0, zIndex: 1 }} />
                     
                     <Bar name="Đầu tư sinh lời" dataKey="investmentContrib" stackId="a" fill="#10b981" radius={[0, 0, 0, 0]} />
                     <Bar name="Tiết kiệm mục tiêu" dataKey="savingContrib" stackId="a" fill="#0ea5e9" radius={[0, 0, 0, 0]} />
                     <Bar name="Trả nợ" dataKey="debtExpenses" stackId="a" fill="#f59e0b" radius={[0, 0, 0, 0]} />
                     <Bar name="Chi phí sinh hoạt" dataKey="livingExpenses" stackId="a" fill="#f43f5e" radius={[4, 4, 0, 0]} />
+                    <Tooltip
+                      wrapperStyle={{ zIndex: 60, pointerEvents: 'none' }}
+                      contentStyle={{ backgroundColor: '#ffffff', border: '1px solid rgba(120, 86, 52, 0.16)', borderRadius: '14px', boxShadow: '0 10px 28px -6px rgba(44, 33, 25, 0.14)' }}
+                      itemStyle={{ fontSize: 12, fontWeight: 'bold', color: '#261d16' }}
+                      labelStyle={{ color: '#6b584b', fontSize: 11, fontWeight: 'bold', marginBottom: '4px' }}
+                      formatter={(value: any, name: any) => [formatTableMoneyVNDMillion(value), name]}
+                    />
                   </BarChart>
                 </ResponsiveContainer>
                 </div>

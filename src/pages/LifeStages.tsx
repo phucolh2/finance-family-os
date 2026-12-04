@@ -10,6 +10,7 @@ import { WarningBox } from '../components/ui/WarningBox';
 import { HelpTooltip } from '../components/ui/HelpTooltip';
 import { formatTableMoneyVNDMillion } from '../utils/format';
 import { isWithinObservationPeriod, getPeriodGuardMessage } from '../utils/periodGuard';
+import { resolveBudgetCategoryInfo } from '../utils/categoryLabel';
 import { safeNumber } from '../utils/math';
 import { EmptyState } from '../components/ui/EmptyState';
 import { 
@@ -581,14 +582,7 @@ export const LifeStages: React.FC = () => {
 
   const getCategoryLabel = (catKey: string) => {
     if (!catKey) return '';
-    const parts = catKey.split('/');
-    const groupId = parts[0];
-    const childId = parts.length > 1 ? parts[1] : parts[0];
-    
-    const group = activeBudget?.rootGroups.find(g => g.groupId === groupId);
-    if (!group) return catKey;
-    const child = group.children?.find(c => c.id === childId);
-    return `${group.name} / ${child ? child.name : childId}`;
+    return resolveBudgetCategoryInfo(catKey, state.budgetSchedule, currentObservedMonth, currentObservedYear).fullLabel;
   };
 
   const getEventIcon = (type: string) => {
@@ -688,14 +682,14 @@ export const LifeStages: React.FC = () => {
         actions={<ObservationControls />}
       />
 
-      {/* Segmented Tabs */}
-      <div className="inline-flex flex-wrap gap-1.5 p-1.5 rounded-2xl bg-family-bgDark/55 border border-family-accent/15 shadow-2xs">
+      {/* Segmented Tabs (Symmetrical 2x2 Grid on Mobile, Single Pill Bar on Desktop) */}
+      <div className="grid grid-cols-2 sm:inline-flex gap-1 p-1 rounded-xl bg-family-bgDark/65 border border-family-accent/15 shadow-2xs w-full sm:w-auto">
         <button
           type="button"
           onClick={() => { setActiveTab('expense_overview'); }}
-          className={`py-2 px-4 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+          className={`py-2 px-3 sm:px-4 rounded-lg text-xs font-bold transition-all cursor-pointer text-center ${
             activeTab === 'expense_overview' 
-              ? 'bg-family-accent text-white shadow-sm shadow-family-accent/25' 
+              ? 'bg-family-accent text-white shadow-2xs' 
               : 'text-family-textMuted hover:text-family-text hover:bg-white/60'
           }`}
         >
@@ -704,9 +698,9 @@ export const LifeStages: React.FC = () => {
         <button
           type="button"
           onClick={() => { setActiveTab('monthly_reconciliation'); }}
-          className={`py-2 px-4 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+          className={`py-2 px-3 sm:px-4 rounded-lg text-xs font-bold transition-all cursor-pointer text-center ${
             activeTab === 'monthly_reconciliation' 
-              ? 'bg-family-accent text-white shadow-sm shadow-family-accent/25' 
+              ? 'bg-family-accent text-white shadow-2xs' 
               : 'text-family-textMuted hover:text-family-text hover:bg-white/60'
           }`}
         >
@@ -715,9 +709,9 @@ export const LifeStages: React.FC = () => {
         <button
           type="button"
           onClick={() => { setActiveTab('timeline'); }}
-          className={`py-2 px-4 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+          className={`py-2 px-3 sm:px-4 rounded-lg text-xs font-bold transition-all cursor-pointer text-center ${
             activeTab === 'timeline' 
-              ? 'bg-family-accent text-white shadow-sm shadow-family-accent/25' 
+              ? 'bg-family-accent text-white shadow-2xs' 
               : 'text-family-textMuted hover:text-family-text hover:bg-white/60'
           }`}
         >
@@ -726,9 +720,9 @@ export const LifeStages: React.FC = () => {
         <button
           type="button"
           onClick={() => { setActiveTab('savings_liquidity'); }}
-          className={`py-2 px-4 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+          className={`py-2 px-3 sm:px-4 rounded-lg text-xs font-bold transition-all cursor-pointer text-center ${
             activeTab === 'savings_liquidity' 
-              ? 'bg-family-accent text-white shadow-sm shadow-family-accent/25' 
+              ? 'bg-family-accent text-white shadow-2xs' 
               : 'text-family-textMuted hover:text-family-text hover:bg-white/60'
           }`}
         >
@@ -1744,8 +1738,8 @@ export const LifeStages: React.FC = () => {
                                 {getEventLabel(event.type)}
                               </span>
                               {event.spendingCategory && (
-                                <span className="text-xs font-semibold text-family-textMuted bg-gray-100 px-2 py-0.5 rounded-full border border-gray-200">
-                                  {event.spendingCategory.split('/')[1] || event.spendingCategory.split('/')[0]}
+                                <span className="text-xs font-semibold text-family-textMuted bg-stone-100 px-2.5 py-0.5 rounded-full border border-stone-200/80">
+                                  {getCategoryLabel(event.spendingCategory)}
                                 </span>
                               )}
                             </div>
@@ -1821,7 +1815,7 @@ export const LifeStages: React.FC = () => {
                                 <div className="flex flex-col w-full">
                                   <div className="flex flex-wrap justify-between items-start gap-2">
                                     <div className={`text-sm font-bold ${isRecurringIncome ? 'text-emerald-600' : 'text-rose-600'}`}>
-                                      Ngân sách: {isRecurringIncome ? '+' : ''}{event.recurringMonthlyImpact} tr/tháng
+                                      Ngân sách: {isRecurringIncome ? '+' : ''}{event.recurringMonthlyImpact} triệu/tháng
                                     </div>
                                     {status === 'expired' && <span className="text-[9px] font-bold text-gray-500 bg-gray-200/50 px-1.5 py-0.5 rounded border border-gray-200 uppercase whitespace-nowrap shrink-0">Đã kết thúc</span>}
                                     {status === 'pending' && <span className="text-[9px] font-bold text-blue-500 bg-blue-50 px-1.5 py-0.5 rounded border border-blue-100 uppercase whitespace-nowrap shrink-0">Chưa bắt đầu</span>}
@@ -1884,7 +1878,7 @@ export const LifeStages: React.FC = () => {
                                 <div className="flex flex-col w-full">
                                   <div className="flex flex-wrap justify-between items-start gap-2">
                                     <div className="text-sm font-bold text-teal-700">
-                                      Quỹ dự phòng: {event.recurringMonthlyImpactFund} tr/tháng
+                                      Quỹ dự phòng: {event.recurringMonthlyImpactFund} triệu/tháng
                                     </div>
                                     {status === 'expired' && <span className="text-[9px] font-bold text-gray-500 bg-gray-200/50 px-1.5 py-0.5 rounded border border-gray-200 uppercase whitespace-nowrap shrink-0">Đã kết thúc</span>}
                                     {status === 'pending' && <span className="text-[9px] font-bold text-blue-500 bg-blue-50 px-1.5 py-0.5 rounded border border-blue-100 uppercase whitespace-nowrap shrink-0">Chưa bắt đầu</span>}
