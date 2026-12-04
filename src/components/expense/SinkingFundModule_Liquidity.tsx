@@ -7,6 +7,8 @@ import { LifestyleFundCard } from '../portfolio/fund-cards/LifestyleFundCard';
 import { PortfolioFundCard } from '../portfolio/fund-cards/PortfolioFundCard';
 import { SavingsFundCard } from '../portfolio/fund-cards/SavingsFundCard';
 import { ReservesFundCard } from '../portfolio/fund-cards/ReservesFundCard';
+import { SinkingFundListControls } from '../portfolio/fund-cards/SinkingFundListControls';
+import { CompactFundRow } from '../portfolio/fund-cards/CompactFundRow';
 import { HelpTooltip } from '../ui/HelpTooltip';
 import { Target, Plus, CheckCircle, RotateCcw, AlertCircle } from 'lucide-react';
 import { formatTableMoneyVNDMillion } from '../../utils/format';
@@ -63,7 +65,7 @@ export const SinkingFundModule_Liquidity: React.FC<SinkingFundModule_LiquidityPr
 
   useSinkingFundAutoBalancer(setBlinkingField);
 
-  const projection = runProjection({
+  const projection = React.useMemo(() => runProjection({
     profile: state.profile,
     incomeSchedule: state.incomeSchedule,
     budgetSchedule: state.budgetSchedule,
@@ -78,7 +80,12 @@ export const SinkingFundModule_Liquidity: React.FC<SinkingFundModule_LiquidityPr
     projectionAdjustments: state.projectionAdjustments,
     lifeStages: state.lifeStages,
     fundTransfers: state.fundTransfers,
-  });
+  }), [
+    state.profile, state.incomeSchedule, state.budgetSchedule, state.expenseSchedule,
+    state.lifeEvents, state.assets, state.assumptions, state.investmentDeals,
+    state.savingsDeposits, state.sinkingFunds, state.debts, state.projectionAdjustments,
+    state.lifeStages, state.fundTransfers,
+  ]);
 
   const now = new Date();
   const initMonth = now.getMonth() + 1;
@@ -131,6 +138,30 @@ export const SinkingFundModule_Liquidity: React.FC<SinkingFundModule_LiquidityPr
   const activeFunds = state.sinkingFunds?.filter(f => f.status === 'active' && (f.fundType || 'investment') === filterFundType) || [];
   
   const existingFundGroups = Array.from(new Set(state.sinkingFunds?.map(f => f.fundGroup).filter(Boolean))) as string[];
+  const activeFundGroups = Array.from(new Set(activeFunds.map(f => f.fundGroup).filter(Boolean))) as string[];
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedGroupFilter, setSelectedGroupFilter] = useState<string>('all');
+  const [viewMode, setViewMode] = useState<'cards' | 'compact'>(() => (activeFunds.length >= 12 ? 'compact' : 'cards'));
+  const [showAllFunds, setShowAllFunds] = useState(false);
+
+  const filteredFunds = React.useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return activeFunds.filter((f) => {
+      if (selectedGroupFilter !== 'all' && f.fundGroup !== selectedGroupFilter) return false;
+      if (!q) return true;
+      return (
+        f.name.toLowerCase().includes(q) ||
+        (f.fundGroup || '').toLowerCase().includes(q) ||
+        (f.depositBank || '').toLowerCase().includes(q)
+      );
+    });
+  }, [activeFunds, searchQuery, selectedGroupFilter]);
+
+  const INITIAL_VISIBLE_LIMIT = 24;
+  const visibleFunds = showAllFunds || filteredFunds.length <= INITIAL_VISIBLE_LIMIT
+    ? filteredFunds
+    : filteredFunds.slice(0, INITIAL_VISIBLE_LIMIT);
 
   const targetKey = `${form.startYear}-${String(form.startMonth).padStart(2, '0')}`;
   const currentRow = projection.monthlyRows.find(r => r.period.key === targetKey);
@@ -667,8 +698,25 @@ export const SinkingFundModule_Liquidity: React.FC<SinkingFundModule_LiquidityPr
           description={emptyStateDescription} 
         />
       ) : (
-        <div className="grid grid-cols-1 gap-4">
-          {activeFunds.map((fund) => {
+        <div className="space-y-3">
+          <SinkingFundListControls
+            totalCount={activeFunds.length}
+            filteredCount={filteredFunds.length}
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
+            groups={activeFundGroups}
+            selectedGroup={selectedGroupFilter}
+            onGroupChange={setSelectedGroupFilter}
+            viewMode={viewMode}
+            onViewModeChange={setViewMode}
+          />
+          {filteredFunds.length === 0 ? (
+            <div className="p-6 text-center text-xs text-family-textMuted bg-stone-50 rounded-2xl border border-dashed border-stone-300">
+              Không tìm thấy quỹ nào khớp với bộ lọc hiện tại.
+            </div>
+          ) : (
+            <div className={`grid grid-cols-1 ${viewMode === 'compact' ? 'gap-2' : 'gap-4'}`}>
+              {visibleFunds.map((fund) => {
             const { balance, progress, totalDisbursed, totalDeposited, nonTermCash } = getFundBalance(fund.id);
             const isDisbursing = disbursingId === fund.id;
 
@@ -1324,21 +1372,57 @@ export const SinkingFundModule_Liquidity: React.FC<SinkingFundModule_LiquidityPr
                dynamicSources, FUNDING_SOURCES, formatMoney: formatTableMoneyVNDMillion, filterFundType
             };
 
+            const showFullCard = viewMode === 'cards' || expandedFundId === fund.id || isDisbursing;
+
             return (
-              <div key={fund.id} className="relative mt-2 pt-2">
+              <div key={fund.id} className="relative">
                   {flashWarningFundId === fund.id && (
                       <div className="absolute -top-3 right-0 left-0 bg-yellow-100 text-yellow-800 text-[11px] font-bold px-2 py-1.5 text-center animate-pulse z-[100] rounded-t-xl border-b border-yellow-300">
                           {flashWarningMessage}
                       </div>
                   )}
-                  {variant === 'lifestyle' && <LifestyleFundCard {...cardProps} />}
-                  {variant === 'savings' && <SavingsFundCard {...cardProps} />}
-                  {variant === 'reserves' && <ReservesFundCard {...cardProps} />}
-                  {variant === 'portfolio' && <PortfolioFundCard {...cardProps} />}
+                  {!showFullCard ? (
+                    <CompactFundRow
+                      fund={fund as any}
+                      balance={balance}
+                      progress={progress}
+                      isExpanded={false}
+                      onToggleExpand={() => setExpandedFundId(fund.id)}
+                      onEdit={cardProps.onEdit}
+                      onDelete={cardProps.onDelete}
+                      onDisburse={cardProps.onDisburse}
+                      formatMoney={formatTableMoneyVNDMillion}
+                      accentColorClass="text-amber-700"
+                    />
+                  ) : (
+                    <>
+                      {variant === 'lifestyle' && <LifestyleFundCard {...cardProps} />}
+                      {variant === 'savings' && <SavingsFundCard {...cardProps} />}
+                      {variant === 'reserves' && <ReservesFundCard {...cardProps} />}
+                      {variant === 'portfolio' && <PortfolioFundCard {...cardProps} />}
+                    </>
+                  )}
                 </div>
             );
 
           })}
+            </div>
+          )}
+          {filteredFunds.length > INITIAL_VISIBLE_LIMIT && (
+            <div className="flex justify-center pt-1">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setShowAllFunds((v) => !v)}
+                className="text-xs rounded-full px-5"
+              >
+                {showAllFunds
+                  ? `Thu gọn (chỉ hiện ${INITIAL_VISIBLE_LIMIT} quỹ đầu)`
+                  : `Hiển thị tất cả (${filteredFunds.length} quỹ)`}
+              </Button>
+            </div>
+          )}
         </div>
       )}
     </div>

@@ -10,6 +10,7 @@ import type { NonTermInterestRatePeriod, IncomeCategory } from '../types/finance
 import { Clock, History, Settings as SettingsIcon } from 'lucide-react';
 import { PageHeader } from '../components/ui/PageHeader';
 import { HelpTooltip } from '../components/ui/HelpTooltip';
+import { computeDataGrowthMetrics } from '../utils/dataGrowthMonitor';
 import { createDataSummary, formatSummaryLines } from '../utils/dataSummary';
 import type { DataSummary } from '../utils/dataSummary';
 import { addBackupHistoryEntry, getBackupHistory, clearBackupHistory, getActionLabel } from '../utils/backupHistory';
@@ -878,6 +879,37 @@ export const Settings: React.FC = () => {
               <span>Mốc cập nhật cuối:</span>
               <strong className="text-family-text">{formatSavedTime(lastSaved)}</strong>
             </div>
+            {(() => {
+              const metrics = computeDataGrowthMetrics(state);
+              const barColor =
+                metrics.status === 'critical'
+                  ? 'bg-rose-500'
+                  : metrics.status === 'warning'
+                    ? 'bg-amber-500'
+                    : 'bg-emerald-500';
+              return (
+                <div className="p-3 bg-stone-50/90 rounded-xl border border-stone-200/80 space-y-2">
+                  <div className="flex items-center justify-between text-[11px]">
+                    <span className="font-bold text-family-text">Dung lượng Cloud Document:</span>
+                    <span className="font-bold text-family-text tabular-nums">
+                      {metrics.totalKB} KB / {metrics.limitKB} KB ({metrics.usagePercent}%)
+                    </span>
+                  </div>
+                  <div className="h-1.5 w-full bg-stone-200 rounded-full overflow-hidden">
+                    <div
+                      className={`h-full rounded-full transition-all duration-300 ${barColor}`}
+                      style={{ width: `${Math.max(2, Math.min(100, metrics.usagePercent))}%` }}
+                    />
+                  </div>
+                  <div className="flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-family-textMuted">
+                    <span>Quỹ tích lũy: <strong className="text-family-text">{metrics.counts.sinkingFunds}</strong> ({metrics.sinkingFundsKB} KB)</span>
+                    <span>Sự kiện: <strong className="text-family-text">{metrics.counts.lifeEvents}</strong></span>
+                    <span>Mốc ngân sách: <strong className="text-family-text">{metrics.counts.budgetSchedules}</strong></span>
+                    <span>Nhật ký: <strong className="text-family-text">{metrics.counts.systemLogs}</strong></span>
+                  </div>
+                </div>
+              );
+            })()}
             <div className="p-3 bg-family-bgDark/40 rounded-xl border border-family-accent/5 text-[10px] leading-relaxed">
               *Hệ thống vận hành 100% trên Cloud Firestore với chu kỳ đồng bộ 5s khi có người thao tác. Không lưu trữ dữ liệu vào bộ nhớ cục bộ (localStorage) để ngăn ngừa xung đột và đảm bảo hai vợ chồng luôn làm việc trên cùng một phiên bản thực tế duy nhất.
             </div>

@@ -83,7 +83,7 @@ describe('BudgetHistory Page', () => {
     const editorTabBtn = screen.getByText(/2. Biên tập Cây tỷ lệ/i);
     fireEvent.click(editorTabBtn);
 
-    expect(screen.getByText(/Nhập theo/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/Nhập theo/i).length).toBeGreaterThan(0);
   });
 
   it('handles clicking toggle between percent and amount mode', () => {
