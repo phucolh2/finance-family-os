@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { AuthStatusBar } from '../auth/AuthStatusBar';
 import { LoveCorner } from '../modules/LoveCorner';
+import { QuickNoteHeaderButton } from '../modules/QuickNoteDrawer';
 import { OfflineAndSyncBanner } from './OfflineAndSyncBanner';
 
 const CopilotChat = React.lazy(() => import('../copilot/CopilotChat').then(m => ({ default: m.CopilotChat })));
@@ -102,8 +103,9 @@ export const Layout: React.FC<LayoutProps> = ({ activeTab, setActiveTab, childre
               </div>
             </div>
 
-            {/* Right: LoveCorner + AI Copilot + Cloud Sync (Zero Floating FABs Blocking Content!) */}
-            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            {/* Right: QuickNotes + LoveCorner + AI Copilot + Cloud Sync */}
+            <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+              <QuickNoteHeaderButton />
               <LoveCorner variant="header" isHidden={isCopilotOpen} />
 
               <button
