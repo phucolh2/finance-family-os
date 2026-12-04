@@ -46,7 +46,6 @@ import { ObservationControls } from '../components/ui/ObservationControls';
 import { PageHeader } from '../components/ui/PageHeader';
 import { DailyQuote } from '../components/ui/DailyQuote';
 import { ReminderWidget } from '../components/ui/ReminderWidget';
-import { QuickNotesDashboardWidget } from '../components/modules/QuickNoteDrawer';
 
 interface DashboardProps {
   onNavigate?: (tab: string) => void;
@@ -286,8 +285,6 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
       <DailyQuote />
 
       <ReminderWidget />
-
-      <QuickNotesDashboardWidget />
 
       {/* Monthly Report Quick Link Banner */}
       {onNavigate && (
