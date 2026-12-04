@@ -7,40 +7,27 @@ vi.mock('../../context/AppContext', () => ({
   useAppContext: vi.fn(),
 }));
 
-describe('QuickNoteDrawer & Dashboard Widget', () => {
+describe('QuickNoteDrawer Sticky Notes', () => {
   const mockUpdateToolConfig = vi.fn();
-  const mockPushSystemLog = vi.fn();
 
   const sampleNotes: QuickNoteItem[] = [
     {
       id: 'n1',
       text: 'Chuyển 2 triệu tiền điện',
-      category: 'money',
+      color: 'sky',
       author: 'husband',
       authorName: 'Hoài Phước',
       createdAt: 1000,
-      done: false,
       pinned: false,
     },
     {
       id: 'n2',
       text: 'Mua sữa cho con',
-      category: 'todo',
+      color: 'amber',
       author: 'wife',
       authorName: 'Diệu Hồng',
       createdAt: 2000,
-      done: false,
       pinned: true,
-    },
-    {
-      id: 'n3',
-      text: 'Đã đóng học phí',
-      category: 'todo',
-      author: 'husband',
-      authorName: 'Hoài Phước',
-      createdAt: 3000,
-      done: true,
-      pinned: false,
     },
   ];
 
@@ -52,34 +39,33 @@ describe('QuickNoteDrawer & Dashboard Widget', () => {
         toolConfigs: { quick_notes: { notes: sampleNotes } },
       },
       updateToolConfig: mockUpdateToolConfig,
-      pushSystemLog: mockPushSystemLog,
     });
   });
 
-  it('sorts pending pinned notes first, then newer pending, then done notes', () => {
+  it('sorts pinned sticky notes first, then newest first', () => {
     const sorted = sortQuickNotes(sampleNotes);
-    expect(sorted.map((n) => n.id)).toEqual(['n2', 'n1', 'n3']);
+    expect(sorted.map((n) => n.id)).toEqual(['n2', 'n1']);
   });
 
-  it('renders QuickNoteHeaderButton with pending count badge and opens drawer on click', () => {
+  it('renders QuickNoteHeaderButton with count badge and opens Sticky Notes board via portal', () => {
     render(<QuickNoteHeaderButton />);
     expect(screen.getByText('2')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByTitle('Giấy nhớ nhanh vợ chồng'));
-    expect(screen.getByText('Giấy Nhớ Nhanh Vợ Chồng')).toBeInTheDocument();
-    expect(screen.getByText('Mua sữa cho con')).toBeInTheDocument();
+    fireEvent.click(screen.getByTitle('Sticky Notes vợ chồng'));
+    expect(screen.getByText(/Sticky Notes Vợ Chồng/i)).toBeInTheDocument();
+    expect(screen.getByDisplayValue('Mua sữa cho con')).toBeInTheDocument();
   });
 
-  it('adds a new note from QuickNotesDashboardWidget and persists via updateToolConfig', () => {
+  it('pins a new sticky note from QuickNotesDashboardWidget and persists via updateToolConfig', () => {
     render(<QuickNotesDashboardWidget />);
-    const input = screen.getByPlaceholderText('Ghi tạm nhanh để vợ chồng không quên...');
+    const input = screen.getByPlaceholderText('Dán nhanh tờ giấy nhớ...');
     fireEvent.change(input, { target: { value: 'Cuối tuần đi khám răng' } });
-    fireEvent.click(screen.getByRole('button', { name: /Lưu/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^Dán$/i }));
 
     expect(mockUpdateToolConfig).toHaveBeenCalledTimes(1);
     const [key, payload] = mockUpdateToolConfig.mock.calls[0];
     expect(key).toBe('quick_notes');
     expect(payload.notes[0].text).toBe('Cuối tuần đi khám răng');
-    expect(payload.notes[0].done).toBe(false);
+    expect(payload.notes[0].color).toBe('amber');
   });
 });
