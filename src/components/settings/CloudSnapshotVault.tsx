@@ -245,7 +245,7 @@ export const CloudSnapshotVault: React.FC<{ onRestoreSuccess?: () => void }> = (
           {snapshots.map((snap) => (
             <div
               key={snap.id}
-              className="p-3 bg-white/80 hover:bg-white border border-family-accent/15 rounded-2xl shadow-xs transition-all flex flex-col md:flex-row md:items-center justify-between gap-3"
+              className="p-3 bg-white/80 hover:bg-white border border-family-accent/15 rounded-2xl shadow-xs transition flex flex-col md:flex-row md:items-center justify-between gap-3"
             >
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2">

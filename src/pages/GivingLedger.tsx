@@ -242,7 +242,7 @@ export const GivingLedger: React.FC = () => {
             const isGive = record.direction === 'give';
 
             return (
-              <Card key={record.id} className="group hover:border-family-accent/40 transition-all">
+              <Card key={record.id} className="group hover:border-family-accent/40 transition">
                 <CardContent className="p-5 flex flex-col gap-4">
                   <div className="flex justify-between items-start gap-3">
                     <div className="flex items-center gap-3 min-w-0">

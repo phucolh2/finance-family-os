@@ -14,7 +14,7 @@ export const Card: React.FC<CardProps> = ({
 }) => {
   return (
     <div
-      className={`glass-panel rounded-2xl p-3.5 sm:p-5 md:p-6 transition-all duration-200 print:break-inside-avoid ${
+      className={`glass-panel rounded-2xl p-3.5 sm:p-5 md:p-6 transition duration-200 print:break-inside-avoid ${
         isKpi
           ? 'border-l-4 glass-panel-interactive'
           : interactive

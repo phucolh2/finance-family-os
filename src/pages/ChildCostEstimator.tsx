@@ -233,7 +233,7 @@ export const ChildCostEstimator: React.FC = () => {
               key={opt.value}
               type="button"
               onClick={() => handleSelectLifestyle(opt.value)}
-              className={`text-left p-3 sm:p-4 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between gap-2 ${
+              className={`text-left p-3 sm:p-4 rounded-2xl border transition cursor-pointer flex flex-col justify-between gap-2 ${
                 isSelected
                   ? 'bg-white border-family-accent ring-2 ring-family-accent/25 shadow-family-sm'
                   : 'bg-white/85 border-stone-200/80 hover:border-family-accent/40 hover:bg-white'

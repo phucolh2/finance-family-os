@@ -138,7 +138,7 @@ export const VisionBoard: React.FC = () => {
                   return (
                     <div 
                       key={item.id} 
-                      className={`flex items-center justify-between p-3 rounded-xl border transition-all cursor-pointer group ${item.isCompleted ? 'bg-amber-500/5 border-amber-500/20 opacity-60' : 'bg-family-bgDark/60 border-white/5 hover:border-amber-500/30'}`}
+                      className={`flex items-center justify-between p-3 rounded-xl border transition cursor-pointer group ${item.isCompleted ? 'bg-amber-500/5 border-amber-500/20 opacity-60' : 'bg-family-bgDark/60 border-white/5 hover:border-amber-500/30'}`}
                       onClick={() => toggleBucketItem(item.id)}
                     >
                       <div className="flex items-center gap-3 overflow-hidden">
@@ -149,13 +149,13 @@ export const VisionBoard: React.FC = () => {
                             {React.createElement(catDef.icon, { className: "w-5 h-5" })}
                           </div>
                         )}
-                        <span className={`text-base font-medium truncate transition-all ${item.isCompleted ? 'text-family-textMuted line-through' : 'text-family-text'}`}>
+                        <span className={`text-base font-medium truncate transition ${item.isCompleted ? 'text-family-textMuted line-through' : 'text-family-text'}`}>
                           {item.title}
                         </span>
                       </div>
                       <button 
                         onClick={(e) => { e.stopPropagation(); deleteBucketItem(item.id); }}
-                        className="opacity-0 group-hover:opacity-100 p-1.5 text-family-textMuted hover:text-red-400 transition-all shrink-0"
+                        className="opacity-0 group-hover:opacity-100 p-1.5 text-family-textMuted hover:text-red-400 transition shrink-0"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -205,7 +205,7 @@ export const VisionBoard: React.FC = () => {
                     </p>
                     <button 
                       onClick={() => deleteRule(rule.id)}
-                      className="absolute right-2 top-2 opacity-0 group-hover:opacity-100 p-1 text-family-textMuted hover:text-red-400 transition-all"
+                      className="absolute right-2 top-2 opacity-0 group-hover:opacity-100 p-1 text-family-textMuted hover:text-red-400 transition"
                     >
                       <Trash2 className="w-3 h-3" />
                     </button>

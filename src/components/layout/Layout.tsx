@@ -78,7 +78,7 @@ export const Layout: React.FC<LayoutProps> = ({ activeTab, setActiveTab, childre
               <button
                 type="button"
                 onClick={() => { setIsMobileOpen(true); }}
-                className="md:hidden p-1.5 rounded-xl bg-family-bgDark/70 border border-family-accent/15 text-family-text active:scale-95 transition-all cursor-pointer flex items-center justify-center shrink-0"
+                className="md:hidden p-1.5 rounded-xl bg-family-bgDark/70 border border-family-accent/15 text-family-text active:scale-95 transition cursor-pointer flex items-center justify-center shrink-0"
                 aria-label="Mở menu danh mục"
               >
                 <Menu className="w-4 h-4 text-family-accent" />
@@ -87,7 +87,7 @@ export const Layout: React.FC<LayoutProps> = ({ activeTab, setActiveTab, childre
               <button
                 type="button"
                 onClick={() => setIsSidebarCollapsed(prev => !prev)}
-                className="hidden md:flex p-1.5 rounded-xl bg-family-bgDark/50 hover:bg-family-bgDark border border-family-accent/15 text-family-textMuted hover:text-family-accent transition-all cursor-pointer shrink-0"
+                className="hidden md:flex p-1.5 rounded-xl bg-family-bgDark/50 hover:bg-family-bgDark border border-family-accent/15 text-family-textMuted hover:text-family-accent transition cursor-pointer shrink-0"
                 title={isSidebarCollapsed ? 'Mở rộng thanh danh mục' : 'Thu gọn thanh danh mục'}
               >
                 {isSidebarCollapsed ? <PanelLeftOpen className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
@@ -111,7 +111,7 @@ export const Layout: React.FC<LayoutProps> = ({ activeTab, setActiveTab, childre
               <button
                 type="button"
                 onClick={() => setIsCopilotOpen(prev => !prev)}
-                className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full bg-indigo-50/90 hover:bg-indigo-100/90 border border-indigo-200/80 text-indigo-900 transition-all cursor-pointer active:scale-95 shadow-2xs"
+                className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full bg-indigo-50/90 hover:bg-indigo-100/90 border border-indigo-200/80 text-indigo-900 transition cursor-pointer active:scale-95 shadow-2xs"
                 title="Trợ lý Gia đình AI"
               >
                 <Bot className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
@@ -148,7 +148,7 @@ export const Layout: React.FC<LayoutProps> = ({ activeTab, setActiveTab, childre
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex flex-col items-center justify-center gap-0.5 py-1 px-2.5 rounded-xl transition-all cursor-pointer min-w-[58px] ${
+                className={`flex flex-col items-center justify-center gap-0.5 py-1 px-2.5 rounded-xl transition cursor-pointer min-w-[58px] ${
                   isActive ? 'text-family-accent font-bold' : 'text-family-textMuted hover:text-family-text font-medium'
                 }`}
               >
@@ -162,7 +162,7 @@ export const Layout: React.FC<LayoutProps> = ({ activeTab, setActiveTab, childre
           <button
             type="button"
             onClick={() => setIsMobileOpen(true)}
-            className="flex flex-col items-center justify-center gap-0.5 py-1 px-2.5 rounded-xl text-family-textMuted hover:text-family-text font-medium transition-all cursor-pointer min-w-[58px]"
+            className="flex flex-col items-center justify-center gap-0.5 py-1 px-2.5 rounded-xl text-family-textMuted hover:text-family-text font-medium transition cursor-pointer min-w-[58px]"
           >
             <span className="px-2.5 py-0.5 rounded-full">
               <Menu className="w-4 h-4" />

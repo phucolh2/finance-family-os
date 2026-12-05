@@ -220,7 +220,7 @@ export const CopilotChat: React.FC<CopilotChatProps> = ({
       <div className="fixed bottom-[5.25rem] sm:bottom-[6.25rem] right-4 sm:right-6 z-40 print:hidden flex items-center justify-end">
         <div className="relative flex items-center group">
           {/* Tooltip bay sang trái khi hover trên desktop */}
-          <div className="hidden sm:block absolute right-full mr-3 pointer-events-none opacity-0 group-hover:opacity-100 transition-all duration-200 transform translate-x-2 group-hover:translate-x-0">
+          <div className="hidden sm:block absolute right-full mr-3 pointer-events-none opacity-0 group-hover:opacity-100 transition duration-200 transform translate-x-2 group-hover:translate-x-0">
             <div className="bg-slate-900/90 backdrop-blur-md text-white text-xs font-bold px-3 py-1.5 rounded-xl shadow-xl whitespace-nowrap flex items-center gap-1.5 border border-white/10">
               <Sparkles className="w-3.5 h-3.5 text-amber-400" />
               <span>Trợ lý Gia đình</span>
@@ -229,7 +229,7 @@ export const CopilotChat: React.FC<CopilotChatProps> = ({
 
           <button
             onClick={() => setIsOpen(true)}
-            className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-gradient-to-r from-indigo-600 via-purple-600 to-indigo-700 hover:from-indigo-700 hover:to-purple-700 text-white shadow-[0_8px_25px_rgba(79,70,229,0.35)] hover:shadow-[0_8px_35px_rgba(79,70,229,0.55)] transition-all duration-300 transform hover:scale-105 active:scale-95 flex items-center justify-center cursor-pointer relative group"
+            className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-gradient-to-r from-indigo-600 via-purple-600 to-indigo-700 hover:from-indigo-700 hover:to-purple-700 text-white shadow-[0_8px_25px_rgba(79,70,229,0.35)] hover:shadow-[0_8px_35px_rgba(79,70,229,0.55)] transition duration-300 transform hover:scale-105 active:scale-95 flex items-center justify-center cursor-pointer relative group"
             title="Trợ lý Gia đình"
           >
             <Bot className="w-6 h-6 sm:w-7 sm:h-7 text-amber-300 group-hover:rotate-12 transition-transform" />
@@ -333,7 +333,7 @@ export const CopilotChat: React.FC<CopilotChatProps> = ({
                             type="button"
                             onClick={() => executeSendMessage(fu)}
                             disabled={isLoading}
-                            className="text-left px-3 py-2 rounded-xl bg-indigo-50/70 hover:bg-indigo-100/90 border border-indigo-100 text-indigo-950 text-xs font-medium transition-all hover:translate-x-1 flex items-center justify-between group cursor-pointer shadow-2xs"
+                            className="text-left px-3 py-2 rounded-xl bg-indigo-50/70 hover:bg-indigo-100/90 border border-indigo-100 text-indigo-950 text-xs font-medium transition hover:translate-x-1 flex items-center justify-between group cursor-pointer shadow-2xs"
                           >
                             <span>{fu}</span>
                             <ArrowRight className="w-3.5 h-3.5 text-indigo-400 group-hover:text-indigo-600 shrink-0 ml-1.5 transition-transform group-hover:translate-x-0.5" />
@@ -372,7 +372,7 @@ export const CopilotChat: React.FC<CopilotChatProps> = ({
             type="button"
             onClick={() => executeSendMessage(qp.prompt)}
             disabled={isLoading}
-            className="whitespace-nowrap px-2.5 py-1 bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 hover:border-indigo-200 border border-slate-200 rounded-full text-[11px] font-medium text-slate-600 transition-all shrink-0 cursor-pointer"
+            className="whitespace-nowrap px-2.5 py-1 bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 hover:border-indigo-200 border border-slate-200 rounded-full text-[11px] font-medium text-slate-600 transition shrink-0 cursor-pointer"
             title={qp.prompt}
           >
             {qp.label}
@@ -395,7 +395,7 @@ export const CopilotChat: React.FC<CopilotChatProps> = ({
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder="Hỏi về chi tiêu, dự đoán mục tiêu tài chính..."
-            className="w-full pl-4 pr-12 py-2.5 bg-slate-100 border border-transparent rounded-full focus:bg-white focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 focus:outline-none text-xs sm:text-sm text-slate-800 transition-all"
+            className="w-full pl-4 pr-12 py-2.5 bg-slate-100 border border-transparent rounded-full focus:bg-white focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 focus:outline-none text-xs sm:text-sm text-slate-800 transition"
             disabled={isLoading}
           />
           <button 

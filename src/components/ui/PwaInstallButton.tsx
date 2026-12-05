@@ -77,7 +77,7 @@ export const PwaInstallButton: React.FC<PwaInstallButtonProps> = ({
           <button
             onClick={handleInstallClick}
             disabled={isInstalling}
-            className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 active:scale-95 text-white font-bold text-xs shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer shrink-0"
+            className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 active:scale-95 text-white font-bold text-xs shadow-md hover:shadow-lg transition flex items-center justify-center gap-2 cursor-pointer shrink-0"
           >
             <Download className="w-4 h-4" />
             <span>{isInstalling ? 'Đang cài đặt...' : 'Cài đặt lên Màn hình chính'}</span>
@@ -87,7 +87,7 @@ export const PwaInstallButton: React.FC<PwaInstallButtonProps> = ({
         <button
           onClick={handleInstallClick}
           disabled={isInstalling}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 font-bold text-xs shadow-2xs transition-all cursor-pointer ${className}`}
+          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 font-bold text-xs shadow-2xs transition cursor-pointer ${className}`}
           title="Cài đặt ứng dụng lên màn hình chính điện thoại"
         >
           <Smartphone className="w-3.5 h-3.5 text-amber-600" />

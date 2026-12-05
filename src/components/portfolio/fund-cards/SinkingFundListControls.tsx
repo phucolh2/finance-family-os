@@ -60,7 +60,7 @@ export const SinkingFundListControls: React.FC<SinkingFundListControlsProps> = (
             <button
               type="button"
               onClick={() => onViewModeChange('compact')}
-              className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold flex items-center gap-1 transition-all cursor-pointer ${
+              className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold flex items-center gap-1 transition cursor-pointer ${
                 viewMode === 'compact'
                   ? 'bg-family-accent text-white shadow-2xs'
                   : 'text-family-textMuted hover:text-family-text'
@@ -73,7 +73,7 @@ export const SinkingFundListControls: React.FC<SinkingFundListControlsProps> = (
             <button
               type="button"
               onClick={() => onViewModeChange('cards')}
-              className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold flex items-center gap-1 transition-all cursor-pointer ${
+              className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold flex items-center gap-1 transition cursor-pointer ${
                 viewMode === 'cards'
                   ? 'bg-family-accent text-white shadow-2xs'
                   : 'text-family-textMuted hover:text-family-text'
@@ -93,7 +93,7 @@ export const SinkingFundListControls: React.FC<SinkingFundListControlsProps> = (
           <button
             type="button"
             onClick={() => onGroupChange('all')}
-            className={`px-2.5 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap transition-all cursor-pointer ${
+            className={`px-2.5 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap transition cursor-pointer ${
               selectedGroup === 'all'
                 ? 'bg-family-text text-white'
                 : 'bg-white text-family-textMuted border border-stone-200 hover:border-family-accent/30'
@@ -106,7 +106,7 @@ export const SinkingFundListControls: React.FC<SinkingFundListControlsProps> = (
               key={grp}
               type="button"
               onClick={() => onGroupChange(selectedGroup === grp ? 'all' : grp)}
-              className={`px-2.5 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap transition-all cursor-pointer ${
+              className={`px-2.5 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap transition cursor-pointer ${
                 selectedGroup === grp
                   ? 'bg-family-accent text-white'
                   : 'bg-white text-family-textMuted border border-stone-200 hover:border-family-accent/30'

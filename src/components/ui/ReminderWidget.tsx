@@ -38,7 +38,7 @@ export const ReminderWidget: React.FC = () => {
           <button
             type="button"
             onClick={handleEnableNotification}
-            className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-3 py-1.5 rounded-xl transition-all shrink-0 cursor-pointer flex items-center gap-1"
+            className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-3 py-1.5 rounded-xl transition shrink-0 cursor-pointer flex items-center gap-1"
           >
             <Bell className="w-3.5 h-3.5" /> Bật thông báo
           </button>
@@ -69,7 +69,7 @@ export const ReminderWidget: React.FC = () => {
           <button
             type="button"
             onClick={handleEnableNotification}
-            className="text-[10px] font-bold text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 px-2.5 py-1 rounded-lg transition-all cursor-pointer flex items-center gap-1"
+            className="text-[10px] font-bold text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 px-2.5 py-1 rounded-lg transition cursor-pointer flex items-center gap-1"
             title="Cho phép trình duyệt gửi thông báo đẩy"
           >
             <Volume2 className="w-3 h-3" /> Nhận tin thông báo
@@ -81,7 +81,7 @@ export const ReminderWidget: React.FC = () => {
         {reminders.map((r) => (
           <div
             key={r.id}
-            className={`p-3 rounded-xl border flex flex-col justify-between gap-1.5 transition-all hover:shadow-xs ${
+            className={`p-3 rounded-xl border flex flex-col justify-between gap-1.5 transition hover:shadow-xs ${
               r.urgency === 'critical'
                 ? 'bg-rose-50/70 border-rose-200 text-rose-900'
                 : r.urgency === 'warning'

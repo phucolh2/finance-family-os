@@ -269,7 +269,7 @@ export const IncomeSchedule: React.FC = () => {
           <button
             type="button"
             onClick={() => { setWorkspaceTab('charts'); }}
-            className={`text-xs py-1.5 px-4 rounded-lg font-bold transition-all flex items-center gap-1.5 ${
+            className={`text-xs py-1.5 px-4 rounded-lg font-bold transition flex items-center gap-1.5 ${
               workspaceTab === 'charts' ? 'bg-family-accent text-white shadow-sm' : 'text-family-textMuted hover:text-family-text'
             }`}
           >
@@ -278,7 +278,7 @@ export const IncomeSchedule: React.FC = () => {
           <button
             type="button"
             onClick={() => { setWorkspaceTab('editor'); }}
-            className={`text-xs py-1.5 px-4 rounded-lg font-bold transition-all flex items-center gap-1.5 ${
+            className={`text-xs py-1.5 px-4 rounded-lg font-bold transition flex items-center gap-1.5 ${
               workspaceTab === 'editor' ? 'bg-family-accent text-white shadow-sm' : 'text-family-textMuted hover:text-family-text'
             }`}
           >
@@ -336,7 +336,7 @@ export const IncomeSchedule: React.FC = () => {
                     <HelpTooltip text="Thu nhập chủ động là khoản tiền bạn nhận được từ sức lao động (tiền lương, thưởng, kinh doanh). Thu nhập thụ động sinh ra từ tài sản mà không cần bạn làm việc trực tiếp." />
                   </label>
                   <select 
-                    className="w-full bg-white border border-stone-200/90 hover:border-family-accent/35 rounded-xl px-3.5 py-2 text-family-text focus:outline-none focus:border-family-accent focus:ring-4 focus:ring-family-accent/10 shadow-2xs transition-all text-xs h-[40px] cursor-pointer"
+                    className="w-full bg-white border border-stone-200/90 hover:border-family-accent/35 rounded-xl px-3.5 py-2 text-family-text focus:outline-none focus:border-family-accent focus:ring-4 focus:ring-family-accent/10 shadow-2xs transition text-xs h-[40px] cursor-pointer"
                     value={newType}
                     onChange={(e) => { setNewType(e.target.value); }}
                   >
@@ -350,7 +350,7 @@ export const IncomeSchedule: React.FC = () => {
                     Trạng thái
                   </label>
                   <select 
-                    className="w-full bg-white border border-stone-200/90 hover:border-family-accent/35 rounded-xl px-3.5 py-2 text-family-text focus:outline-none focus:border-family-accent focus:ring-4 focus:ring-family-accent/10 shadow-2xs transition-all text-xs h-[40px] cursor-pointer"
+                    className="w-full bg-white border border-stone-200/90 hover:border-family-accent/35 rounded-xl px-3.5 py-2 text-family-text focus:outline-none focus:border-family-accent focus:ring-4 focus:ring-family-accent/10 shadow-2xs transition text-xs h-[40px] cursor-pointer"
                     value={newStatus}
                     onChange={(e) => { setNewStatus(e.target.value as 'active' | 'cancelled' | 'settled' | 'planned'); }}
                   >
@@ -616,7 +616,7 @@ export const IncomeSchedule: React.FC = () => {
                       {/* Node Dot */}
                       <div 
                         onClick={() => { setSelectedItemId(item.id); }}
-                        className={`absolute -left-[25px] top-1.5 w-3.5 h-3.5 rounded-full border-2 border-family-bgDeep cursor-pointer transition-all duration-150 ${
+                        className={`absolute -left-[25px] top-1.5 w-3.5 h-3.5 rounded-full border-2 border-family-bgDeep cursor-pointer transition duration-150 ${
                           isSelected 
                             ? 'bg-family-accent scale-125 ring-4 ring-family-accent/20' 
                             : 'bg-family-textLight hover:bg-family-accent'
@@ -626,7 +626,7 @@ export const IncomeSchedule: React.FC = () => {
                       {/* Navigation Item card */}
                       <div 
                         onClick={() => { setSelectedItemId(item.id); }}
-                        className={`p-3 rounded-xl border cursor-pointer transition-all ${
+                        className={`p-3 rounded-xl border cursor-pointer transition ${
                           isSelected 
                             ? 'bg-family-accent/15 border-family-accent/40 shadow-sm' 
                             : 'bg-family-bgDark/20 border-family-accent/5 hover:border-family-accent/15'
@@ -650,7 +650,7 @@ export const IncomeSchedule: React.FC = () => {
                                   e.stopPropagation();
                                   handleSaveChanges();
                                 }}
-                                className="p-1 rounded-md bg-family-accent text-white hover:bg-family-accent/80 transition-all"
+                                className="p-1 rounded-md bg-family-accent text-white hover:bg-family-accent/80 transition"
                                 title="Lưu thay đổi"
                               >
                                 <Save className="w-3 h-3" />
@@ -666,7 +666,7 @@ export const IncomeSchedule: React.FC = () => {
                                 }
                               }}
                               disabled={state.incomeSchedule.length <= 1}
-                              className="p-1 rounded-md text-family-textMuted hover:text-red-500 hover:bg-red-500/10 transition-all disabled:opacity-50"
+                              className="p-1 rounded-md text-family-textMuted hover:text-red-500 hover:bg-red-500/10 transition disabled:opacity-50"
                               title="Xóa mốc"
                             >
                               <Trash2 className="w-3 h-3" />
@@ -766,7 +766,7 @@ export const IncomeSchedule: React.FC = () => {
                         <HelpTooltip text="Thu nhập chủ động là khoản tiền bạn nhận được từ sức lao động (tiền lương, thưởng, kinh doanh). Thu nhập thụ động sinh ra từ tài sản mà không cần bạn làm việc trực tiếp." />
                       </label>
                       <select 
-                        className="w-full bg-white border border-stone-200/90 hover:border-family-accent/35 rounded-xl px-3.5 py-2 text-family-text focus:outline-none focus:border-family-accent focus:ring-4 focus:ring-family-accent/10 shadow-2xs transition-all text-xs h-[40px] cursor-pointer"
+                        className="w-full bg-white border border-stone-200/90 hover:border-family-accent/35 rounded-xl px-3.5 py-2 text-family-text focus:outline-none focus:border-family-accent focus:ring-4 focus:ring-family-accent/10 shadow-2xs transition text-xs h-[40px] cursor-pointer"
                         value={editType}
                         onChange={(e) => { setEditType(e.target.value); }}
                       >
@@ -780,7 +780,7 @@ export const IncomeSchedule: React.FC = () => {
                         Trạng thái
                       </label>
                       <select 
-                        className="w-full bg-white border border-stone-200/90 hover:border-family-accent/35 rounded-xl px-3.5 py-2 text-family-text focus:outline-none focus:border-family-accent focus:ring-4 focus:ring-family-accent/10 shadow-2xs transition-all text-xs h-[40px] cursor-pointer"
+                        className="w-full bg-white border border-stone-200/90 hover:border-family-accent/35 rounded-xl px-3.5 py-2 text-family-text focus:outline-none focus:border-family-accent focus:ring-4 focus:ring-family-accent/10 shadow-2xs transition text-xs h-[40px] cursor-pointer"
                         value={editStatus}
                         onChange={(e) => { setEditStatus(e.target.value as 'active' | 'cancelled' | 'settled' | 'planned'); }}
                       >

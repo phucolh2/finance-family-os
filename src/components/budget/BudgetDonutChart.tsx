@@ -106,7 +106,7 @@ export const BudgetDonutChart: React.FC<BudgetDonutChartProps> = ({
           <button
             type="button"
             onClick={() => setBreakdownMode('groups')}
-            className={`px-2 py-0.5 rounded-md transition-all cursor-pointer ${
+            className={`px-2 py-0.5 rounded-md transition cursor-pointer ${
               breakdownMode === 'groups'
                 ? 'bg-white text-family-accent shadow-2xs font-bold'
                 : 'text-family-textMuted hover:text-family-text'
@@ -117,7 +117,7 @@ export const BudgetDonutChart: React.FC<BudgetDonutChartProps> = ({
           <button
             type="button"
             onClick={() => setBreakdownMode('pillars')}
-            className={`px-2 py-0.5 rounded-md transition-all cursor-pointer ${
+            className={`px-2 py-0.5 rounded-md transition cursor-pointer ${
               breakdownMode === 'pillars'
                 ? 'bg-white text-family-accent shadow-2xs font-bold'
                 : 'text-family-textMuted hover:text-family-text'

@@ -152,7 +152,7 @@ export const ExpenseDashboard: React.FC<ExpenseDashboardProps> = ({ filter, setF
             key={f.value}
             type="button"
             onClick={() => { setFilter(f.value); }}
-            className={`px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all shrink-0 cursor-pointer ${
+            className={`px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition shrink-0 cursor-pointer ${
               filter === f.value
                 ? 'bg-family-accent text-white shadow-2xs'
                 : 'bg-white text-family-textMuted hover:text-family-text border border-family-accent/15'

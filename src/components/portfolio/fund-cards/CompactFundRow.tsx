@@ -29,7 +29,7 @@ export const CompactFundRow: React.FC<CompactFundRowProps> = ({
   accentColorClass = 'text-emerald-700',
 }) => {
   return (
-    <div className="offscreen-row-deferred bg-white border border-stone-200/80 hover:border-family-accent/30 rounded-xl px-3 py-2.5 shadow-2xs transition-all tabular-nums">
+    <div className="offscreen-row-deferred bg-white border border-stone-200/80 hover:border-family-accent/30 rounded-xl px-3 py-2.5 shadow-2xs transition tabular-nums">
       <div className="flex items-center justify-between gap-2">
         <button
           type="button"

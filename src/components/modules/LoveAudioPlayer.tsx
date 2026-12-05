@@ -211,7 +211,7 @@ export const LoveAudioPlayer: React.FC<LoveAudioPlayerProps> = ({
   if (variant === 'polaroid') {
     return (
       <div
-        className={`no-drag flex items-center gap-2 p-1.5 px-2.5 rounded-2xl bg-slate-900/75 backdrop-blur-md text-white shadow-lg border border-white/20 transition-all ${className}`}
+        className={`no-drag flex items-center gap-2 p-1.5 px-2.5 rounded-2xl bg-slate-900/75 backdrop-blur-md text-white shadow-lg border border-white/20 transition ${className}`}
         onClick={(e) => e.stopPropagation()}
         onPointerDown={(e) => e.stopPropagation()}
         onTouchStart={(e) => e.stopPropagation()}
@@ -265,7 +265,7 @@ export const LoveAudioPlayer: React.FC<LoveAudioPlayerProps> = ({
   // Giao diện Card chuẩn (nằm trong thẻ Sticky Note text)
   return (
     <div
-      className={`no-drag flex items-center gap-3 p-2.5 px-3.5 rounded-2xl bg-white/75 backdrop-blur-sm border border-white/60 shadow-sm transition-all hover:bg-white/90 hover:shadow-md ${className}`}
+      className={`no-drag flex items-center gap-3 p-2.5 px-3.5 rounded-2xl bg-white/75 backdrop-blur-sm border border-white/60 shadow-sm transition hover:bg-white/90 hover:shadow-md ${className}`}
       onClick={(e) => e.stopPropagation()}
       onPointerDown={(e) => e.stopPropagation()}
       onTouchStart={(e) => e.stopPropagation()}

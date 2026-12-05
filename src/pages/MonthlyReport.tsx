@@ -405,7 +405,7 @@ export const MonthlyReport: React.FC = () => {
 
           <button
             onClick={handlePrint}
-            className="ml-auto md:ml-0 px-3.5 py-1.5 rounded-xl bg-family-accent hover:bg-family-accentDark text-white text-xs font-bold transition-all shadow-xs cursor-pointer flex items-center gap-1.5"
+            className="ml-auto md:ml-0 px-3.5 py-1.5 rounded-xl bg-family-accent hover:bg-family-accentDark text-white text-xs font-bold transition shadow-xs cursor-pointer flex items-center gap-1.5"
             title="In hoặc Lưu PDF báo cáo"
           >
             <Printer className="w-3.5 h-3.5" />

@@ -224,7 +224,7 @@ export const SubscriptionTracker: React.FC = () => {
             const status = checkStatus(item.nextBillingDate);
 
             return (
-              <Card key={item.id} className="group hover:border-violet-500/40 transition-all border-white/5">
+              <Card key={item.id} className="group hover:border-violet-500/40 transition border-white/5">
                 <CardContent className="p-5 flex flex-col gap-4">
                   <div className="flex justify-between items-start gap-3">
                     <div className="flex items-center gap-3 min-w-0">

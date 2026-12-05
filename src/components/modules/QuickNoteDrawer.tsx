@@ -157,7 +157,7 @@ const StickyCard: React.FC<StickyCardProps> = ({
 
   return (
     <div
-      className={`rounded-2xl border p-3 shadow-xs transition-all flex flex-col justify-between min-h-[120px] ${theme.card}`}
+      className={`rounded-2xl border p-3 shadow-xs transition flex flex-col justify-between min-h-[120px] ${theme.card}`}
     >
       {/* Top tiny bar */}
       <div className={`flex items-center justify-between gap-2 pb-1.5 mb-1.5 border-b ${theme.header}`}>
@@ -307,7 +307,7 @@ export const QuickNoteModal: React.FC<QuickNoteModalProps> = ({ isOpen, onClose 
               <button
                 type="submit"
                 disabled={!draft.trim()}
-                className="px-3.5 py-1.5 rounded-xl bg-family-text hover:bg-black disabled:opacity-40 text-white text-xs font-bold flex items-center gap-1 transition-all cursor-pointer"
+                className="px-3.5 py-1.5 rounded-xl bg-family-text hover:bg-black disabled:opacity-40 text-white text-xs font-bold flex items-center gap-1 transition cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Dán giấy nhớ</span>
@@ -355,7 +355,7 @@ export const QuickNoteHeaderButton: React.FC = () => {
       <button
         type="button"
         onClick={() => setIsOpen(true)}
-        className="relative inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full bg-amber-50/90 hover:bg-amber-100/90 border border-amber-200/80 text-amber-900 transition-all cursor-pointer active:scale-95 shadow-2xs"
+        className="relative inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full bg-amber-50/90 hover:bg-amber-100/90 border border-amber-200/80 text-amber-900 transition cursor-pointer active:scale-95 shadow-2xs"
         title="Sticky Notes vợ chồng"
       >
         <StickyNote className="w-3.5 h-3.5 text-amber-600 shrink-0" />
@@ -413,12 +413,12 @@ export const QuickNotesDashboardWidget: React.FC = () => {
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             placeholder="Dán nhanh tờ giấy nhớ..."
-            className="flex-1 h-9 px-3 bg-[#fef7d6]/60 focus:bg-[#fef7d6] border border-[#f3e19c] rounded-xl text-xs text-family-text placeholder:text-amber-800/50 focus:outline-none focus:border-amber-400 transition-all"
+            className="flex-1 h-9 px-3 bg-[#fef7d6]/60 focus:bg-[#fef7d6] border border-[#f3e19c] rounded-xl text-xs text-family-text placeholder:text-amber-800/50 focus:outline-none focus:border-amber-400 transition"
           />
           <button
             type="submit"
             disabled={!draft.trim()}
-            className="h-9 px-3 rounded-xl bg-family-accent hover:bg-family-accentDark disabled:opacity-45 text-white text-xs font-bold flex items-center gap-1 transition-all cursor-pointer shrink-0"
+            className="h-9 px-3 rounded-xl bg-family-accent hover:bg-family-accentDark disabled:opacity-45 text-white text-xs font-bold flex items-center gap-1 transition cursor-pointer shrink-0"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Dán</span>

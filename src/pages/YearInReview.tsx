@@ -321,7 +321,7 @@ export const YearInReview: React.FC = () => {
         <button 
           onClick={handleDownloadImage}
           disabled={isExporting}
-          className="flex items-center gap-2 px-8 py-3 bg-gradient-to-r from-indigo-600 to-violet-600 text-white rounded-xl hover:from-indigo-700 hover:to-violet-700 transition-all shadow-lg shadow-indigo-600/30 text-sm font-bold hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-70 disabled:cursor-not-allowed"
+          className="flex items-center gap-2 px-8 py-3 bg-gradient-to-r from-indigo-600 to-violet-600 text-white rounded-xl hover:from-indigo-700 hover:to-violet-700 transition shadow-lg shadow-indigo-600/30 text-sm font-bold hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-70 disabled:cursor-not-allowed"
         >
           {isExporting ? (
             <>

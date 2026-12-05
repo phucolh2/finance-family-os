@@ -722,7 +722,7 @@ export const LoveCorner: React.FC<LoveCornerProps> = ({ isHidden = false, varian
         <button
           type="button"
           onClick={handleOpenLoveCorner}
-          className={`relative inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-rose-50/90 hover:bg-rose-100/90 border border-rose-200/80 text-rose-700 transition-all cursor-pointer active:scale-95 shadow-2xs print:hidden ${
+          className={`relative inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-rose-50/90 hover:bg-rose-100/90 border border-rose-200/80 text-rose-700 transition cursor-pointer active:scale-95 shadow-2xs print:hidden ${
             hasNewMessage ? 'ring-2 ring-amber-400/80' : ''
           }`}
           title={hasNewMessage ? 'Có lời nhắn mới từ bạn đời!' : 'Góc Tình Yêu'}
@@ -740,12 +740,12 @@ export const LoveCorner: React.FC<LoveCornerProps> = ({ isHidden = false, varian
         </button>
       ) : (
         <div 
-          className={`fixed bottom-20 md:bottom-6 right-4 sm:right-6 z-40 print:hidden flex items-center justify-end transition-all duration-300 ${
+          className={`fixed bottom-20 md:bottom-6 right-4 sm:right-6 z-40 print:hidden flex items-center justify-end transition duration-300 ${
             isHidden ? 'opacity-0 pointer-events-none scale-75' : 'opacity-100 scale-100'
           }`}
         >
           <div className="relative flex items-center group">
-            <div className="hidden sm:block absolute right-full mr-3 pointer-events-none opacity-0 group-hover:opacity-100 transition-all duration-200 transform translate-x-2 group-hover:translate-x-0">
+            <div className="hidden sm:block absolute right-full mr-3 pointer-events-none opacity-0 group-hover:opacity-100 transition duration-200 transform translate-x-2 group-hover:translate-x-0">
               <div className="bg-slate-900/90 backdrop-blur-md text-white text-xs font-bold px-3 py-1.5 rounded-xl shadow-xl whitespace-nowrap flex items-center gap-1.5 border border-white/10">
                 <span className="text-pink-400">💕</span>
                 <span>Góc Tình Yêu</span>
@@ -755,7 +755,7 @@ export const LoveCorner: React.FC<LoveCornerProps> = ({ isHidden = false, varian
 
             <button
               onClick={handleOpenLoveCorner}
-              className={`w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-gradient-to-br from-pink-400 via-rose-500 to-pink-600 hover:from-pink-500 hover:to-rose-600 text-white shadow-[0_8px_25px_rgba(244,63,94,0.35)] hover:shadow-[0_8px_35px_rgba(244,63,94,0.55)] transition-all duration-300 transform hover:scale-105 active:scale-95 flex items-center justify-center cursor-pointer relative group ${
+              className={`w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-gradient-to-br from-pink-400 via-rose-500 to-pink-600 hover:from-pink-500 hover:to-rose-600 text-white shadow-[0_8px_25px_rgba(244,63,94,0.35)] hover:shadow-[0_8px_35px_rgba(244,63,94,0.55)] transition duration-300 transform hover:scale-105 active:scale-95 flex items-center justify-center cursor-pointer relative group ${
                 hasNewMessage ? 'animate-bounce ring-4 ring-yellow-400/80 shadow-[0_8px_35px_rgba(244,63,94,0.7)]' : ''
               }`}
               title={hasNewMessage ? 'Có lời nhắn mới từ bạn đời!' : 'Góc Tình Yêu (Love Corner)'}
@@ -808,7 +808,7 @@ export const LoveCorner: React.FC<LoveCornerProps> = ({ isHidden = false, varian
                <div className="flex p-1 mx-4 mb-3 bg-slate-100/80 rounded-2xl border border-pink-100/60">
                  <button
                    onClick={() => setMobileTab('wall')}
-                   className={`flex-1 py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 relative ${mobileTab === 'wall' ? 'bg-white text-pink-600 shadow-sm' : 'text-slate-500'}`}
+                   className={`flex-1 py-2 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 relative ${mobileTab === 'wall' ? 'bg-white text-pink-600 shadow-sm' : 'text-slate-500'}`}
                  >
                    <Heart className="w-4 h-4 text-pink-500 fill-pink-500" /> Bảng vẽ & Nhật ký ({notes.length})
                    {hasNewMessage && (
@@ -817,7 +817,7 @@ export const LoveCorner: React.FC<LoveCornerProps> = ({ isHidden = false, varian
                  </button>
                  <button
                    onClick={() => setMobileTab('create')}
-                   className={`flex-1 py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${mobileTab === 'create' ? 'bg-white text-pink-600 shadow-sm' : 'text-slate-500'}`}
+                   className={`flex-1 py-2 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 ${mobileTab === 'create' ? 'bg-white text-pink-600 shadow-sm' : 'text-slate-500'}`}
                  >
                    <Pen className="w-4 h-4" /> Soạn thư / Vẽ
                  </button>
@@ -896,7 +896,7 @@ export const LoveCorner: React.FC<LoveCornerProps> = ({ isHidden = false, varian
                             type="button"
                             key={em}
                             onClick={() => setEventEmoji(em)}
-                            className={`w-7 h-7 rounded-lg text-lg flex items-center justify-center transition-all ${eventEmoji === em ? 'bg-pink-100 border border-pink-300 scale-110' : 'hover:bg-slate-100'}`}
+                            className={`w-7 h-7 rounded-lg text-lg flex items-center justify-center transition ${eventEmoji === em ? 'bg-pink-100 border border-pink-300 scale-110' : 'hover:bg-slate-100'}`}
                           >
                             {em}
                           </button>
@@ -916,7 +916,7 @@ export const LoveCorner: React.FC<LoveCornerProps> = ({ isHidden = false, varian
 
                     <button
                       type="submit"
-                      className="w-full py-2.5 bg-gradient-to-r from-pink-500 to-rose-500 text-white rounded-xl font-bold text-xs shadow-sm hover:from-pink-600 hover:to-rose-600 transition-all"
+                      className="w-full py-2.5 bg-gradient-to-r from-pink-500 to-rose-500 text-white rounded-xl font-bold text-xs shadow-sm hover:from-pink-600 hover:to-rose-600 transition"
                     >
                       Lưu Mốc Sự Kiện
                     </button>
@@ -942,7 +942,7 @@ export const LoveCorner: React.FC<LoveCornerProps> = ({ isHidden = false, varian
                           {/* Pin to Board Toggle Button */}
                           <button
                             onClick={() => handleTogglePinDateToBoard(item.date.id)}
-                            className={`p-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1 ${item.date.pinnedToBoard ? 'bg-amber-400 text-white shadow-sm' : 'bg-white/80 text-slate-400 hover:text-amber-500 hover:bg-white'}`}
+                            className={`p-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1 ${item.date.pinnedToBoard ? 'bg-amber-400 text-white shadow-sm' : 'bg-white/80 text-slate-400 hover:text-amber-500 hover:bg-white'}`}
                             title={item.date.pinnedToBoard ? 'Bỏ ghim khỏi Bảng vẽ' : 'Ghim lên Bảng vẽ Whiteboard'}
                           >
                             <Pin className="w-3.5 h-3.5" />
@@ -970,13 +970,13 @@ export const LoveCorner: React.FC<LoveCornerProps> = ({ isHidden = false, varian
                 <div className="flex p-1 bg-slate-100/80 rounded-2xl mb-5 shadow-inner">
                    <button
                      onClick={() => setMode('text')}
-                     className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-bold transition-all duration-300 ${mode === 'text' ? 'bg-white text-pink-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+                     className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-bold transition duration-300 ${mode === 'text' ? 'bg-white text-pink-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
                    >
                      <Type className="w-4 h-4" /> Viết thư
                    </button>
                    <button
                      onClick={() => setMode('draw')}
-                     className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-bold transition-all duration-300 ${mode === 'draw' ? 'bg-white text-pink-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+                     className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-bold transition duration-300 ${mode === 'draw' ? 'bg-white text-pink-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
                    >
                      <Pen className="w-4 h-4" /> Vẽ tranh
                    </button>
@@ -990,7 +990,7 @@ export const LoveCorner: React.FC<LoveCornerProps> = ({ isHidden = false, varian
                         value={message}
                         onChange={(e) => setMessage(e.target.value)}
                         placeholder="Hôm nay anh/em muốn nói gì..."
-                        className="flex-1 w-full min-h-[200px] p-5 pb-16 bg-pink-50/30 border border-pink-100/50 rounded-3xl focus:outline-none focus:ring-4 focus:ring-pink-500/10 focus:border-pink-300/50 focus:bg-white resize-none text-lg leading-relaxed text-slate-700 transition-all placeholder:text-pink-300"
+                        className="flex-1 w-full min-h-[200px] p-5 pb-16 bg-pink-50/30 border border-pink-100/50 rounded-3xl focus:outline-none focus:ring-4 focus:ring-pink-500/10 focus:border-pink-300/50 focus:bg-white resize-none text-lg leading-relaxed text-slate-700 transition placeholder:text-pink-300"
                       />
                       <div className="absolute bottom-3 left-3 right-3 flex flex-wrap items-center gap-1 bg-white/80 backdrop-blur-md p-2 rounded-2xl border border-pink-100 shadow-sm">
                          {STICKERS.map(sticker => (
@@ -1034,7 +1034,7 @@ export const LoveCorner: React.FC<LoveCornerProps> = ({ isHidden = false, varian
                         <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-1.5 p-2 bg-white/95 backdrop-blur-md rounded-2xl shadow-xl border border-slate-200/60 z-10">
                            <button
                               onClick={() => setIsEraser(false)}
-                              className={`p-2.5 rounded-xl transition-all ${!isEraser ? 'bg-pink-100 text-pink-600 scale-105' : 'text-slate-400 hover:bg-slate-50'}`}
+                              className={`p-2.5 rounded-xl transition ${!isEraser ? 'bg-pink-100 text-pink-600 scale-105' : 'text-slate-400 hover:bg-slate-50'}`}
                               title="Cọ vẽ"
                            >
                               <Pen className="w-5 h-5" />
@@ -1044,14 +1044,14 @@ export const LoveCorner: React.FC<LoveCornerProps> = ({ isHidden = false, varian
                              <button
                                key={c}
                                onClick={() => { setBrushColor(c); setIsEraser(false); }}
-                               className={`w-7 h-7 rounded-full border-4 transition-all ${brushColor === c && !isEraser ? 'border-pink-200 scale-110 shadow-sm' : 'border-transparent hover:scale-110'}`}
+                               className={`w-7 h-7 rounded-full border-4 transition ${brushColor === c && !isEraser ? 'border-pink-200 scale-110 shadow-sm' : 'border-transparent hover:scale-110'}`}
                                style={{ backgroundColor: c }}
                              />
                            ))}
                            <div className="w-px h-8 bg-slate-200 mx-1" />
                            <button
                               onClick={() => setIsEraser(true)}
-                              className={`p-2.5 rounded-xl transition-all ${isEraser ? 'bg-slate-200 text-slate-700 scale-105' : 'text-slate-400 hover:bg-slate-50'}`}
+                              className={`p-2.5 rounded-xl transition ${isEraser ? 'bg-slate-200 text-slate-700 scale-105' : 'text-slate-400 hover:bg-slate-50'}`}
                               title="Cục tẩy"
                            >
                               <Eraser className="w-5 h-5" />
@@ -1082,7 +1082,7 @@ export const LoveCorner: React.FC<LoveCornerProps> = ({ isHidden = false, varian
                              <button
                                key={authOpt}
                                onClick={() => handleSetAuthor(authOpt as any)}
-                               className={`flex flex-col items-center gap-1.5 flex-1 p-2 rounded-2xl transition-all duration-300 ${isActive ? 'bg-white shadow-md ring-2 ring-pink-100 scale-105' : 'hover:bg-slate-100/50 opacity-70 hover:opacity-100'}`}
+                               className={`flex flex-col items-center gap-1.5 flex-1 p-2 rounded-2xl transition duration-300 ${isActive ? 'bg-white shadow-md ring-2 ring-pink-100 scale-105' : 'hover:bg-slate-100/50 opacity-70 hover:opacity-100'}`}
                              >
                                <div className={`w-12 h-12 rounded-full flex items-center justify-center text-2xl shadow-inner ${isActive ? 'bg-pink-50' : 'bg-slate-100'}`}>
                                  {info.icon}
@@ -1102,7 +1102,7 @@ export const LoveCorner: React.FC<LoveCornerProps> = ({ isHidden = false, varian
                           <button
                             key={c.id}
                             onClick={() => setColorId(c.id)}
-                            className={`w-8 h-8 rounded-full border-4 ${c.class.split(' ')[0]} ${colorId === c.id ? 'border-white ring-2 ring-pink-300 scale-110 shadow-sm' : 'border-transparent hover:scale-110'} transition-all shrink-0`}
+                            className={`w-8 h-8 rounded-full border-4 ${c.class.split(' ')[0]} ${colorId === c.id ? 'border-white ring-2 ring-pink-300 scale-110 shadow-sm' : 'border-transparent hover:scale-110'} transition shrink-0`}
                           />
                         ))}
                       </div>
@@ -1139,7 +1139,7 @@ export const LoveCorner: React.FC<LoveCornerProps> = ({ isHidden = false, varian
                           : audioBase64
                           ? 'border-rose-300 bg-rose-50/60 text-rose-600 hover:bg-rose-100/50'
                           : 'border-dashed border-pink-200 hover:border-pink-300 hover:bg-pink-50/50 text-pink-500'
-                      } py-3 px-3 sm:px-4 rounded-2xl font-bold text-sm transition-all active:scale-[0.98] shrink-0`}
+                      } py-3 px-3 sm:px-4 rounded-2xl font-bold text-sm transition active:scale-[0.98] shrink-0`}
                       title={isRecording ? 'Dừng ghi âm' : audioBase64 ? 'Ghi âm lại' : 'Ghi âm lời nói (10s)'}
                     >
                       {isRecording ? (
@@ -1159,7 +1159,7 @@ export const LoveCorner: React.FC<LoveCornerProps> = ({ isHidden = false, varian
                     <button
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
-                      className="flex items-center justify-center gap-1.5 bg-white border-2 border-dashed border-pink-200 hover:border-pink-300 hover:bg-pink-50/50 text-pink-500 py-3 px-3 sm:px-4 rounded-2xl font-bold text-sm transition-all active:scale-[0.98] shrink-0"
+                      className="flex items-center justify-center gap-1.5 bg-white border-2 border-dashed border-pink-200 hover:border-pink-300 hover:bg-pink-50/50 text-pink-500 py-3 px-3 sm:px-4 rounded-2xl font-bold text-sm transition active:scale-[0.98] shrink-0"
                       title="Tải ảnh lên"
                     >
                       <ImagePlus className="w-4 h-4" />
@@ -1171,7 +1171,7 @@ export const LoveCorner: React.FC<LoveCornerProps> = ({ isHidden = false, varian
                       type="button"
                       onClick={handleSaveNote}
                       disabled={mode === 'text' && !message.trim() && !audioBase64}
-                      className="flex-1 flex items-center justify-center gap-2 bg-gradient-to-r from-pink-500 to-rose-500 hover:from-pink-600 hover:to-rose-600 text-white py-3 sm:py-3.5 rounded-2xl font-bold text-base sm:text-lg transition-all shadow-[0_8px_20px_rgba(244,63,94,0.3)] hover:shadow-[0_8px_30px_rgba(244,63,94,0.4)] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="flex-1 flex items-center justify-center gap-2 bg-gradient-to-r from-pink-500 to-rose-500 hover:from-pink-600 hover:to-rose-600 text-white py-3 sm:py-3.5 rounded-2xl font-bold text-base sm:text-lg transition shadow-[0_8px_20px_rgba(244,63,94,0.3)] hover:shadow-[0_8px_30px_rgba(244,63,94,0.4)] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       <Send className="w-4 h-4 sm:w-5 sm:h-5" />
                       <span>Lưu</span>
@@ -1213,14 +1213,14 @@ export const LoveCorner: React.FC<LoveCornerProps> = ({ isHidden = false, varian
                      <div className="flex p-1 bg-slate-200/70 rounded-2xl shadow-inner shrink-0">
                        <button
                          onClick={() => setViewMode('free')}
-                         className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${viewMode === 'free' ? 'bg-white text-pink-600 shadow-sm' : 'text-slate-600 hover:text-slate-800'}`}
+                         className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition ${viewMode === 'free' ? 'bg-white text-pink-600 shadow-sm' : 'text-slate-600 hover:text-slate-800'}`}
                          title="Chế độ dán tự do (Kéo thả)"
                        >
                          <Move className="w-3.5 h-3.5" /> Dán tự do
                        </button>
                        <button
                          onClick={() => setViewMode('grid')}
-                         className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${viewMode === 'grid' ? 'bg-white text-pink-600 shadow-sm' : 'text-slate-600 hover:text-slate-800'}`}
+                         className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition ${viewMode === 'grid' ? 'bg-white text-pink-600 shadow-sm' : 'text-slate-600 hover:text-slate-800'}`}
                          title="Chế độ xếp lưới"
                        >
                          <LayoutGrid className="w-3.5 h-3.5" /> Lưới
@@ -1229,7 +1229,7 @@ export const LoveCorner: React.FC<LoveCornerProps> = ({ isHidden = false, varian
 
                      <button
                        onClick={() => setShowFilters(!showFilters)}
-                       className={`p-2.5 rounded-2xl border transition-all shrink-0 ${showFilters ? 'bg-pink-50 border-pink-200 text-pink-600' : 'bg-white/90 border-pink-100/60 text-slate-400 hover:text-pink-500 shadow-sm'}`}
+                       className={`p-2.5 rounded-2xl border transition shrink-0 ${showFilters ? 'bg-pink-50 border-pink-200 text-pink-600' : 'bg-white/90 border-pink-100/60 text-slate-400 hover:text-pink-500 shadow-sm'}`}
                      >
                        <Filter className="w-5 h-5" />
                      </button>
@@ -1252,7 +1252,7 @@ export const LoveCorner: React.FC<LoveCornerProps> = ({ isHidden = false, varian
                          <button
                            key={opt.value}
                            onClick={() => setFilterAuthor(opt.value)}
-                           className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all ${filterAuthor === opt.value ? 'bg-pink-500 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-pink-50'}`}
+                           className={`px-3 py-1.5 rounded-full text-xs font-bold transition ${filterAuthor === opt.value ? 'bg-pink-500 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-pink-50'}`}
                          >
                            {opt.label}
                          </button>
@@ -1267,7 +1267,7 @@ export const LoveCorner: React.FC<LoveCornerProps> = ({ isHidden = false, varian
                          <button
                            key={opt.value}
                            onClick={() => setFilterType(opt.value)}
-                           className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all ${filterType === opt.value ? 'bg-pink-500 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-pink-50'}`}
+                           className={`px-3 py-1.5 rounded-full text-xs font-bold transition ${filterType === opt.value ? 'bg-pink-500 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-pink-50'}`}
                          >
                            {opt.label}
                          </button>
@@ -1434,7 +1434,7 @@ export const LoveCorner: React.FC<LoveCornerProps> = ({ isHidden = false, varian
                                  <span className="text-[10px] sm:text-xs font-mono text-slate-400">{dateStr.split(' ')[1]}</span>
                                </div>
                                {/* Action buttons */}
-                               <div className="absolute -top-3 -right-3 flex gap-1 opacity-0 group-hover:opacity-100 hover:opacity-100 transition-all z-30">
+                               <div className="absolute -top-3 -right-3 flex gap-1 opacity-0 group-hover:opacity-100 hover:opacity-100 transition z-30">
                                  <button onClick={() => handleDeleteNote(note.id)} className="w-7 h-7 bg-white rounded-full shadow-md flex items-center justify-center text-slate-300 hover:text-red-500 hover:bg-red-50">
                                    <Trash2 className="w-3.5 h-3.5" />
                                  </button>
@@ -1442,7 +1442,7 @@ export const LoveCorner: React.FC<LoveCornerProps> = ({ isHidden = false, varian
                                {/* Reactions row */}
                                <div className="absolute bottom-[-2px] left-3 right-3 flex items-center gap-1 flex-wrap">
                                  {reactionEntries.map(([emoji, users]) => (
-                                   <button key={emoji} onClick={() => handleReaction(note.id, emoji)} className={`px-1.5 py-0.5 rounded-full text-xs border transition-all ${users.includes(user?.uid || '') ? 'bg-pink-50 border-pink-200' : 'bg-white border-slate-200 hover:border-pink-200'}`}>
+                                   <button key={emoji} onClick={() => handleReaction(note.id, emoji)} className={`px-1.5 py-0.5 rounded-full text-xs border transition ${users.includes(user?.uid || '') ? 'bg-pink-50 border-pink-200' : 'bg-white border-slate-200 hover:border-pink-200'}`}>
                                      {emoji} {users.length}
                                    </button>
                                  ))}
@@ -1491,7 +1491,7 @@ export const LoveCorner: React.FC<LoveCornerProps> = ({ isHidden = false, varian
                                {/* Reactions */}
                                <div className="flex items-center gap-1 flex-wrap">
                                  {reactionEntries.map(([emoji, users]) => (
-                                   <button key={emoji} onClick={() => handleReaction(note.id, emoji)} className={`px-2 py-1 rounded-full text-xs border transition-all ${users.includes(user?.uid || '') ? 'bg-white/80 border-pink-300' : 'bg-white/40 border-white/60 hover:border-pink-200'}`}>
+                                   <button key={emoji} onClick={() => handleReaction(note.id, emoji)} className={`px-2 py-1 rounded-full text-xs border transition ${users.includes(user?.uid || '') ? 'bg-white/80 border-pink-300' : 'bg-white/40 border-white/60 hover:border-pink-200'}`}>
                                      {emoji} {users.length}
                                    </button>
                                  ))}
@@ -1575,7 +1575,7 @@ export const LoveCorner: React.FC<LoveCornerProps> = ({ isHidden = false, varian
 
                             {note.image ? (
                               /* Polaroid Style */
-                              <div className={`bg-white p-3 sm:p-4 pb-14 sm:pb-16 rounded-sm shadow-md hover:shadow-2xl border border-slate-100 transition-all duration-500 hover:rotate-0 hover:scale-[1.02] hover:z-20 relative ${isNew ? 'ring-4 ring-rose-400/90 shadow-xl shadow-rose-300/60' : ''}`}>
+                              <div className={`bg-white p-3 sm:p-4 pb-14 sm:pb-16 rounded-sm shadow-md hover:shadow-2xl border border-slate-100 transition duration-500 hover:rotate-0 hover:scale-[1.02] hover:z-20 relative ${isNew ? 'ring-4 ring-rose-400/90 shadow-xl shadow-rose-300/60' : ''}`}>
                                 {isNew && (
                                   <div className="absolute -top-3 left-4 z-30 px-2.5 py-0.5 bg-gradient-to-r from-rose-500 to-pink-500 text-white text-[11px] font-black rounded-full shadow-lg border-2 border-white flex items-center gap-1 animate-pulse">
                                     ✨ MỚI
@@ -1597,7 +1597,7 @@ export const LoveCorner: React.FC<LoveCornerProps> = ({ isHidden = false, varian
                                   <span className="text-[10px] sm:text-xs font-mono text-slate-400">{dateStr.split(' ')[1]}</span>
                                 </div>
                                 {/* Action buttons */}
-                                <div className="absolute -top-3 -right-3 flex gap-1 opacity-0 group-hover:opacity-100 transition-all z-30">
+                                <div className="absolute -top-3 -right-3 flex gap-1 opacity-0 group-hover:opacity-100 transition z-30">
                                   <button onClick={() => handleTogglePin(note.id)} className={`w-7 h-7 rounded-full shadow-md flex items-center justify-center transition-colors ${note.pinned ? 'bg-amber-100 text-amber-600' : 'bg-white text-slate-300 hover:text-amber-500 hover:bg-amber-50'}`}>
                                     <Pin className="w-3.5 h-3.5" />
                                   </button>
@@ -1608,7 +1608,7 @@ export const LoveCorner: React.FC<LoveCornerProps> = ({ isHidden = false, varian
                                 {/* Reactions row */}
                                 <div className="absolute bottom-[-2px] left-3 right-3 flex items-center gap-1 flex-wrap">
                                   {reactionEntries.map(([emoji, users]) => (
-                                    <button key={emoji} onClick={() => handleReaction(note.id, emoji)} className={`px-1.5 py-0.5 rounded-full text-xs border transition-all ${users.includes(user?.uid || '') ? 'bg-pink-50 border-pink-200' : 'bg-white border-slate-200 hover:border-pink-200'}`}>
+                                    <button key={emoji} onClick={() => handleReaction(note.id, emoji)} className={`px-1.5 py-0.5 rounded-full text-xs border transition ${users.includes(user?.uid || '') ? 'bg-pink-50 border-pink-200' : 'bg-white border-slate-200 hover:border-pink-200'}`}>
                                       {emoji} {users.length}
                                     </button>
                                   ))}
@@ -1631,7 +1631,7 @@ export const LoveCorner: React.FC<LoveCornerProps> = ({ isHidden = false, varian
                               </div>
                             ) : (
                               /* Text Card Style */
-                              <div className={`p-6 sm:p-8 rounded-[2rem] ${note.color} shadow-sm hover:shadow-xl border transition-all duration-500 hover:-translate-y-2 hover:scale-[1.01] hover:z-20 relative ${isNew ? 'ring-4 ring-rose-400/90 shadow-xl shadow-rose-300/60' : ''}`}>
+                              <div className={`p-6 sm:p-8 rounded-[2rem] ${note.color} shadow-sm hover:shadow-xl border transition duration-500 hover:-translate-y-2 hover:scale-[1.01] hover:z-20 relative ${isNew ? 'ring-4 ring-rose-400/90 shadow-xl shadow-rose-300/60' : ''}`}>
                                 {isNew && (
                                   <div className="absolute -top-3 left-6 z-40 px-2.5 py-0.5 bg-gradient-to-r from-rose-500 to-pink-500 text-white text-[11px] font-black rounded-full shadow-lg border-2 border-white flex items-center gap-1 animate-pulse">
                                     ✨ MỚI
@@ -1657,7 +1657,7 @@ export const LoveCorner: React.FC<LoveCornerProps> = ({ isHidden = false, varian
                                 {/* Reactions */}
                                 <div className="flex items-center gap-1 flex-wrap">
                                   {reactionEntries.map(([emoji, users]) => (
-                                    <button key={emoji} onClick={() => handleReaction(note.id, emoji)} className={`px-2 py-1 rounded-full text-xs border transition-all ${users.includes(user?.uid || '') ? 'bg-white/80 border-pink-300' : 'bg-white/40 border-white/60 hover:border-pink-200'}`}>
+                                    <button key={emoji} onClick={() => handleReaction(note.id, emoji)} className={`px-2 py-1 rounded-full text-xs border transition ${users.includes(user?.uid || '') ? 'bg-white/80 border-pink-300' : 'bg-white/40 border-white/60 hover:border-pink-200'}`}>
                                       {emoji} {users.length}
                                     </button>
                                   ))}
@@ -1678,7 +1678,7 @@ export const LoveCorner: React.FC<LoveCornerProps> = ({ isHidden = false, varian
                                   )}
                                 </div>
                                 {/* Action buttons */}
-                                <div className="absolute top-4 right-4 flex gap-1 opacity-0 md:group-hover:opacity-100 sm:opacity-100 transition-all">
+                                <div className="absolute top-4 right-4 flex gap-1 opacity-0 md:group-hover:opacity-100 sm:opacity-100 transition">
                                   <button onClick={() => handleTogglePin(note.id)} className={`p-1.5 rounded-full transition-colors ${note.pinned ? 'text-amber-500 bg-amber-50' : 'text-slate-400 hover:text-amber-500 hover:bg-white/50'}`}>
                                     <Pin className="w-4 h-4" />
                                   </button>

@@ -137,7 +137,7 @@ export const BudgetHistoryTrendChart: React.FC<BudgetHistoryTrendChartProps> = (
         <>
           <button
             onClick={() => { setSelectedGroupKey(null); }}
-            className="absolute top-0 left-2 z-10 flex items-center gap-1 bg-family-accent hover:bg-family-accentDark text-white text-[10px] font-bold px-3 py-1.5 rounded-lg shadow-xs transition-all cursor-pointer"
+            className="absolute top-0 left-2 z-10 flex items-center gap-1 bg-family-accent hover:bg-family-accentDark text-white text-[10px] font-bold px-3 py-1.5 rounded-lg shadow-xs transition cursor-pointer"
           >
             <ChevronLeft className="w-3 h-3" />
             Về tổng quan

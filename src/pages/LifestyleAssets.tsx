@@ -568,7 +568,7 @@ export const LifestyleAssets: React.FC = () => {
                 if (isEditing === asset.id) return <div key={asset.id}>{renderForm()}</div>;
 
                 return (
-                  <Card key={asset.id} className="glass-panel overflow-hidden transition-all duration-200 hover:shadow-md border-transparent hover:border-indigo-100">
+                  <Card key={asset.id} className="glass-panel overflow-hidden transition duration-200 hover:shadow-md border-transparent hover:border-indigo-100">
                     <CardContent className="p-0">
                       <div className="p-4 flex items-start gap-4">
                         <div className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center shrink-0">

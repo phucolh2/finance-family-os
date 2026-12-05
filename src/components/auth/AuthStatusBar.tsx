@@ -69,7 +69,7 @@ export const AuthStatusBar: React.FC = () => {
   };
 
   return (
-    <div className="flex items-center gap-2 text-[10px] uppercase tracking-wide bg-white/85 backdrop-blur-md border border-family-accent/15 rounded-full px-2.5 sm:px-3 py-1 shadow-2xs hover:border-family-accent/30 transition-all">
+    <div className="flex items-center gap-2 text-[10px] uppercase tracking-wide bg-white/85 backdrop-blur-md border border-family-accent/15 rounded-full px-2.5 sm:px-3 py-1 shadow-2xs hover:border-family-accent/30 transition">
       <div className="flex items-center gap-1.5">
         {getSyncStatusUI()}
       </div>

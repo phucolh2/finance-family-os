@@ -999,7 +999,7 @@ export const Portfolio: React.FC = () => {
                                               });
                                             }
                                           }}
-                                          className={`text-[10px] font-bold py-1 px-2.5 rounded-lg text-white transition-all shadow-sm ${cashflowDealId === deal.id ? 'bg-slate-500' : 'bg-blue-600 hover:bg-blue-700'}`}
+                                          className={`text-[10px] font-bold py-1 px-2.5 rounded-lg text-white transition shadow-sm ${cashflowDealId === deal.id ? 'bg-slate-500' : 'bg-blue-600 hover:bg-blue-700'}`}
                                           title="Nhận cổ tức / Dòng tiền đột xuất"
                                         >
                                           {cashflowDealId === deal.id ? 'Hủy' : 'Nhận tiền'}
@@ -1023,7 +1023,7 @@ export const Portfolio: React.FC = () => {
                                               });
                                             }
                                           }}
-                                          className={`text-[10px] font-bold py-1 px-2.5 rounded-lg text-white transition-all shadow-sm ${isSettling ? 'bg-slate-500' : 'bg-green-700 hover:bg-green-800'}`}
+                                          className={`text-[10px] font-bold py-1 px-2.5 rounded-lg text-white transition shadow-sm ${isSettling ? 'bg-slate-500' : 'bg-green-700 hover:bg-green-800'}`}
                                         >
                                           {isSettling ? 'Hủy' : 'Tất toán'}
                                         </button>

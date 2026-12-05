@@ -320,13 +320,13 @@ export const ExpenseScheduleView: React.FC = () => {
                 <div key={item.id} className="relative group">
                   <div 
                     onClick={() => { setSelectedVersionId(item.id); }}
-                    className={`absolute -left-[25px] top-1.5 w-3.5 h-3.5 rounded-full border-2 border-family-bgDeep cursor-pointer transition-all duration-150 ${
+                    className={`absolute -left-[25px] top-1.5 w-3.5 h-3.5 rounded-full border-2 border-family-bgDeep cursor-pointer transition duration-150 ${
                       isSelected ? 'bg-family-accent scale-125 ring-4 ring-family-accent/20' : 'bg-family-textMuted/40 group-hover:bg-family-accent/60'
                     }`}
                   />
                   <div 
                     onClick={() => { setSelectedVersionId(item.id); }}
-                    className={`cursor-pointer rounded-2xl p-3 transition-all border ${
+                    className={`cursor-pointer rounded-2xl p-3 transition border ${
                       isSelected ? 'bg-family-accent/10 border-family-accent/30 shadow-sm' : 'bg-white border-transparent hover:bg-family-bgDark/5 hover:border-family-accent/15'
                     }`}
                   >
@@ -621,7 +621,7 @@ export const ExpenseScheduleView: React.FC = () => {
                         : 'bg-emerald-500';
 
                   return (
-                    <div key={group.id} className="space-y-2 border border-family-accent/15 rounded-2xl p-4 bg-white/85 shadow-2xs transition-all tabular-nums">
+                    <div key={group.id} className="space-y-2 border border-family-accent/15 rounded-2xl p-4 bg-white/85 shadow-2xs transition tabular-nums">
                       <div className="border-b border-family-accent/10 pb-2.5 mb-3">
                         <div 
                           className="font-bold text-family-text flex items-center gap-2 cursor-pointer hover:text-family-accent group"
@@ -707,7 +707,7 @@ export const ExpenseScheduleView: React.FC = () => {
                             };
 
                             return (
-                              <div key={cat.id} className="flex flex-col md:flex-row md:items-center justify-between gap-2.5 p-2.5 sm:p-3 bg-stone-50/40 md:bg-transparent hover:bg-white border border-stone-100 md:border-transparent hover:border-family-accent/15 hover:shadow-2xs rounded-xl transition-all">
+                              <div key={cat.id} className="flex flex-col md:flex-row md:items-center justify-between gap-2.5 p-2.5 sm:p-3 bg-stone-50/40 md:bg-transparent hover:bg-white border border-stone-100 md:border-transparent hover:border-family-accent/15 hover:shadow-2xs rounded-xl transition">
                                 <div className="flex-1 min-w-0 space-y-1">
                                   <div className="flex items-center gap-1.5 flex-wrap">
                                     <span className="text-xs sm:text-sm font-semibold text-family-text">{cat.name}</span>

@@ -143,7 +143,7 @@ export const SystemAuditTab: React.FC = () => {
             </span>
             <button
               onClick={() => setFilterActor('all')}
-              className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all ${
+              className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition ${
                 filterActor === 'all'
                   ? 'bg-slate-800 text-white shadow-sm'
                   : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -153,7 +153,7 @@ export const SystemAuditTab: React.FC = () => {
             </button>
             <button
               onClick={() => setFilterActor('husband')}
-              className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all flex items-center gap-1 ${
+              className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition flex items-center gap-1 ${
                 filterActor === 'husband'
                   ? 'bg-blue-600 text-white shadow-sm'
                   : 'bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200/60'
@@ -163,7 +163,7 @@ export const SystemAuditTab: React.FC = () => {
             </button>
             <button
               onClick={() => setFilterActor('wife')}
-              className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all flex items-center gap-1 ${
+              className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition flex items-center gap-1 ${
                 filterActor === 'wife'
                   ? 'bg-rose-500 text-white shadow-sm'
                   : 'bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200/60'
@@ -176,7 +176,7 @@ export const SystemAuditTab: React.FC = () => {
 
             <button
               onClick={() => setFilterAction(filterAction === 'ĐIỀU CHUYỂN' ? 'all' : 'ĐIỀU CHUYỂN')}
-              className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all flex items-center gap-1 cursor-pointer ${
+              className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition flex items-center gap-1 cursor-pointer ${
                 filterAction === 'ĐIỀU CHUYỂN'
                   ? 'bg-indigo-600 text-white shadow-sm'
                   : 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200/60'

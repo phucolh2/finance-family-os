@@ -51,7 +51,7 @@ export const FinancialTimelineTab: React.FC = () => {
           <button
             key={f}
             onClick={() => setFilter(f)}
-            className={`px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all border ${
+            className={`px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition border ${
               filter === f 
                 ? 'bg-family-accent text-white border-family-accent shadow-sm' 
                 : 'bg-white/80 backdrop-blur-md text-family-textMuted border-family-accent/20 hover:border-family-accent/40 hover:bg-white'

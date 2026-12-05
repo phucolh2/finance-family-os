@@ -183,7 +183,7 @@ export const HomeInventory: React.FC = () => {
             const maintenance = checkMaintenanceStatus(item);
 
             return (
-              <Card key={item.id} className="group hover:border-orange-500/40 transition-all border-white/5 relative overflow-hidden">
+              <Card key={item.id} className="group hover:border-orange-500/40 transition border-white/5 relative overflow-hidden">
                 <CardContent className="p-5 flex flex-col gap-4">
                   <div className="flex justify-between items-start gap-3">
                     <div className="flex items-center gap-3 min-w-0">

@@ -539,7 +539,7 @@ export const BudgetHistory: React.FC = () => {
           <button
             type="button"
             onClick={() => { setWorkspaceTab('charts'); }}
-            className={`text-xs py-2 px-3 sm:px-4 rounded-lg font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+            className={`text-xs py-2 px-3 sm:px-4 rounded-lg font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
               workspaceTab === 'charts' ? 'bg-family-accent text-white shadow-2xs' : 'text-family-textMuted hover:text-family-text'
             }`}
           >
@@ -548,7 +548,7 @@ export const BudgetHistory: React.FC = () => {
           <button
             type="button"
             onClick={() => { setWorkspaceTab('editor'); }}
-            className={`text-xs py-2 px-3 sm:px-4 rounded-lg font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+            className={`text-xs py-2 px-3 sm:px-4 rounded-lg font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
               workspaceTab === 'editor' ? 'bg-family-accent text-white shadow-2xs' : 'text-family-textMuted hover:text-family-text'
             }`}
           >
@@ -834,7 +834,7 @@ export const BudgetHistory: React.FC = () => {
                       {/* Node Dot */}
                       <div 
                         onClick={() => { setSelectedVersionId(item.id); }}
-                        className={`absolute -left-[25px] top-1.5 w-3.5 h-3.5 rounded-full border-2 border-family-bgDeep cursor-pointer transition-all duration-150 ${
+                        className={`absolute -left-[25px] top-1.5 w-3.5 h-3.5 rounded-full border-2 border-family-bgDeep cursor-pointer transition duration-150 ${
                           isSelected 
                             ? 'bg-family-accent scale-125 ring-4 ring-family-accent/20' 
                             : 'bg-family-textLight hover:bg-family-accent'
@@ -844,7 +844,7 @@ export const BudgetHistory: React.FC = () => {
                       {/* Navigation Item card */}
                       <div 
                         onClick={() => { setSelectedVersionId(item.id); }}
-                        className={`p-3 rounded-xl border cursor-pointer transition-all ${
+                        className={`p-3 rounded-xl border cursor-pointer transition ${
                           isSelected 
                             ? 'bg-family-accent/15 border-family-accent/40 shadow-sm' 
                             : 'bg-family-bgDark/20 border-family-accent/5 hover:border-family-accent/15'
@@ -874,7 +874,7 @@ export const BudgetHistory: React.FC = () => {
                                   handleSaveChanges();
                                 }}
                                 disabled={Math.abs(totalRatio - 100) > 0.05}
-                                className="p-1 rounded-md bg-family-accent text-white hover:bg-family-accent/80 transition-all disabled:opacity-50"
+                                className="p-1 rounded-md bg-family-accent text-white hover:bg-family-accent/80 transition disabled:opacity-50"
                                 title="Lưu thay đổi"
                               >
                                 <Save className="w-3 h-3" />
@@ -891,7 +891,7 @@ export const BudgetHistory: React.FC = () => {
                                 }
                               }}
                               disabled={sortedHistory.length <= 1}
-                              className="p-1 rounded-md text-family-textMuted hover:text-red-500 hover:bg-red-500/10 transition-all disabled:opacity-50"
+                              className="p-1 rounded-md text-family-textMuted hover:text-red-500 hover:bg-red-500/10 transition disabled:opacity-50"
                               title="Xóa mốc"
                             >
                               <Trash2 className="w-3 h-3" />

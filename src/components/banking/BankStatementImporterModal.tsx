@@ -192,7 +192,7 @@ export const BankStatementImporterModal: React.FC<BankStatementImporterModalProp
           {/* Upload Area */}
           <div
             onClick={() => fileInputRef.current?.click()}
-            className="border-2 border-dashed border-indigo-200 hover:border-indigo-400 bg-indigo-50/30 hover:bg-indigo-50/60 p-6 rounded-2xl text-center cursor-pointer transition-all space-y-2"
+            className="border-2 border-dashed border-indigo-200 hover:border-indigo-400 bg-indigo-50/30 hover:bg-indigo-50/60 p-6 rounded-2xl text-center cursor-pointer transition space-y-2"
           >
             <input
               type="file"
@@ -266,7 +266,7 @@ export const BankStatementImporterModal: React.FC<BankStatementImporterModalProp
             <button
               type="button"
               onClick={handleImportSelected}
-              className="px-4 py-2 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-md shadow-indigo-200 transition-all cursor-pointer flex items-center gap-1.5"
+              className="px-4 py-2 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-md shadow-indigo-200 transition cursor-pointer flex items-center gap-1.5"
             >
               <Check className="w-4 h-4" />
               <span>Xác nhận nhập ({transactions.filter(t => t.selected).length})</span>

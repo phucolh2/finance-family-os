@@ -310,7 +310,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
           </div>
           <button
             onClick={() => onNavigate('monthly_report')}
-            className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all shadow-2xs hover:shadow-xs cursor-pointer flex items-center gap-1 shrink-0 ml-2"
+            className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition shadow-2xs hover:shadow-xs cursor-pointer flex items-center gap-1 shrink-0 ml-2"
           >
             <span>Mở báo cáo</span>
             <ChevronRight className="w-3.5 h-3.5" />
@@ -573,7 +573,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
                 };
 
                 return (
-                  <div key={alert.id} className={`p-4 rounded-xl flex items-start gap-3 ${colorClass} shadow-sm transition-all hover:shadow-md`}>
+                  <div key={alert.id} className={`p-4 rounded-xl flex items-start gap-3 ${colorClass} shadow-sm transition hover:shadow-md`}>
                     <div className="mt-0.5 p-1.5 bg-white/50 rounded-lg shadow-sm">
                       {getIcon()}
                     </div>
@@ -789,7 +789,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
       <div className="flex justify-center pt-6 pb-4 print:hidden">
         <button 
           onClick={() => window.print()}
-          className="flex items-center gap-2 px-6 py-2.5 bg-white border border-gray-200 hover:border-family-accent hover:bg-family-accent/5 hover:text-family-accent text-gray-700 rounded-xl transition-all shadow-sm text-sm font-semibold group"
+          className="flex items-center gap-2 px-6 py-2.5 bg-white border border-gray-200 hover:border-family-accent hover:bg-family-accent/5 hover:text-family-accent text-gray-700 rounded-xl transition shadow-sm text-sm font-semibold group"
         >
           <svg className="w-5 h-5 text-gray-400 group-hover:text-family-accent transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />

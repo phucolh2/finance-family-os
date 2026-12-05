@@ -228,7 +228,7 @@ export const DocumentVault: React.FC = () => {
             const expiry = getExpiryStatus(doc.expiryDate);
 
             return (
-              <Card key={doc.id} className={`group hover:border-family-accent/40 transition-all ${expiry.status === 'expired' ? 'border-red-500/30' : expiry.status === 'warning' ? 'border-amber-500/30' : ''}`}>
+              <Card key={doc.id} className={`group hover:border-family-accent/40 transition ${expiry.status === 'expired' ? 'border-red-500/30' : expiry.status === 'warning' ? 'border-amber-500/30' : ''}`}>
                 <CardContent className="p-5 flex flex-col gap-4">
                   <div className="flex justify-between items-start gap-3">
                     <div className="flex items-center gap-3 min-w-0">

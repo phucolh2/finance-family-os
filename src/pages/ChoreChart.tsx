@@ -181,7 +181,7 @@ export const ChoreChart: React.FC = () => {
               {chores.map(chore => (
                 <Card 
                   key={chore.id} 
-                  className={`cursor-pointer transition-all ${chore.isDone ? 'bg-indigo-500/5 border-indigo-500/20 opacity-70' : 'bg-family-bg hover:border-indigo-500/40 border-white/5'}`}
+                  className={`cursor-pointer transition ${chore.isDone ? 'bg-indigo-500/5 border-indigo-500/20 opacity-70' : 'bg-family-bg hover:border-indigo-500/40 border-white/5'}`}
                   onClick={() => toggleChore(chore.id)}
                 >
                   <CardContent className="p-4 flex flex-col h-full gap-3 relative">

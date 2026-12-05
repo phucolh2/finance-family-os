@@ -134,7 +134,7 @@ export const AuthGate: React.FC<{ children: React.ReactNode }> = ({ children }) 
           <button
             onClick={handleGoogleLogin}
             disabled={isSigningIn}
-            className="w-full py-3.5 px-4 bg-slate-900 hover:bg-black text-white font-medium rounded-2xl shadow-lg shadow-slate-900/20 transition-all transform active:scale-[0.99] flex items-center justify-center gap-3 cursor-pointer disabled:opacity-70 group"
+            className="w-full py-3.5 px-4 bg-slate-900 hover:bg-black text-white font-medium rounded-2xl shadow-lg shadow-slate-900/20 transition transform active:scale-[0.99] flex items-center justify-center gap-3 cursor-pointer disabled:opacity-70 group"
           >
             {isSigningIn ? (
               <RefreshCw className="w-5 h-5 animate-spin" />
@@ -169,7 +169,7 @@ export const AuthGate: React.FC<{ children: React.ReactNode }> = ({ children }) 
                 await logout();
                 setErrorMsg(null);
               }}
-              className="w-full py-2.5 px-4 bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-semibold rounded-xl transition-all cursor-pointer flex items-center justify-center gap-2 border border-stone-300"
+              className="w-full py-2.5 px-4 bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-semibold rounded-xl transition cursor-pointer flex items-center justify-center gap-2 border border-stone-300"
             >
               <span>🚪 Đăng xuất ({user.email}) để đổi tài khoản</span>
             </button>

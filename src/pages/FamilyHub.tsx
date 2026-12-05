@@ -193,7 +193,7 @@ const ModuleCard: React.FC<{ module: SubModule; onClick: () => void }> = ({ modu
   return (
     <button
       onClick={onClick}
-      className={`group w-full text-left p-4 sm:p-5 rounded-2xl border ${module.borderColor} ${module.bg} hover:shadow-md transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 cursor-pointer`}
+      className={`group w-full text-left p-4 sm:p-5 rounded-2xl border ${module.borderColor} ${module.bg} hover:shadow-md transition duration-200 hover:-translate-y-0.5 active:translate-y-0 cursor-pointer`}
     >
       <div className="flex items-start gap-3">
         <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 bg-white shadow-sm border ${module.borderColor}`}>
@@ -204,7 +204,7 @@ const ModuleCard: React.FC<{ module: SubModule; onClick: () => void }> = ({ modu
             <h3 className={`font-bold text-sm ${module.color}`}>
               {module.emoji} {module.name}
             </h3>
-            <ChevronRight className={`w-4 h-4 ${module.color} opacity-40 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all shrink-0`} />
+            <ChevronRight className={`w-4 h-4 ${module.color} opacity-40 group-hover:opacity-100 group-hover:translate-x-0.5 transition shrink-0`} />
           </div>
           <p className="text-xs text-slate-500 mt-0.5 leading-relaxed line-clamp-2">
             {module.description}
@@ -308,7 +308,7 @@ export const FamilyHub: React.FC = () => {
           <button
             key={tab.id}
             onClick={() => { setActiveTab(tab.id); setActiveModule(null); }}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition-all duration-200 cursor-pointer whitespace-nowrap ${
+            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition duration-200 cursor-pointer whitespace-nowrap ${
               activeTab === tab.id
                 ? 'bg-white shadow-sm text-slate-800'
                 : 'text-slate-500 hover:text-slate-700 hover:bg-white/50'

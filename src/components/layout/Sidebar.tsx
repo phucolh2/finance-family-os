@@ -221,7 +221,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Tìm nhanh mục... (Ctrl+K)"
-              className="w-full rounded-xl bg-white/80 border border-family-accent/15 pl-8 pr-7 py-1.5 text-xs text-family-text placeholder-family-textLight/70 focus:outline-none focus:bg-white focus:border-family-accent/45 focus:ring-2 focus:ring-family-accent/15 transition-all"
+              className="w-full rounded-xl bg-white/80 border border-family-accent/15 pl-8 pr-7 py-1.5 text-xs text-family-text placeholder-family-textLight/70 focus:outline-none focus:bg-white focus:border-family-accent/45 focus:ring-2 focus:ring-family-accent/15 transition"
             />
             {searchQuery && (
               <button
@@ -284,7 +284,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         : 'text-family-text hover:bg-white/75 hover:text-family-accentDark'
                     }`}
                   >
-                    <span className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-all duration-150 ${
+                    <span className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition duration-150 ${
                       isActive ? 'bg-white/20' : item.bg
                     }`}>
                       <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-white' : item.color}`} />

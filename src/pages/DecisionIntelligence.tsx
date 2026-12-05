@@ -626,7 +626,7 @@ export const DecisionIntelligence: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveSubTab('wizard')}
-            className={`px-2 sm:px-3 py-2 rounded-xl text-[11px] sm:text-xs font-semibold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+            className={`px-2 sm:px-3 py-2 rounded-xl text-[11px] sm:text-xs font-semibold transition flex items-center justify-center gap-1.5 cursor-pointer ${
               activeSubTab === 'wizard' ? 'bg-white text-family-accent shadow-xs font-bold' : 'text-stone-600 hover:text-stone-900'
             }`}
           >
@@ -635,7 +635,7 @@ export const DecisionIntelligence: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveSubTab('vault')}
-            className={`px-2 sm:px-3 py-2 rounded-xl text-[11px] sm:text-xs font-semibold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+            className={`px-2 sm:px-3 py-2 rounded-xl text-[11px] sm:text-xs font-semibold transition flex items-center justify-center gap-1.5 cursor-pointer ${
               activeSubTab === 'vault' ? 'bg-white text-family-accent shadow-xs font-bold' : 'text-stone-600 hover:text-stone-900'
             }`}
           >
@@ -644,7 +644,7 @@ export const DecisionIntelligence: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveSubTab('templates')}
-            className={`px-2 sm:px-3 py-2 rounded-xl text-[11px] sm:text-xs font-semibold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+            className={`px-2 sm:px-3 py-2 rounded-xl text-[11px] sm:text-xs font-semibold transition flex items-center justify-center gap-1.5 cursor-pointer ${
               activeSubTab === 'templates' ? 'bg-white text-family-accent shadow-xs font-bold' : 'text-stone-600 hover:text-stone-900'
             }`}
           >
@@ -748,7 +748,7 @@ export const DecisionIntelligence: React.FC = () => {
                     {decisions.map((dec) => (
                       <div
                         key={dec.id}
-                        className="p-4 bg-white border border-stone-200 hover:border-amber-300 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs transition-all"
+                        className="p-4 bg-white border border-stone-200 hover:border-amber-300 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs transition"
                       >
                         <div className="space-y-1">
                           <div className="flex flex-wrap items-center gap-2">
@@ -891,7 +891,7 @@ export const DecisionIntelligence: React.FC = () => {
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="VD: Mua ô tô 7 chỗ che mưa nắng cho con hay tiếp tục tích lũy mua nhà?"
-                  className="w-full bg-white border border-stone-200/90 hover:border-family-accent/35 rounded-xl px-4 py-2.5 text-sm text-family-text font-medium placeholder:text-family-textLight/70 focus:outline-none focus:border-family-accent focus:ring-4 focus:ring-family-accent/10 shadow-2xs transition-all"
+                  className="w-full bg-white border border-stone-200/90 hover:border-family-accent/35 rounded-xl px-4 py-2.5 text-sm text-family-text font-medium placeholder:text-family-textLight/70 focus:outline-none focus:border-family-accent focus:ring-4 focus:ring-family-accent/10 shadow-2xs transition"
                 />
               </div>
 
@@ -903,7 +903,7 @@ export const DecisionIntelligence: React.FC = () => {
                   <select
                     value={category}
                     onChange={(e) => setCategory(e.target.value as any)}
-                    className="w-full bg-white border border-stone-200/90 hover:border-family-accent/35 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-family-text font-medium focus:outline-none focus:border-family-accent focus:ring-4 focus:ring-family-accent/10 shadow-2xs transition-all cursor-pointer"
+                    className="w-full bg-white border border-stone-200/90 hover:border-family-accent/35 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-family-text font-medium focus:outline-none focus:border-family-accent focus:ring-4 focus:ring-family-accent/10 shadow-2xs transition cursor-pointer"
                   >
                     <option value="lifestyle">Tiện nghi & Tiêu sản đời sống (Mua xe, Du lịch...)</option>
                     <option value="property">Bất động sản & Nhà ở (Mua nhà, Đất đai...)</option>
@@ -922,7 +922,7 @@ export const DecisionIntelligence: React.FC = () => {
                   <select
                     value={contextType}
                     onChange={(e) => setContextType(e.target.value as any)}
-                    className="w-full bg-white border border-stone-200/90 hover:border-family-accent/35 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-family-text font-medium focus:outline-none focus:border-family-accent focus:ring-4 focus:ring-family-accent/10 shadow-2xs transition-all cursor-pointer"
+                    className="w-full bg-white border border-stone-200/90 hover:border-family-accent/35 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-family-text font-medium focus:outline-none focus:border-family-accent focus:ring-4 focus:ring-family-accent/10 shadow-2xs transition cursor-pointer"
                   >
                     <option value="complicated">Phức tạp (Cần tính toán dòng tiền & lãi suất)</option>
                     <option value="complex">Bất định (Nhiều cảm xúc & rủi ro khó lường)</option>
@@ -958,7 +958,7 @@ export const DecisionIntelligence: React.FC = () => {
                     value={husbandWants}
                     onChange={(e) => setHusbandWants(e.target.value)}
                     placeholder="VD: Muốn mua xe 800 triệu để đi lại an toàn cho con, ngoại giao làm ăn..."
-                    className="w-full bg-stone-50/50 focus:bg-white border border-stone-200/90 hover:border-indigo-300 rounded-xl p-2.5 text-xs text-family-text focus:outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 transition-all"
+                    className="w-full bg-stone-50/50 focus:bg-white border border-stone-200/90 hover:border-indigo-300 rounded-xl p-2.5 text-xs text-family-text focus:outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 transition"
                   />
                 </div>
                 <div>
@@ -970,7 +970,7 @@ export const DecisionIntelligence: React.FC = () => {
                     value={husbandConcerns}
                     onChange={(e) => setHusbandConcerns(e.target.value)}
                     placeholder="VD: Lo chi phí nuôi xe hàng tháng tốn kém, sợ tạo áp lực trả góp..."
-                    className="w-full bg-stone-50/50 focus:bg-white border border-stone-200/90 hover:border-indigo-300 rounded-xl p-2.5 text-xs text-family-text focus:outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 transition-all"
+                    className="w-full bg-stone-50/50 focus:bg-white border border-stone-200/90 hover:border-indigo-300 rounded-xl p-2.5 text-xs text-family-text focus:outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 transition"
                   />
                 </div>
                 <div>
@@ -980,7 +980,7 @@ export const DecisionIntelligence: React.FC = () => {
                     value={husbandTarget}
                     onChange={(e) => setHusbandTarget(e.target.value)}
                     placeholder="VD: Gia đình có phương tiện an toàn che mưa nắng, an tâm khi đi xa"
-                    className="w-full bg-stone-50/50 focus:bg-white border border-stone-200/90 hover:border-indigo-300 rounded-xl px-3 py-2 text-xs text-family-text focus:outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 transition-all"
+                    className="w-full bg-stone-50/50 focus:bg-white border border-stone-200/90 hover:border-indigo-300 rounded-xl px-3 py-2 text-xs text-family-text focus:outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 transition"
                   />
                 </div>
               </CardContent>
@@ -1008,7 +1008,7 @@ export const DecisionIntelligence: React.FC = () => {
                     value={wifeWants}
                     onChange={(e) => setWifeWants(e.target.value)}
                     placeholder="VD: Muốn giữ tiền mặt an toàn trong sổ tiết kiệm để tích lũy mua nhà..."
-                    className="w-full bg-stone-50/50 focus:bg-white border border-stone-200/90 hover:border-rose-300 rounded-xl p-2.5 text-xs text-family-text focus:outline-none focus:border-rose-500 focus:ring-4 focus:ring-rose-500/10 transition-all"
+                    className="w-full bg-stone-50/50 focus:bg-white border border-stone-200/90 hover:border-rose-300 rounded-xl p-2.5 text-xs text-family-text focus:outline-none focus:border-rose-500 focus:ring-4 focus:ring-rose-500/10 transition"
                   />
                 </div>
                 <div>
@@ -1020,7 +1020,7 @@ export const DecisionIntelligence: React.FC = () => {
                     value={wifeConcerns}
                     onChange={(e) => setWifeConcerns(e.target.value)}
                     placeholder="VD: Sợ xe mất giá nhanh, chi phí bảo dưỡng làm hụt quỹ khẩn cấp của con..."
-                    className="w-full bg-stone-50/50 focus:bg-white border border-stone-200/90 hover:border-rose-300 rounded-xl p-2.5 text-xs text-family-text focus:outline-none focus:border-rose-500 focus:ring-4 focus:ring-rose-500/10 transition-all"
+                    className="w-full bg-stone-50/50 focus:bg-white border border-stone-200/90 hover:border-rose-300 rounded-xl p-2.5 text-xs text-family-text focus:outline-none focus:border-rose-500 focus:ring-4 focus:ring-rose-500/10 transition"
                   />
                 </div>
                 <div>
@@ -1030,7 +1030,7 @@ export const DecisionIntelligence: React.FC = () => {
                     value={wifeTarget}
                     onChange={(e) => setWifeTarget(e.target.value)}
                     placeholder="VD: Quỹ sinh hoạt và dự phòng an toàn vững vàng, không phải lo nghĩ"
-                    className="w-full bg-stone-50/50 focus:bg-white border border-stone-200/90 hover:border-rose-300 rounded-xl px-3 py-2 text-xs text-family-text focus:outline-none focus:border-rose-500 focus:ring-4 focus:ring-rose-500/10 transition-all"
+                    className="w-full bg-stone-50/50 focus:bg-white border border-stone-200/90 hover:border-rose-300 rounded-xl px-3 py-2 text-xs text-family-text focus:outline-none focus:border-rose-500 focus:ring-4 focus:ring-rose-500/10 transition"
                   />
                 </div>
               </CardContent>
@@ -1222,7 +1222,7 @@ export const DecisionIntelligence: React.FC = () => {
                     <div
                       key={opt.id}
                       onClick={() => setChosenOptionId(opt.id)}
-                      className={`p-4 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between ${
+                      className={`p-4 rounded-2xl border transition cursor-pointer flex flex-col justify-between ${
                         chosenOptionId === opt.id
                           ? 'border-amber-600 bg-amber-50/40 ring-2 ring-amber-500/30 shadow-md'
                           : 'border-stone-200 bg-white hover:border-amber-300 hover:bg-stone-50/60'
@@ -1483,7 +1483,7 @@ export const DecisionIntelligence: React.FC = () => {
                 key={f.id}
                 type="button"
                 onClick={() => setVaultStatusFilter(f.id as any)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
                   vaultStatusFilter === f.id
                     ? 'bg-amber-600 text-white shadow-xs'
                     : 'bg-white text-stone-600 border border-stone-200 hover:bg-stone-50'
@@ -1619,7 +1619,7 @@ export const DecisionIntelligence: React.FC = () => {
               <div
                 key={tmpl.id}
                 onClick={() => handleApplyTemplate(tmpl)}
-                className="p-4 bg-white rounded-2xl border border-stone-200 hover:border-amber-400 hover:shadow-md transition-all cursor-pointer flex flex-col justify-between"
+                className="p-4 bg-white rounded-2xl border border-stone-200 hover:border-amber-400 hover:shadow-md transition cursor-pointer flex flex-col justify-between"
               >
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-2">

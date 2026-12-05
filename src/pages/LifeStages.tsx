@@ -664,7 +664,7 @@ export const LifeStages: React.FC = () => {
               </button>
               <button 
                 onClick={() => { executeSave(pendingEventData); }}
-                className="px-4 py-2 rounded-lg text-sm font-semibold bg-red-600 text-white hover:bg-red-700 shadow-md transition-all"
+                className="px-4 py-2 rounded-lg text-sm font-semibold bg-red-600 text-white hover:bg-red-700 shadow-md transition"
               >
                 Vẫn tiếp tục lưu
               </button>
@@ -687,7 +687,7 @@ export const LifeStages: React.FC = () => {
         <button
           type="button"
           onClick={() => { setActiveTab('expense_overview'); }}
-          className={`py-2 px-3 sm:px-4 rounded-lg text-xs font-bold transition-all cursor-pointer text-center ${
+          className={`py-2 px-3 sm:px-4 rounded-lg text-xs font-bold transition cursor-pointer text-center ${
             activeTab === 'expense_overview' 
               ? 'bg-family-accent text-white shadow-2xs' 
               : 'text-family-textMuted hover:text-family-text hover:bg-white/60'
@@ -698,7 +698,7 @@ export const LifeStages: React.FC = () => {
         <button
           type="button"
           onClick={() => { setActiveTab('monthly_reconciliation'); }}
-          className={`py-2 px-3 sm:px-4 rounded-lg text-xs font-bold transition-all cursor-pointer text-center ${
+          className={`py-2 px-3 sm:px-4 rounded-lg text-xs font-bold transition cursor-pointer text-center ${
             activeTab === 'monthly_reconciliation' 
               ? 'bg-family-accent text-white shadow-2xs' 
               : 'text-family-textMuted hover:text-family-text hover:bg-white/60'
@@ -709,7 +709,7 @@ export const LifeStages: React.FC = () => {
         <button
           type="button"
           onClick={() => { setActiveTab('timeline'); }}
-          className={`py-2 px-3 sm:px-4 rounded-lg text-xs font-bold transition-all cursor-pointer text-center ${
+          className={`py-2 px-3 sm:px-4 rounded-lg text-xs font-bold transition cursor-pointer text-center ${
             activeTab === 'timeline' 
               ? 'bg-family-accent text-white shadow-2xs' 
               : 'text-family-textMuted hover:text-family-text hover:bg-white/60'
@@ -720,7 +720,7 @@ export const LifeStages: React.FC = () => {
         <button
           type="button"
           onClick={() => { setActiveTab('savings_liquidity'); }}
-          className={`py-2 px-3 sm:px-4 rounded-lg text-xs font-bold transition-all cursor-pointer text-center ${
+          className={`py-2 px-3 sm:px-4 rounded-lg text-xs font-bold transition cursor-pointer text-center ${
             activeTab === 'savings_liquidity' 
               ? 'bg-family-accent text-white shadow-2xs' 
               : 'text-family-textMuted hover:text-family-text hover:bg-white/60'
@@ -793,7 +793,7 @@ export const LifeStages: React.FC = () => {
       {activeTab === 'timeline' && (isAdding || editingId) && (
         <>
           {formError && <WarningBox type="danger" message={formError} />}
-          <Card className="border-family-accent/30 bg-family-bgDark/20 shadow-md transform transition-all mt-6">
+          <Card className="border-family-accent/30 bg-family-bgDark/20 shadow-md transform transition mt-6">
           <CardHeader>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
@@ -1725,7 +1725,7 @@ export const LifeStages: React.FC = () => {
                     </div>
                     
                     {/* Content Card */}
-                    <div className={`bg-white rounded-xl border border-gray-100 border-l-4 ${theme.border} p-5 shadow-sm hover:shadow-md transition-all group relative overflow-hidden`}>
+                    <div className={`bg-white rounded-xl border border-gray-100 border-l-4 ${theme.border} p-5 shadow-sm hover:shadow-md transition group relative overflow-hidden`}>
                       <div className="flex flex-col lg:flex-row lg:items-stretch justify-between gap-6">
                         {/* Left: Info & Visual Summary */}
                         <div className="flex flex-col justify-between flex-1 lg:pr-6 relative">
@@ -1808,7 +1808,7 @@ export const LifeStages: React.FC = () => {
                             const boxClasses = status === 'expired' ? 'opacity-60 grayscale-[0.8] bg-gray-50 border-gray-200' : status === 'pending' ? 'bg-gray-50/50 border-gray-100 opacity-80' : warnings.hasBudgetWarning ? 'bg-red-50 border-red-300 animate-pulse' : 'bg-white/60 border-gray-100/50';
 
                             return (
-                              <div className={`flex items-start gap-2.5 relative z-10 p-3 rounded-xl border transition-all ${boxClasses} ${safeNumber(event.amount) !== 0 ? 'mt-1' : ''}`}>
+                              <div className={`flex items-start gap-2.5 relative z-10 p-3 rounded-xl border transition ${boxClasses} ${safeNumber(event.amount) !== 0 ? 'mt-1' : ''}`}>
                                 <div className={`mt-0.5 p-1 rounded-md ${isRecurringIncome ? 'bg-emerald-100 text-emerald-600' : 'bg-rose-100 text-rose-600'}`}>
                                   {warnings.hasBudgetWarning && status === 'active' ? <AlertTriangle className="w-4 h-4 text-red-600" /> : <CreditCard className="w-4 h-4" />}
                                 </div>
@@ -1871,7 +1871,7 @@ export const LifeStages: React.FC = () => {
                             const boxClasses = status === 'expired' ? 'opacity-60 grayscale-[0.8] bg-gray-50 border-gray-200' : status === 'pending' ? 'bg-gray-50/50 border-gray-100 opacity-80' : warnings.hasFundWarning ? 'bg-orange-50 border-orange-300 animate-pulse' : 'bg-white/60 border-gray-100/50';
 
                             return (
-                              <div className={`flex items-start gap-2.5 relative z-10 p-3 rounded-xl border transition-all ${boxClasses} ${(safeNumber(event.amount) !== 0 || safeNumber(event.recurringMonthlyImpact) !== 0) ? 'mt-1' : ''}`}>
+                              <div className={`flex items-start gap-2.5 relative z-10 p-3 rounded-xl border transition ${boxClasses} ${(safeNumber(event.amount) !== 0 || safeNumber(event.recurringMonthlyImpact) !== 0) ? 'mt-1' : ''}`}>
                                 <div className="mt-0.5 p-1 rounded-md bg-teal-100 text-teal-600">
                                   {warnings.hasFundWarning && status === 'active' ? <AlertTriangle className="w-4 h-4 text-orange-600" /> : <PiggyBank className="w-4 h-4" />}
                                 </div>

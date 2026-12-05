@@ -350,7 +350,7 @@ export const SmartAllocationAdvisorModal: React.FC<Props> = ({
         <div className="p-3 border-b border-slate-100 bg-slate-50/50 flex gap-2 shrink-0">
           <button
             onClick={() => setMode('income')}
-            className={`flex-1 py-2 px-3 text-xs sm:text-sm font-bold rounded-xl transition-all flex items-center justify-center gap-1.5 ${
+            className={`flex-1 py-2 px-3 text-xs sm:text-sm font-bold rounded-xl transition flex items-center justify-center gap-1.5 ${
               mode === 'income' 
                 ? 'bg-indigo-600 text-white shadow-sm' 
                 : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200/60'
@@ -360,7 +360,7 @@ export const SmartAllocationAdvisorModal: React.FC<Props> = ({
           </button>
           <button
             onClick={() => setMode('expense')}
-            className={`flex-1 py-2 px-3 text-xs sm:text-sm font-bold rounded-xl transition-all flex items-center justify-center gap-1.5 ${
+            className={`flex-1 py-2 px-3 text-xs sm:text-sm font-bold rounded-xl transition flex items-center justify-center gap-1.5 ${
               mode === 'expense' 
                 ? 'bg-rose-600 text-white shadow-sm' 
                 : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200/60'
@@ -383,7 +383,7 @@ export const SmartAllocationAdvisorModal: React.FC<Props> = ({
                 <button
                   type="button"
                   onClick={() => setAiEngine('offline')}
-                  className={`px-2.5 py-1 rounded-lg font-medium transition-all ${
+                  className={`px-2.5 py-1 rounded-lg font-medium transition ${
                     aiEngine === 'offline' ? 'bg-white text-indigo-700 shadow-xs font-bold' : 'text-slate-500 hover:text-slate-700'
                   }`}
                 >
@@ -392,7 +392,7 @@ export const SmartAllocationAdvisorModal: React.FC<Props> = ({
                 <button
                   type="button"
                   onClick={() => setAiEngine('gemini')}
-                  className={`px-2.5 py-1 rounded-lg font-medium transition-all flex items-center gap-1 ${
+                  className={`px-2.5 py-1 rounded-lg font-medium transition flex items-center gap-1 ${
                     aiEngine === 'gemini' ? 'bg-indigo-600 text-white shadow-xs font-bold' : 'text-slate-500 hover:text-slate-700'
                   }`}
                 >

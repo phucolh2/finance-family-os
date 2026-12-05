@@ -730,7 +730,7 @@ export const VacationPlanner: React.FC = () => {
                   </CardTitle>
                   <button
                     onClick={() => setIsAddingItem(!isAddingItem)}
-                    className="flex items-center gap-1 text-xs font-semibold text-emerald-700 bg-white border border-emerald-200 hover:bg-emerald-50 px-2.5 py-1.5 rounded-lg shadow-2xs transition-all"
+                    className="flex items-center gap-1 text-xs font-semibold text-emerald-700 bg-white border border-emerald-200 hover:bg-emerald-50 px-2.5 py-1.5 rounded-lg shadow-2xs transition"
                   >
                     <Plus className="w-3.5 h-3.5" /> Thêm món đồ
                   </button>
@@ -770,7 +770,7 @@ export const VacationPlanner: React.FC = () => {
                 <div className="flex gap-1.5 mt-3 pt-2 border-t border-emerald-100/60 text-xs">
                   <button
                     onClick={() => setChecklistFilter('all')}
-                    className={`px-2.5 py-1 rounded-md transition-all ${
+                    className={`px-2.5 py-1 rounded-md transition ${
                       checklistFilter === 'all'
                         ? 'bg-emerald-600 text-white font-medium shadow-2xs'
                         : 'bg-white/80 text-gray-600 hover:bg-emerald-100/60'
@@ -780,7 +780,7 @@ export const VacationPlanner: React.FC = () => {
                   </button>
                   <button
                     onClick={() => setChecklistFilter('pending')}
-                    className={`px-2.5 py-1 rounded-md transition-all ${
+                    className={`px-2.5 py-1 rounded-md transition ${
                       checklistFilter === 'pending'
                         ? 'bg-amber-600 text-white font-medium shadow-2xs'
                         : 'bg-white/80 text-gray-600 hover:bg-amber-100/60'
@@ -790,7 +790,7 @@ export const VacationPlanner: React.FC = () => {
                   </button>
                   <button
                     onClick={() => setChecklistFilter('completed')}
-                    className={`px-2.5 py-1 rounded-md transition-all ${
+                    className={`px-2.5 py-1 rounded-md transition ${
                       checklistFilter === 'completed'
                         ? 'bg-emerald-700 text-white font-medium shadow-2xs'
                         : 'bg-white/80 text-gray-600 hover:bg-emerald-100/60'
@@ -872,7 +872,7 @@ export const VacationPlanner: React.FC = () => {
                             return (
                               <div
                                 key={item.id}
-                                className={`flex items-center justify-between p-2 rounded-lg border transition-all ${
+                                className={`flex items-center justify-between p-2 rounded-lg border transition ${
                                   isChecked
                                     ? 'bg-emerald-50/40 border-emerald-100 text-gray-400'
                                     : 'bg-white border-gray-100 hover:border-emerald-200 text-family-text shadow-2xs'

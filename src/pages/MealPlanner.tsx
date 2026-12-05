@@ -184,7 +184,7 @@ export const MealPlanner: React.FC = () => {
                 groceries.map(item => (
                   <div 
                     key={item.id} 
-                    className={`flex items-center justify-between p-3 rounded-xl border transition-all cursor-pointer hover:bg-white/5 ${item.checked ? 'bg-emerald-500/5 border-emerald-500/10 opacity-60' : 'bg-family-bgDark/40 border-white/5'}`}
+                    className={`flex items-center justify-between p-3 rounded-xl border transition cursor-pointer hover:bg-white/5 ${item.checked ? 'bg-emerald-500/5 border-emerald-500/10 opacity-60' : 'bg-family-bgDark/40 border-white/5'}`}
                     onClick={() => toggleGrocery(item.id)}
                   >
                     <div className="flex items-center gap-3 overflow-hidden">
@@ -193,7 +193,7 @@ export const MealPlanner: React.FC = () => {
                       ) : (
                         <Circle className="w-5 h-5 text-family-textMuted shrink-0" />
                       )}
-                      <span className={`text-sm truncate transition-all ${item.checked ? 'text-family-textMuted line-through' : 'text-family-text'}`}>
+                      <span className={`text-sm truncate transition ${item.checked ? 'text-family-textMuted line-through' : 'text-family-text'}`}>
                         {item.name}
                       </span>
                     </div>

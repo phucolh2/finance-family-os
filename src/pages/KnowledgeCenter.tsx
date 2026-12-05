@@ -49,7 +49,7 @@ export const KnowledgeCenter: React.FC = () => {
       <div className="flex gap-2 border-b border-family-accent/15 pb-2">
         <button
           onClick={() => { setActiveSubTab('economics'); }}
-          className={`px-4 py-2 text-xs font-bold rounded-xl transition-all ${
+          className={`px-4 py-2 text-xs font-bold rounded-xl transition ${
             activeSubTab === 'economics'
               ? 'bg-family-accent text-white shadow-sm'
               : 'text-family-textMuted hover:bg-family-bgDark/30'
@@ -59,7 +59,7 @@ export const KnowledgeCenter: React.FC = () => {
         </button>
         <button
           onClick={() => { setActiveSubTab('relationship'); }}
-          className={`px-4 py-2 text-xs font-bold rounded-xl transition-all ${
+          className={`px-4 py-2 text-xs font-bold rounded-xl transition ${
             activeSubTab === 'relationship'
               ? 'bg-family-accent text-white shadow-sm'
               : 'text-family-textMuted hover:bg-family-bgDark/30'
@@ -102,7 +102,7 @@ export const KnowledgeCenter: React.FC = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {filteredItems.length > 0 ? (
               filteredItems.map((item) => (
-                <Card key={item.id} className="hover:border-family-accent/30 transition-all flex flex-col justify-between">
+                <Card key={item.id} className="hover:border-family-accent/30 transition flex flex-col justify-between">
                   <div>
                     <CardHeader className="pb-2 border-b border-family-accent/5">
                       <div className="flex justify-between items-start gap-2">

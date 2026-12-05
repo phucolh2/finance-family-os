@@ -83,7 +83,7 @@ export const BudgetTreeNodeRow: React.FC<BudgetTreeNodeRowProps> = ({
   return (
     <div ref={setNodeRef} style={style} className={`tabular-nums ${indentClass}`}>
       <div
-        className={`flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 px-3 py-2.5 sm:px-4 sm:py-3 rounded-xl border transition-all ${
+        className={`flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 px-3 py-2.5 sm:px-4 sm:py-3 rounded-xl border transition ${
           isGroup
             ? `bg-white border-family-accent/15 shadow-2xs hover:border-family-accent/30 ${groupLeftStripe}`
             : 'bg-[#fcfaf7] border-family-accent/10 hover:bg-white hover:border-family-accent/25'
@@ -149,7 +149,7 @@ export const BudgetTreeNodeRow: React.FC<BudgetTreeNodeRowProps> = ({
                   <select
                     value={node.classification && BUDGET_PILLARS[node.classification] ? node.classification : BUDGET_PILLARS.debt_reserve.id}
                     onChange={(e) => { onUpdate(node.id, { classification: e.target.value as any }); }}
-                    className="text-[10px] uppercase font-bold bg-family-bgDark/70 border border-family-accent/20 rounded-lg px-2 py-0.5 text-family-text focus:outline-none focus:ring-1 focus:ring-family-accent transition-all cursor-pointer"
+                    className="text-[10px] uppercase font-bold bg-family-bgDark/70 border border-family-accent/20 rounded-lg px-2 py-0.5 text-family-text focus:outline-none focus:ring-1 focus:ring-family-accent transition cursor-pointer"
                   >
                     {node.level > 0 && <option value="">Kế thừa nhóm cha</option>}
                     <option value={BUDGET_PILLARS.expense.id}>{BUDGET_PILLARS.expense.label}</option>
@@ -249,7 +249,7 @@ export const BudgetTreeNodeRow: React.FC<BudgetTreeNodeRowProps> = ({
                   type="button"
                   onClick={handleSave}
                   title="Lưu thay đổi"
-                  className="h-7 w-7 flex items-center justify-center rounded-lg bg-emerald-500 text-white hover:bg-emerald-600 transition-all shadow-2xs cursor-pointer"
+                  className="h-7 w-7 flex items-center justify-center rounded-lg bg-emerald-500 text-white hover:bg-emerald-600 transition shadow-2xs cursor-pointer"
                 >
                   <Check className="w-3.5 h-3.5" />
                 </button>
@@ -257,7 +257,7 @@ export const BudgetTreeNodeRow: React.FC<BudgetTreeNodeRowProps> = ({
                   type="button"
                   onClick={handleCancel}
                   title="Hủy"
-                  className="h-7 w-7 flex items-center justify-center rounded-lg bg-stone-100 border border-stone-200 text-stone-600 hover:bg-red-50 hover:text-red-600 transition-all cursor-pointer"
+                  className="h-7 w-7 flex items-center justify-center rounded-lg bg-stone-100 border border-stone-200 text-stone-600 hover:bg-red-50 hover:text-red-600 transition cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -268,7 +268,7 @@ export const BudgetTreeNodeRow: React.FC<BudgetTreeNodeRowProps> = ({
                   type="button"
                   onClick={() => { setIsEditing(true); }}
                   title="Sửa tên hạng mục"
-                  className="h-7 w-7 flex items-center justify-center rounded-lg bg-family-bgDark/60 border border-family-accent/12 text-family-textMuted hover:text-family-accent hover:bg-white transition-all cursor-pointer"
+                  className="h-7 w-7 flex items-center justify-center rounded-lg bg-family-bgDark/60 border border-family-accent/12 text-family-textMuted hover:text-family-accent hover:bg-white transition cursor-pointer"
                 >
                   <Edit3 className="w-3.5 h-3.5" />
                 </button>
@@ -277,7 +277,7 @@ export const BudgetTreeNodeRow: React.FC<BudgetTreeNodeRowProps> = ({
                     type="button"
                     onClick={() => { onAddChild(node.id); }}
                     title="Thêm danh mục con"
-                    className="h-7 w-7 flex items-center justify-center rounded-lg bg-family-bgDark/60 border border-family-accent/12 text-family-accent hover:bg-family-accent hover:text-white transition-all cursor-pointer"
+                    className="h-7 w-7 flex items-center justify-center rounded-lg bg-family-bgDark/60 border border-family-accent/12 text-family-accent hover:bg-family-accent hover:text-white transition cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
                   </button>
@@ -290,14 +290,14 @@ export const BudgetTreeNodeRow: React.FC<BudgetTreeNodeRowProps> = ({
                     checked={node.isActive}
                     onChange={(e) => { onUpdate(node.id, { isActive: e.target.checked }); }}
                   />
-                  <div className="w-8 h-4 bg-stone-200 rounded-full peer peer-checked:after:translate-x-4 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-family-accent" />
+                  <div className="w-8 h-4 bg-stone-200 rounded-full peer peer-checked:after:translate-x-4 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-3 after:w-3 after:transition peer-checked:bg-family-accent" />
                 </label>
 
                 <button
                   type="button"
                   onClick={() => { onDelete(node.id); }}
                   title="Xóa hạng mục"
-                  className="h-7 w-7 flex items-center justify-center rounded-lg bg-red-50 border border-red-200/70 text-red-500 hover:bg-red-600 hover:text-white transition-all cursor-pointer"
+                  className="h-7 w-7 flex items-center justify-center rounded-lg bg-red-50 border border-red-200/70 text-red-500 hover:bg-red-600 hover:text-white transition cursor-pointer"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>

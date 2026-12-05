@@ -17,7 +17,7 @@ export const ReservesFundCard: React.FC<FundCardProps> = ({
     fund.sourceOfFund;
 
   return (
-    <div className="border border-rose-200/70 rounded-2xl p-5 bg-gradient-to-b from-rose-50/45 via-white to-white hover:border-rose-300/80 hover:shadow-family-sm transition-all relative overflow-hidden group flex flex-col justify-between shadow-2xs tabular-nums">
+    <div className="border border-rose-200/70 rounded-2xl p-5 bg-gradient-to-b from-rose-50/45 via-white to-white hover:border-rose-300/80 hover:shadow-family-sm transition relative overflow-hidden group flex flex-col justify-between shadow-2xs tabular-nums">
       <div>
         <div className="flex justify-between items-start gap-3 mb-3.5">
           <div className="min-w-0">

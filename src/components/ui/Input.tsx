@@ -38,7 +38,7 @@ export const Input: React.FC<InputProps> = ({
         <input
           id={id}
           type={type}
-          className={`block w-full rounded-xl border border-family-accent/20 bg-white/85 py-2.5 px-3.5 text-sm text-family-text placeholder-family-textLight/55 shadow-2xs transition-all duration-150 hover:border-family-accent/35 focus:border-family-accent focus:bg-white focus:outline-none focus:ring-2 focus:ring-family-accent/20 disabled:bg-family-bgDark/30 disabled:text-family-textMuted ${paddingRightClass} ${hideSpinnersClass} ${error ? 'border-red-500 focus:border-red-500 focus:ring-red-500/20' : ''} ${className}`}
+          className={`block w-full rounded-xl border border-family-accent/20 bg-white/85 py-2.5 px-3.5 text-sm text-family-text placeholder-family-textLight/55 shadow-2xs transition duration-150 hover:border-family-accent/35 focus:border-family-accent focus:bg-white focus:outline-none focus:ring-2 focus:ring-family-accent/20 disabled:bg-family-bgDark/30 disabled:text-family-textMuted ${paddingRightClass} ${hideSpinnersClass} ${error ? 'border-red-500 focus:border-red-500 focus:ring-red-500/20' : ''} ${className}`}
           {...props}
         />
         {suffix && (
