@@ -78,7 +78,7 @@ export const HealthAndFinalRest: React.FC = () => {
       </div>
 
       {/* KPI Stats */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 stagger-grid">
         <Card isKpi className="border-l-red-500">
           <CardHeader className="p-4">
             <CardDescription className="uppercase font-bold text-[10px]">Điểm Readiness Score</CardDescription>

@@ -1,61 +1,88 @@
-import React, { useState, useEffect } from 'react';
-import { Quote, Sparkles } from 'lucide-react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { Quote, Sparkles, RefreshCw } from 'lucide-react';
 import { RELATIONSHIP_QUOTES } from '../../data/relationshipQuotes';
 import { KNOWLEDGE_ITEMS } from '../../data/knowledgeItems';
 
 export const DailyQuote: React.FC = () => {
-  const [quote, setQuote] = useState<{text: string, source: string, type: 'relationship' | 'economics'}>({
-    text: '',
-    source: '',
-    type: 'relationship'
-  });
-
-  useEffect(() => {
-    // Combine relationship quotes and some economics knowledge
-    const allQuotes = [
+  const allQuotes = useMemo(
+    () => [
       ...RELATIONSHIP_QUOTES.map(q => ({ ...q, type: q.type as 'relationship' | 'economics' })),
       ...KNOWLEDGE_ITEMS.map(item => ({
         text: item.familyApplication,
         source: item.name,
-        type: 'economics' as const
-      }))
-    ];
+        type: 'economics' as const,
+      })),
+    ],
+    []
+  );
 
-    // Pick a random quote deterministically based on today's date (so it doesn't flicker on re-renders, but changes daily)
-    // Or just pick a random one if the user wants it every time they open the app
-    // Let's just use random for now, but save to session storage to keep it stable during a session
+  const [quoteIndex, setQuoteIndex] = useState<number>(-1);
+  const [spinTick, setSpinTick] = useState(0);
+
+  useEffect(() => {
+    if (allQuotes.length === 0) return;
     const storedQuoteIndex = sessionStorage.getItem('dailyQuoteIndex');
     let index = 0;
-    
-    if (storedQuoteIndex !== null && parseInt(storedQuoteIndex) < allQuotes.length) {
-      index = parseInt(storedQuoteIndex);
+
+    if (storedQuoteIndex !== null) {
+      const parsed = parseInt(storedQuoteIndex, 10);
+      if (!Number.isNaN(parsed) && parsed >= 0 && parsed < allQuotes.length) {
+        index = parsed;
+      } else {
+        index = Math.floor(Math.random() * allQuotes.length);
+        sessionStorage.setItem('dailyQuoteIndex', index.toString());
+      }
     } else {
       index = Math.floor(Math.random() * allQuotes.length);
       sessionStorage.setItem('dailyQuoteIndex', index.toString());
     }
 
-    setQuote(allQuotes[index]);
-  }, []);
+    setQuoteIndex(index);
+  }, [allQuotes.length]);
 
-  if (!quote.text) return null;
+  const quote = quoteIndex >= 0 ? allQuotes[quoteIndex] : null;
+  if (!quote?.text) return null;
+
+  const handleCycleQuote = () => {
+    if (allQuotes.length <= 1) return;
+    const nextIndex = (quoteIndex + 1 + Math.floor(Math.random() * (allQuotes.length - 1))) % allQuotes.length;
+    setQuoteIndex(nextIndex);
+    sessionStorage.setItem('dailyQuoteIndex', nextIndex.toString());
+    setSpinTick(prev => prev + 1);
+  };
 
   return (
-    <div className="bg-gradient-to-r from-pink-50/50 to-indigo-50/50 border border-pink-100/50 rounded-2xl p-4 flex items-start gap-4 mb-6 shadow-sm">
-      <div className="bg-white p-2 rounded-full shadow-sm text-pink-500 shrink-0">
-        {quote.type === 'relationship' ? (
-          <Quote className="w-5 h-5" />
-        ) : (
-          <Sparkles className="w-5 h-5 text-indigo-500" />
-        )}
+    <div className="group bg-gradient-to-r from-pink-50/55 via-amber-50/30 to-indigo-50/55 border border-pink-100/70 hover:border-pink-200/80 rounded-2xl p-4 flex items-start justify-between gap-3 mb-6 shadow-sm hover:shadow-md transition">
+      <div key={quoteIndex} className="flex items-start gap-3.5 min-w-0 animate-fade-up">
+        <div className="bg-white p-2 rounded-full shadow-sm text-pink-500 shrink-0 group-hover:scale-110 group-hover:-rotate-6 transition-transform duration-200">
+          {quote.type === 'relationship' ? (
+            <Quote className="w-5 h-5" />
+          ) : (
+            <Sparkles className="w-5 h-5 text-indigo-500" />
+          )}
+        </div>
+        <div className="space-y-1 min-w-0">
+          <p className="text-sm font-medium text-family-text italic">
+            "{quote.text}"
+          </p>
+          <p className="text-xs text-family-textMuted font-medium">
+            — {quote.source}
+          </p>
+        </div>
       </div>
-      <div className="space-y-1">
-        <p className="text-sm font-medium text-family-text italic">
-          "{quote.text}"
-        </p>
-        <p className="text-xs text-family-textMuted font-medium">
-          — {quote.source}
-        </p>
-      </div>
+
+      <button
+        type="button"
+        onClick={handleCycleQuote}
+        title="Đổi câu truyền cảm hứng khác"
+        aria-label="Đổi câu truyền cảm hứng khác"
+        className="shrink-0 p-1.5 rounded-xl bg-white/70 hover:bg-white border border-pink-200/50 text-family-textLight hover:text-family-accent transition btn-spring active:scale-90 cursor-pointer"
+      >
+        <RefreshCw
+          style={{ transform: `rotate(${spinTick * 180}deg)` }}
+          className="w-3.5 h-3.5 transition-transform duration-500 ease-out"
+        />
+      </button>
     </div>
   );
 };

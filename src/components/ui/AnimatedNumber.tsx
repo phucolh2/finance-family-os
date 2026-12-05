@@ -9,41 +9,52 @@ interface AnimatedNumberProps {
 
 export const AnimatedNumber: React.FC<AnimatedNumberProps> = ({ 
   value, 
-  duration = 800, 
+  duration = 700, 
   formatFn = (v) => v.toString(),
   className = ''
 }) => {
-  const [displayValue, setDisplayValue] = useState(0);
-  const prevValueRef = useRef(0);
+  const prefersReducedInitially =
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const [displayValue, setDisplayValue] = useState(() => (prefersReducedInitially ? value : 0));
+  const currentValueRef = useRef(displayValue);
 
   useEffect(() => {
-    let startTime: number | null = null;
-    let animationFrameId: number;
-    
-    const startValue = prevValueRef.current;
+    const startValue = currentValueRef.current;
     const targetValue = value;
     const change = targetValue - startValue;
 
-    if (change === 0) {
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (change === 0 || prefersReducedMotion) {
+      currentValueRef.current = targetValue;
       setDisplayValue(targetValue);
       return;
     }
 
+    let startTime: number | null = null;
+    let animationFrameId: number;
     const easeOutQuart = (t: number) => 1 - Math.pow(1 - t, 4);
 
     const animate = (currentTime: number) => {
       if (!startTime) startTime = currentTime;
       const elapsed = currentTime - startTime;
       const progress = Math.min(elapsed / duration, 1);
-      
+
       const current = startValue + change * easeOutQuart(progress);
+      currentValueRef.current = current;
       setDisplayValue(current);
 
       if (progress < 1) {
         animationFrameId = requestAnimationFrame(animate);
       } else {
+        currentValueRef.current = targetValue;
         setDisplayValue(targetValue);
-        prevValueRef.current = targetValue;
       }
     };
 
@@ -56,5 +67,5 @@ export const AnimatedNumber: React.FC<AnimatedNumberProps> = ({
     };
   }, [value, duration]);
 
-  return <span className={className}>{formatFn(displayValue)}</span>;
+  return <span className={`tabular-nums ${className}`}>{formatFn(displayValue)}</span>;
 };

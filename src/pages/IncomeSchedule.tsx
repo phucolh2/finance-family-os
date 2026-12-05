@@ -404,7 +404,7 @@ export const IncomeSchedule: React.FC = () => {
       {workspaceTab === 'charts' && (
         <div className="space-y-6">
           {/* KPI Summaries Row */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 stagger-grid">
             <Card isKpi className="border-l-family-accent">
               <CardHeader>
                 <CardDescription className="uppercase tracking-wider font-bold">Số mốc biến động</CardDescription>

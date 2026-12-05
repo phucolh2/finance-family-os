@@ -105,7 +105,7 @@ export const FireCenter: React.FC = () => {
       />
 
       {/* KPI Matrix */}
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-4 stagger-grid">
         <Card isKpi className="border-l-family-accent">
           <CardHeader className="p-4">
             <CardDescription className="uppercase font-bold text-[10px]">Chi phí năm ước tính</CardDescription>

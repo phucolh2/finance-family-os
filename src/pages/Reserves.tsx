@@ -62,7 +62,7 @@ export const Reserves: React.FC = () => {
         actions={<ObservationControls />}
       />
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 tabular-nums">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 tabular-nums stagger-grid">
         <Card isKpi className="border-l-amber-500 bg-gradient-to-br from-amber-50/80 to-white/90 border-amber-200/60">
           <CardHeader className="pb-1.5">
             <CardTitle className="text-xs font-sans uppercase tracking-wider text-amber-800 flex items-center gap-1.5">

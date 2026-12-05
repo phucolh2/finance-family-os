@@ -73,7 +73,7 @@ export const Modal: React.FC<ModalProps> = ({
       {/* Blurred dark overlay */}
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-black/50 backdrop-blur-sm"
+        className="absolute inset-0 bg-black/50 backdrop-blur-sm animate-backdrop-in"
       />
 
       {/* Dialog panel */}

@@ -432,7 +432,7 @@ export const ChildCostEstimator: React.FC = () => {
       </Card>
 
       {/* KPI Highlights */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4 stagger-grid">
         <Card isKpi className="border-l-family-accent">
           <CardHeader>
             <CardDescription className="uppercase tracking-wider font-bold text-xs flex items-center gap-1.5">

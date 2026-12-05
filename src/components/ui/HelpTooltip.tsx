@@ -43,14 +43,14 @@ export const HelpTooltip: React.FC<HelpTooltipProps> = ({
   }, [visible, position]);
 
   const positionClasses = {
-    top: 'bottom-full left-1/2 -translate-x-1/2 mb-2',
-    bottom: 'top-full left-1/2 -translate-x-1/2 mt-2',
-    left: 'right-full top-1/2 -translate-y-1/2 mr-2',
-    right: 'left-full top-1/2 -translate-y-1/2 ml-2',
-    'bottom-right': 'top-full right-0 mt-2',
-    'bottom-left': 'top-full left-0 mt-2',
-    'top-right': 'bottom-full right-0 mb-2',
-    'top-left': 'bottom-full left-0 mb-2',
+    top: 'bottom-full left-1/2 -translate-x-1/2 mb-2 origin-bottom',
+    bottom: 'top-full left-1/2 -translate-x-1/2 mt-2 origin-top',
+    left: 'right-full top-1/2 -translate-y-1/2 mr-2 origin-right',
+    right: 'left-full top-1/2 -translate-y-1/2 ml-2 origin-left',
+    'bottom-right': 'top-full right-0 mt-2 origin-top-right',
+    'bottom-left': 'top-full left-0 mt-2 origin-top-left',
+    'top-right': 'bottom-full right-0 mb-2 origin-bottom-right',
+    'top-left': 'bottom-full left-0 mb-2 origin-bottom-left',
   };
 
   const themeClasses = theme === 'dark'
@@ -74,14 +74,14 @@ export const HelpTooltip: React.FC<HelpTooltipProps> = ({
       role="button"
       aria-expanded={visible}
     >
-      <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-family-accent/8 group-hover:bg-family-accent/15 transition-colors">
+      <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-family-accent/8 group-hover:bg-family-accent/18 group-hover:scale-110 transition">
         <HelpCircle className={`w-3.5 h-3.5 text-family-textLight group-hover:text-family-accent transition-colors cursor-help ${iconClassName}`} />
       </span>
 
       <div
         style={shiftX !== 0 ? { marginLeft: `${shiftX}px` } : undefined}
-        className={`absolute z-50 w-64 sm:w-72 p-3.5 rounded-2xl text-xs font-normal leading-relaxed transition-all duration-150 ease-out origin-top text-left normal-case tracking-normal ${themeClasses} ${positionClasses[position]} ${
-          visible ? 'opacity-100 scale-100 translate-y-0 pointer-events-auto' : 'opacity-0 scale-95 translate-y-1 pointer-events-none'
+        className={`tooltip-spring absolute z-50 w-64 sm:w-72 p-3.5 rounded-2xl text-xs font-normal leading-relaxed text-left normal-case tracking-normal ${themeClasses} ${positionClasses[position]} ${
+          visible ? 'opacity-100 scale-100 translate-y-0 pointer-events-auto' : 'opacity-0 scale-90 translate-y-1 pointer-events-none'
         }`}
       >
         {text}

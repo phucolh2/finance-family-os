@@ -14,7 +14,7 @@ export const Button: React.FC<ButtonProps> = ({
   ...props
 }) => {
   const baseStyle =
-    'inline-flex items-center justify-center font-sans font-semibold rounded-xl transition duration-150 cursor-pointer select-none active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-offset-1 disabled:opacity-50 disabled:pointer-events-none';
+    'inline-flex items-center justify-center font-sans font-semibold rounded-xl btn-spring cursor-pointer select-none hover:-translate-y-0.5 active:scale-[0.96] active:translate-y-0 focus:outline-none focus:ring-2 focus:ring-offset-1 disabled:opacity-50 disabled:pointer-events-none';
 
   const variants = {
     primary:

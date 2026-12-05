@@ -177,8 +177,27 @@ html {
     0 4px 12px -4px rgba(92, 61, 33, 0.05);
 }
 
+@property --ring-value {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
 .glass-panel-interactive {
-  transition: translate 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.2s ease;
+  position: relative;
+  transition-property: translate, scale, border-color, box-shadow, background-color;
+  transition-duration: 0.28s, 0.22s, 0.2s, 0.22s, 0.2s;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1), ease-out, ease, ease, ease;
+}
+
+@supports (animation-timing-function: linear(0, 1)) {
+  .glass-panel-interactive {
+    transition-timing-function: linear(0, 0.45 15%, 1.06 38%, 0.98 60%, 1.01 80%, 1), ease-out, ease, ease, ease;
+  }
+}
+
+.glass-panel-interactive:where(:hover, :focus-within) {
+  z-index: 20;
 }
 
 .glass-panel-interactive:hover {
@@ -188,10 +207,58 @@ html {
     0 1px 0 0 rgba(255, 255, 255, 0.95) inset,
     0 16px 36px -8px rgba(92, 61, 33, 0.12),
     0 4px 12px -4px rgba(92, 61, 33, 0.06);
+}
 
-  /* Lift only when motion is welcome; shadow/border feedback stays for everyone */
-  @media (prefers-reduced-motion: no-preference) {
-    translate: 0 -2px;
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .glass-panel-interactive {
+    translate: 0 0;
+    scale: 1;
+  }
+  .glass-panel-interactive:hover {
+    translate: 0 -3px;
+  }
+  .glass-panel-interactive.cursor-pointer:active {
+    translate: 0 -1px;
+    scale: 0.992;
+  }
+}
+
+/* ─── Tactile spring controls & natural tooltip popovers ─ */
+.btn-spring {
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform;
+  transition-duration: 0.16s, 0.16s, 0.16s, 0.2s, 0.15s, 0.24s;
+  transition-timing-function: ease, ease, ease, ease, ease, ease-out;
+}
+
+@supports (animation-timing-function: linear(0, 1)) {
+  .btn-spring {
+    transition-timing-function: ease, ease, ease, ease, ease, linear(0, 0.5 18%, 1.08 42%, 0.98 66%, 1.01 84%, 1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-spring {
+    transition-property: color, background-color, border-color, box-shadow, opacity;
+  }
+}
+
+.tooltip-spring {
+  transition-property: opacity, transform;
+  transition-duration: 0.16s, 0.22s;
+  transition-timing-function: ease-out, ease-out;
+}
+
+@supports (animation-timing-function: linear(0, 1)) {
+  .tooltip-spring {
+    transition-timing-function: ease-out, linear(0, 0.45 15%, 1.08 35%, 0.97 55%, 1.01 75%, 1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tooltip-spring {
+    transition-property: opacity;
+    transition-duration: 0.12s;
+    transition-timing-function: ease-out;
   }
 }
 
@@ -302,6 +369,153 @@ html {
   .slide-in-from-top-4 { --enter-translate-y: -1rem; }
 }
 
+.animate-backdrop-in {
+  animation: fadeOnly 0.2s ease-out backwards;
+}
+
+/* ─── Cascading Sibling Grid Reveal (sibling-index() + nth-child fallback) ── */
+@media (prefers-reduced-motion: reduce) {
+  .stagger-grid > * {
+    animation: fadeOnly 0.2s ease-out backwards;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .stagger-grid > * {
+    --stagger-step: 45ms;
+    animation: fadeSlideUp 0.42s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+
+  @supports (animation-delay: calc(sibling-index() * 0.1s)) {
+    .stagger-grid > * {
+      animation-delay: calc(min(sibling-index() - 1, 8) * var(--stagger-step));
+    }
+  }
+
+  @supports not (animation-delay: calc(sibling-index() * 0.1s)) {
+    .stagger-grid > *:nth-child(2) { animation-delay: 45ms; }
+    .stagger-grid > *:nth-child(3) { animation-delay: 90ms; }
+    .stagger-grid > *:nth-child(4) { animation-delay: 135ms; }
+    .stagger-grid > *:nth-child(5) { animation-delay: 180ms; }
+    .stagger-grid > *:nth-child(6) { animation-delay: 225ms; }
+    .stagger-grid > *:nth-child(7) { animation-delay: 270ms; }
+    .stagger-grid > *:nth-child(8) { animation-delay: 315ms; }
+    .stagger-grid > *:nth-child(n+9) { animation-delay: 360ms; }
+  }
+}
+
+/* ─── Scroll-Driven Reveals & Sticky Header Elevation (Progressive Enhancement) ──
+   Only apply .scroll-reveal to modal-free leaf cards/sections. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
+    @keyframes scrollCardEnter {
+      from {
+        opacity: 0.4;
+        translate: 0 18px;
+        scale: 0.985;
+      }
+      to {
+        opacity: 1;
+        translate: 0 0;
+        scale: 1;
+      }
+    }
+
+    .scroll-reveal {
+      animation: scrollCardEnter auto linear both;
+      animation-timeline: view(block);
+      animation-range: entry 0% entry 24%;
+    }
+  }
+
+  @supports ((animation-timeline: scroll()) and (animation-range: 0% 100%) and (timeline-scope: --main-scroll)) {
+    .scroll-timeline-scope {
+      timeline-scope: --main-scroll;
+    }
+
+    .main-scroll-timeline {
+      scroll-timeline: --main-scroll block;
+    }
+
+    @keyframes headerScrollDepth {
+      from {
+        box-shadow: 0 0 0 rgba(92, 61, 33, 0);
+        border-bottom-color: rgba(217, 119, 6, 0.12);
+      }
+      to {
+        box-shadow: 0 8px 24px -10px rgba(92, 61, 33, 0.14);
+        border-bottom-color: rgba(217, 119, 6, 0.22);
+      }
+    }
+
+    .scroll-elevated-header {
+      animation: headerScrollDepth auto linear both;
+      animation-timeline: --main-scroll;
+      animation-range: 0px 48px;
+    }
+  }
+}
+
+/* ─── Semantic Circular Progress Ring (<progress>) ────── */
+.progress-ring-wrapper {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+progress.health-progress-ring {
+  appearance: none;
+  -webkit-appearance: none;
+  --ring-size: 38px;
+  --ring-thickness: 4px;
+  --ring-track: rgba(234, 179, 8, 0.18);
+  --ring-color: #ca8a04;
+  width: var(--ring-size);
+  height: var(--ring-size);
+  border-radius: 50%;
+  background: conic-gradient(
+    var(--ring-color) calc(var(--ring-value) * 1%),
+    var(--ring-track) 0
+  );
+  background-clip: border-area;
+  border: var(--ring-thickness) solid transparent;
+  background-origin: border-box;
+  transition: --ring-value 0s ease-out;
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition-duration: 0.7s;
+  }
+
+  @media (forced-colors: active) {
+    forced-color-adjust: none;
+    --ring-color: CanvasText;
+    --ring-track: Canvas;
+  }
+}
+
+progress.health-progress-ring::-webkit-progress-bar,
+progress.health-progress-ring::-webkit-progress-value,
+progress.health-progress-ring::-moz-progress-bar {
+  display: none;
+  background: none;
+}
+
+@supports not (background-clip: border-area) {
+  progress.health-progress-ring {
+    mask-image: radial-gradient(
+      transparent calc(50% - var(--ring-thickness)),
+      black calc(50% - var(--ring-thickness) + 0.5px)
+    );
+    border: 0;
+  }
+}
+
+.progress-ring-content {
+  position: absolute;
+  pointer-events: none;
+}
+
 /* ─── Professional Modal Animations ──────────────────── */
 
 /* Mobile: slide up from the bottom */
@@ -357,6 +571,11 @@ html {
   .animate-bounce { animation: reducedPulse 2s ease-in-out infinite; }
   /* Busy spinners still communicate progress, just more calmly */
   .animate-spin { animation-duration: 2.5s; }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
 }
 
 /* ─── Keyboard focus ring for controls ───────────────────

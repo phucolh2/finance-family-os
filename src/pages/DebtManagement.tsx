@@ -191,7 +191,7 @@ export const DebtManagement: React.FC = () => {
                 </CardContent>
             </Card>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 stagger-grid">
                 <Card isKpi className="border-l-red-500 bg-white/90 border-family-accent/10">
                     <CardHeader className="pb-2">
                         <CardTitle className="text-xs font-sans uppercase tracking-wider text-family-textMuted flex items-center gap-2">
@@ -257,7 +257,7 @@ export const DebtManagement: React.FC = () => {
                                 </div>
                                 <div className="w-full bg-gray-700 h-2.5 rounded-full overflow-hidden">
                                     <div 
-                                        className={`h-2.5 rounded-full ${housingDTI <= 28 ? 'bg-emerald-500' : 'bg-red-500'}`} 
+                                        className={`h-2.5 rounded-full transition-all duration-700 ease-out ${housingDTI <= 28 ? 'bg-emerald-500' : 'bg-red-500'}`} 
                                         style={{ width: `${Math.min(housingDTI, 100)}%` }}
                                     ></div>
                                 </div>
@@ -271,7 +271,7 @@ export const DebtManagement: React.FC = () => {
                                 </div>
                                 <div className="w-full bg-gray-700 h-2.5 rounded-full overflow-hidden">
                                     <div 
-                                        className={`h-2.5 rounded-full ${totalDTI <= 36 ? 'bg-emerald-500' : totalDTI <= 50 ? 'bg-yellow-500' : 'bg-red-500'}`} 
+                                        className={`h-2.5 rounded-full transition-all duration-700 ease-out ${totalDTI <= 36 ? 'bg-emerald-500' : totalDTI <= 50 ? 'bg-yellow-500' : 'bg-red-500'}`} 
                                         style={{ width: `${Math.min(totalDTI, 100)}%` }}
                                     ></div>
                                 </div>
@@ -299,7 +299,7 @@ export const DebtManagement: React.FC = () => {
                                     </div>
                                 </div>
                                 <div className="w-full bg-gray-700 h-3 rounded-full overflow-hidden">
-                                    <div className="h-3 rounded-full bg-gradient-to-r from-emerald-600 to-emerald-400" style={{ width: `${debtProgressPercent}%` }}></div>
+                                    <div className="h-3 rounded-full bg-gradient-to-r from-emerald-600 to-emerald-400 transition-all duration-700 ease-out" style={{ width: `${debtProgressPercent}%` }}></div>
                                 </div>
                             </CardContent>
                         </Card>

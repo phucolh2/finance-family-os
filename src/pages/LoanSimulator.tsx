@@ -185,7 +185,7 @@ export const LoanSimulator: React.FC = () => {
         {/* Right Column: Output */}
         <div className="lg:col-span-2 space-y-6">
           {/* Summary KPIs */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 stagger-grid">
             <Card isKpi className="border-l-blue-500">
               <CardHeader className="p-4">
                 <CardTitle className="text-xs text-family-textMuted uppercase">Tiền phải trả tháng đầu</CardTitle>

@@ -246,7 +246,7 @@ export const QuickNoteModal: React.FC<QuickNoteModalProps> = ({ isOpen, onClose 
       onClick={onClose}
     >
       <div
-        className="w-full sm:max-w-2xl h-[85dvh] sm:h-auto sm:max-h-[85vh] bg-[#faf7f2] rounded-t-3xl sm:rounded-3xl border border-family-accent/20 shadow-family-md flex flex-col overflow-hidden"
+        className="w-full sm:max-w-2xl h-[85dvh] sm:h-auto sm:max-h-[85vh] bg-[#faf7f2] rounded-t-3xl sm:rounded-3xl border border-family-accent/20 shadow-family-md flex flex-col overflow-hidden animate-modal-in"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Minimal Header */}

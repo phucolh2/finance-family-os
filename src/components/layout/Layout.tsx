@@ -67,11 +67,11 @@ export const Layout: React.FC<LayoutProps> = ({ activeTab, setActiveTab, childre
         )}
 
         {/* Right Workspace Column (Unified Header + Scrollable Content) */}
-        <div className="flex-1 flex flex-col h-full min-w-0 overflow-hidden">
+        <div className="flex-1 flex flex-col h-full min-w-0 overflow-hidden scroll-timeline-scope">
           {/* Unified Crisp Top Command Bar (Mobile + Desktop) */}
           <header
             style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 0.45rem)' }}
-            className="shrink-0 bg-white/92 backdrop-blur-xl border-b border-family-accent/12 px-3 sm:px-5 md:px-8 pb-2 flex items-center justify-between gap-2 z-30 select-none print:hidden"
+            className="shrink-0 bg-white/92 backdrop-blur-xl border-b border-family-accent/12 px-3 sm:px-5 md:px-8 pb-2 flex items-center justify-between gap-2 z-30 select-none scroll-elevated-header print:hidden"
           >
             {/* Left: Mobile Menu / Desktop Collapse + Current Screen */}
             <div className="flex items-center gap-2 min-w-0">
@@ -87,10 +87,14 @@ export const Layout: React.FC<LayoutProps> = ({ activeTab, setActiveTab, childre
               <button
                 type="button"
                 onClick={() => setIsSidebarCollapsed(prev => !prev)}
-                className="hidden md:flex p-1.5 rounded-xl bg-family-bgDark/50 hover:bg-family-bgDark border border-family-accent/15 text-family-textMuted hover:text-family-accent transition cursor-pointer shrink-0"
+                className="group hidden md:flex p-1.5 rounded-xl bg-family-bgDark/50 hover:bg-family-bgDark border border-family-accent/15 text-family-textMuted hover:text-family-accent btn-spring active:scale-95 cursor-pointer shrink-0"
                 title={isSidebarCollapsed ? 'Mở rộng thanh danh mục' : 'Thu gọn thanh danh mục'}
               >
-                {isSidebarCollapsed ? <PanelLeftOpen className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
+                {isSidebarCollapsed ? (
+                  <PanelLeftOpen className="w-4 h-4 group-hover:scale-110 transition-transform duration-150" />
+                ) : (
+                  <PanelLeftClose className="w-4 h-4 group-hover:scale-110 transition-transform duration-150" />
+                )}
               </button>
 
               <div className="flex items-center gap-1.5 min-w-0">
@@ -111,10 +115,10 @@ export const Layout: React.FC<LayoutProps> = ({ activeTab, setActiveTab, childre
               <button
                 type="button"
                 onClick={() => setIsCopilotOpen(prev => !prev)}
-                className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full bg-indigo-50/90 hover:bg-indigo-100/90 border border-indigo-200/80 text-indigo-900 transition cursor-pointer active:scale-95 shadow-2xs"
+                className="group inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full bg-indigo-50/90 hover:bg-indigo-100/90 border border-indigo-200/80 text-indigo-900 btn-spring cursor-pointer active:scale-95 shadow-2xs"
                 title="Trợ lý Gia đình AI"
               >
-                <Bot className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+                <Bot className="w-3.5 h-3.5 text-indigo-600 shrink-0 group-hover:scale-110 group-hover:-rotate-6 transition-transform duration-150" />
                 <span className="text-[11px] font-bold">AI</span>
                 <span className="hidden lg:inline text-[11px] font-bold">Trợ lý</span>
               </button>
@@ -124,7 +128,7 @@ export const Layout: React.FC<LayoutProps> = ({ activeTab, setActiveTab, childre
           </header>
 
           {/* Main Scrollable Viewport */}
-          <main className="flex-1 overflow-y-auto overflow-x-hidden relative print:overflow-visible print:p-0 print:m-0">
+          <main className="flex-1 overflow-y-auto overflow-x-hidden relative main-scroll-timeline print:overflow-visible print:p-0 print:m-0">
             <div
               style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 5.25rem)' }}
               className="max-w-6xl mx-auto px-3 pt-3 sm:px-5 sm:pt-4 md:px-8 md:pt-6 md:pb-12 print:pb-0 print:px-0 print:pt-0 print:max-w-none"
@@ -148,11 +152,11 @@ export const Layout: React.FC<LayoutProps> = ({ activeTab, setActiveTab, childre
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex flex-col items-center justify-center gap-0.5 py-1 px-2.5 rounded-xl transition cursor-pointer min-w-[58px] ${
+                className={`flex flex-col items-center justify-center gap-0.5 py-1 px-2.5 rounded-xl btn-spring active:scale-95 cursor-pointer min-w-[58px] ${
                   isActive ? 'text-family-accent font-bold' : 'text-family-textMuted hover:text-family-text font-medium'
                 }`}
               >
-                <span className={`px-2.5 py-0.5 rounded-full transition-colors ${isActive ? 'bg-family-accent/12' : ''}`}>
+                <span className={`px-2.5 py-0.5 rounded-full transition ${isActive ? 'bg-family-accent/14 scale-105' : ''}`}>
                   <Icon className="w-4 h-4" />
                 </span>
                 <span className="text-[10px] leading-tight">{tab.label}</span>

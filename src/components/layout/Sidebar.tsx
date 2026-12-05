@@ -30,7 +30,6 @@ import {
   Compass,
   Search,
   ChevronDown,
-  ChevronRight,
 } from 'lucide-react';
 
 export interface SidebarProps {
@@ -184,7 +183,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
 
         <div className={`relative z-10 flex items-center ${isCollapsed ? 'justify-center w-full' : 'gap-3'}`}>
-          <div className="w-10 h-10 rounded-2xl ring-2 ring-white/80 overflow-hidden shadow-sm shrink-0">
+          <div className="w-10 h-10 rounded-2xl ring-2 ring-white/80 overflow-hidden shadow-sm shrink-0 hover:scale-105 transition-transform duration-200">
             <img src="/images/couple_avatar.jpg" alt="Family Avatar" className="w-full h-full object-cover" />
           </div>
           {!isCollapsed && (
@@ -261,9 +260,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 >
                   <span>{group.title}</span>
                   {!normalizedQuery && (
-                    isGroupClosed
-                      ? <ChevronRight className="w-3 h-3 opacity-60" />
-                      : <ChevronDown className="w-3 h-3 opacity-60" />
+                    <ChevronDown className={`w-3 h-3 opacity-60 transition-transform duration-200 ${isGroupClosed ? '-rotate-90' : ''}`} />
                   )}
                 </button>
               )}
@@ -276,7 +273,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     key={item.id}
                     onClick={() => { handleItemClick(item.id); }}
                     title={isCollapsed ? item.name : undefined}
-                    className={`w-full flex items-center ${
+                    className={`group w-full flex items-center ${
                       isCollapsed ? 'justify-center px-2 py-2.5' : 'gap-2.5 px-2.5 py-2'
                     } text-xs font-semibold rounded-xl transition-all duration-150 cursor-pointer relative ${
                       isActive
@@ -285,9 +282,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     }`}
                   >
                     <span className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition duration-150 ${
-                      isActive ? 'bg-white/20' : item.bg
+                      isActive ? 'bg-white/20' : `${item.bg} group-hover:scale-105`
                     }`}>
-                      <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-white' : item.color}`} />
+                      <Icon className={`w-3.5 h-3.5 transition-transform duration-150 ${isActive ? 'text-white' : `${item.color} group-hover:scale-110`}`} />
                     </span>
                     {!isCollapsed && (
                       <span className="flex-1 text-left truncate">{item.name}</span>
@@ -309,8 +306,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       {/* Footer Badge */}
       <div className="p-3 border-t border-family-accent/10 mt-auto shrink-0">
-        <div className="flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl bg-white/65 border border-family-accent/12 shadow-2xs text-[10px] text-family-textLight font-medium">
-          <Sparkles className="w-3.5 h-3.5 text-family-accent shrink-0" />
+        <div className="group flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl bg-white/65 border border-family-accent/12 shadow-2xs text-[10px] text-family-textLight font-medium">
+          <Sparkles className="w-3.5 h-3.5 text-family-accent shrink-0 group-hover:rotate-12 group-hover:scale-110 transition-transform duration-200" />
           {!isCollapsed && (
             <span>Finance Family OS <span className="font-bold text-family-accent">v2.0</span></span>
           )}

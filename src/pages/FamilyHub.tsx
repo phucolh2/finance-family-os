@@ -196,7 +196,7 @@ const ModuleCard: React.FC<{ module: SubModule; onClick: () => void }> = ({ modu
       className={`group w-full text-left p-4 sm:p-5 rounded-2xl border ${module.borderColor} ${module.bg} hover:shadow-md transition duration-200 hover:-translate-y-0.5 active:translate-y-0 cursor-pointer`}
     >
       <div className="flex items-start gap-3">
-        <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 bg-white shadow-sm border ${module.borderColor}`}>
+        <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 bg-white shadow-sm border ${module.borderColor} group-hover:scale-110 group-hover:-rotate-3 transition-transform duration-200`}>
           <Icon className={`w-5 h-5 ${module.color}`} />
         </div>
         <div className="flex-1 min-w-0">
@@ -327,7 +327,7 @@ export const FamilyHub: React.FC = () => {
       </p>
 
       {/* Module Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+      <div key={activeTab} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 stagger-grid">
         {currentTab.modules.map(module => (
           <ModuleCard
             key={module.id}

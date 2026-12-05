@@ -239,12 +239,13 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
 
   // Health score evaluation label
   const getHealthLabel = (score: number) => {
-    if (score >= 80) return { label: 'Tối ưu / Xuất sắc', color: 'text-green-700 bg-green-50' };
-    if (score >= 60) return { label: 'An toàn / Khá', color: 'text-teal-700 bg-teal-50' };
-    if (score >= 40) return { label: 'Cần cải thiện', color: 'text-amber-700 bg-amber-50' };
-    return { label: 'Cảnh báo rủi ro', color: 'text-red-600 bg-red-50' };
+    if (score >= 80) return { label: 'Tối ưu / Xuất sắc', color: 'text-green-700 bg-green-50', ringColor: '#16a34a', trackColor: 'rgba(22, 163, 74, 0.16)' };
+    if (score >= 60) return { label: 'An toàn / Khá', color: 'text-teal-700 bg-teal-50', ringColor: '#0d9488', trackColor: 'rgba(13, 148, 136, 0.16)' };
+    if (score >= 40) return { label: 'Cần cải thiện', color: 'text-amber-700 bg-amber-50', ringColor: '#d97706', trackColor: 'rgba(217, 119, 6, 0.18)' };
+    return { label: 'Cảnh báo rủi ro', color: 'text-red-600 bg-red-50', ringColor: '#dc2626', trackColor: 'rgba(220, 38, 38, 0.16)' };
   };
   const healthMeta = getHealthLabel(healthScore);
+  const clampedHealthScore = Math.max(0, Math.min(100, healthScore));
 
   // SVG Circular progress configurations
   // const radius = 22;
@@ -293,9 +294,9 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
 
       {/* Monthly Report Quick Link Banner */}
       {onNavigate && (
-        <div className="flex items-center justify-between p-3.5 rounded-2xl bg-gradient-to-r from-emerald-500/10 via-teal-500/10 to-indigo-500/10 border border-emerald-500/20 backdrop-blur-sm print:hidden">
+        <div className="group flex items-center justify-between p-3.5 rounded-2xl bg-gradient-to-r from-emerald-500/10 via-teal-500/10 to-indigo-500/10 border border-emerald-500/20 hover:border-emerald-500/35 hover:shadow-md backdrop-blur-sm transition print:hidden">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-700 flex items-center justify-center font-bold shrink-0">
+            <div className="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-700 flex items-center justify-center font-bold shrink-0 group-hover:scale-110 group-hover:-rotate-3 transition-transform duration-200">
               <FileSpreadsheet className="w-4 h-4" />
             </div>
             <div>
@@ -310,19 +311,19 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
           </div>
           <button
             onClick={() => onNavigate('monthly_report')}
-            className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition shadow-2xs hover:shadow-xs cursor-pointer flex items-center gap-1 shrink-0 ml-2"
+            className="group/btn px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold btn-spring active:scale-95 shadow-2xs hover:shadow-xs cursor-pointer flex items-center gap-1 shrink-0 ml-2"
           >
             <span>Mở báo cáo</span>
-            <ChevronRight className="w-3.5 h-3.5" />
+            <ChevronRight className="w-3.5 h-3.5 group-hover/btn:translate-x-0.5 transition-transform duration-150" />
           </button>
         </div>
       )}
 
       {/* KPI & Health Score Row */}
-      <div className="grid grid-cols-2 md:grid-cols-3 print:grid-cols-3 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-3 print:grid-cols-3 gap-4 stagger-grid">
         {/* Income Card */}
-        <Card isKpi className="border-l-family-accent overflow-hidden relative bg-gradient-to-br from-amber-50/80 to-white/70 backdrop-blur-md shadow-sm">
-          <div className="absolute top-0 right-0 w-20 h-20 bg-amber-400/10 rounded-full -translate-y-4 translate-x-4" />
+        <Card isKpi className="group border-l-family-accent overflow-hidden relative bg-gradient-to-br from-amber-50/80 to-white/70 backdrop-blur-md shadow-sm">
+          <div className="absolute top-0 right-0 w-20 h-20 bg-amber-400/10 rounded-full -translate-y-4 translate-x-4 group-hover:scale-125 transition-transform duration-500" />
           <CardContent className="p-4 flex flex-col justify-between h-24 relative z-10">
             <div className="flex items-start justify-between">
               <span className="text-[10px] font-bold text-amber-700/80 uppercase tracking-wider flex items-center gap-1.5">
@@ -330,10 +331,10 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
                 Khoản thu
               </span>
               <div className="flex items-center gap-1">
-                <button onClick={() => { setExplanationId('permanent_income_hypothesis'); }} className="shrink-0 text-amber-500/70 hover:text-amber-600 transition-colors" title="Giải thích ý nghĩa">
+                <button onClick={() => { setExplanationId('permanent_income_hypothesis'); }} className="shrink-0 text-amber-500/70 hover:text-amber-600 transition-colors cursor-pointer" title="Giải thích ý nghĩa">
                   <Info className="w-3.5 h-3.5" />
                 </button>
-                <span className="w-8 h-8 rounded-xl bg-amber-500/15 flex items-center justify-center shrink-0">
+                <span className="w-8 h-8 rounded-xl bg-amber-500/15 flex items-center justify-center shrink-0 group-hover:scale-110 group-hover:-rotate-3 transition-transform duration-200">
                   <Wallet className="w-4 h-4 text-amber-600" />
                 </span>
               </div>
@@ -348,8 +349,8 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
         </Card>
 
         {/* Investment Card */}
-        <Card isKpi className="border-l-green overflow-hidden relative bg-gradient-to-br from-emerald-50/80 to-white/70 backdrop-blur-md shadow-sm">
-          <div className="absolute top-0 right-0 w-20 h-20 bg-emerald-400/10 rounded-full -translate-y-4 translate-x-4" />
+        <Card isKpi className="group border-l-green overflow-hidden relative bg-gradient-to-br from-emerald-50/80 to-white/70 backdrop-blur-md shadow-sm">
+          <div className="absolute top-0 right-0 w-20 h-20 bg-emerald-400/10 rounded-full -translate-y-4 translate-x-4 group-hover:scale-125 transition-transform duration-500" />
           <CardContent className="p-4 flex flex-col justify-between h-24 relative z-10">
             <div className="flex items-start justify-between">
               <span className="text-[10px] font-bold text-emerald-700/80 uppercase tracking-wider flex items-center gap-1.5">
@@ -357,10 +358,10 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
                 Khoản đầu tư
               </span>
               <div className="flex items-center gap-1">
-                <button onClick={() => { setExplanationId('modern_portfolio_theory'); }} className="shrink-0 text-emerald-500/70 hover:text-emerald-600 transition-colors" title="Giải thích ý nghĩa">
+                <button onClick={() => { setExplanationId('modern_portfolio_theory'); }} className="shrink-0 text-emerald-500/70 hover:text-emerald-600 transition-colors cursor-pointer" title="Giải thích ý nghĩa">
                   <Info className="w-3.5 h-3.5" />
                 </button>
-                <span className="w-8 h-8 rounded-xl bg-emerald-500/15 flex items-center justify-center shrink-0">
+                <span className="w-8 h-8 rounded-xl bg-emerald-500/15 flex items-center justify-center shrink-0 group-hover:scale-110 group-hover:-rotate-3 transition-transform duration-200">
                   <TrendingUp className="w-4 h-4 text-emerald-600" />
                 </span>
               </div>
@@ -375,8 +376,8 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
         </Card>
 
         {/* Expense Card */}
-        <Card isKpi className="border-l-teal overflow-hidden relative bg-gradient-to-br from-teal-50/80 to-white/70 backdrop-blur-md shadow-sm">
-          <div className="absolute top-0 right-0 w-20 h-20 bg-teal-400/10 rounded-full -translate-y-4 translate-x-4" />
+        <Card isKpi className="group border-l-teal overflow-hidden relative bg-gradient-to-br from-teal-50/80 to-white/70 backdrop-blur-md shadow-sm">
+          <div className="absolute top-0 right-0 w-20 h-20 bg-teal-400/10 rounded-full -translate-y-4 translate-x-4 group-hover:scale-125 transition-transform duration-500" />
           <CardContent className="p-4 flex flex-col justify-between h-24 relative z-10">
             <div className="flex items-start justify-between">
               <span className="text-[10px] font-bold text-teal-700/80 uppercase tracking-wider flex items-center gap-1.5">
@@ -384,10 +385,10 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
                 Khoản chi
               </span>
               <div className="flex items-center gap-1">
-                <button onClick={() => { setExplanationId('harvard_study'); }} className="shrink-0 text-teal-500/70 hover:text-teal-600 transition-colors" title="Giải thích ý nghĩa">
+                <button onClick={() => { setExplanationId('harvard_study'); }} className="shrink-0 text-teal-500/70 hover:text-teal-600 transition-colors cursor-pointer" title="Giải thích ý nghĩa">
                   <Info className="w-3.5 h-3.5" />
                 </button>
-                <span className="w-8 h-8 rounded-xl bg-teal-500/15 flex items-center justify-center shrink-0">
+                <span className="w-8 h-8 rounded-xl bg-teal-500/15 flex items-center justify-center shrink-0 group-hover:scale-110 group-hover:-rotate-3 transition-transform duration-200">
                   <BadgeDollarSign className="w-4 h-4 text-teal-600" />
                 </span>
               </div>
@@ -402,8 +403,8 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
         </Card>
 
         {/* Savings Rate Card */}
-        <Card isKpi className="border-l-purple overflow-hidden relative bg-gradient-to-br from-violet-50/80 to-white/70 backdrop-blur-md shadow-sm">
-          <div className="absolute top-0 right-0 w-20 h-20 bg-violet-400/10 rounded-full -translate-y-4 translate-x-4" />
+        <Card isKpi className="group border-l-purple overflow-hidden relative bg-gradient-to-br from-violet-50/80 to-white/70 backdrop-blur-md shadow-sm">
+          <div className="absolute top-0 right-0 w-20 h-20 bg-violet-400/10 rounded-full -translate-y-4 translate-x-4 group-hover:scale-125 transition-transform duration-500" />
           <CardContent className="p-4 flex flex-col justify-between h-24 relative z-10">
             <div className="flex items-start justify-between">
               <span className="text-[10px] font-bold text-violet-700/80 uppercase tracking-wider flex items-center gap-1.5">
@@ -411,10 +412,10 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
                 Tỷ lệ tích lũy
               </span>
               <div className="flex items-center gap-1">
-                <button onClick={() => { setExplanationId('trinity_study'); }} className="shrink-0 text-violet-500/70 hover:text-violet-600 transition-colors" title="Giải thích ý nghĩa">
+                <button onClick={() => { setExplanationId('trinity_study'); }} className="shrink-0 text-violet-500/70 hover:text-violet-600 transition-colors cursor-pointer" title="Giải thích ý nghĩa">
                   <Info className="w-3.5 h-3.5" />
                 </button>
-                <span className="w-8 h-8 rounded-xl bg-violet-500/15 flex items-center justify-center shrink-0">
+                <span className="w-8 h-8 rounded-xl bg-violet-500/15 flex items-center justify-center shrink-0 group-hover:scale-110 group-hover:-rotate-3 transition-transform duration-200">
                   <ArrowRightLeft className="w-4 h-4 text-violet-600" />
                 </span>
               </div>
@@ -431,8 +432,8 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
         </Card>
 
         {/* PCF Card */}
-        <Card isKpi className="border-l-blue overflow-hidden relative bg-gradient-to-br from-blue-50/80 to-white/70 backdrop-blur-md shadow-sm">
-          <div className="absolute top-0 right-0 w-20 h-20 bg-blue-400/10 rounded-full -translate-y-4 translate-x-4" />
+        <Card isKpi className="group border-l-blue overflow-hidden relative bg-gradient-to-br from-blue-50/80 to-white/70 backdrop-blur-md shadow-sm">
+          <div className="absolute top-0 right-0 w-20 h-20 bg-blue-400/10 rounded-full -translate-y-4 translate-x-4 group-hover:scale-125 transition-transform duration-500" />
           <CardContent className="p-4 flex flex-col justify-between h-24 relative z-10">
             <div className="flex items-start justify-between">
               <span className="text-[10px] font-bold text-blue-700/80 uppercase tracking-wider flex items-center gap-1.5">
@@ -440,10 +441,10 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
                 Thụ động
               </span>
               <div className="flex items-center gap-1">
-                <button onClick={() => { setExplanationId('trinity_study'); }} className="shrink-0 text-blue-500/70 hover:text-blue-600 transition-colors" title="Giải thích ý nghĩa">
+                <button onClick={() => { setExplanationId('trinity_study'); }} className="shrink-0 text-blue-500/70 hover:text-blue-600 transition-colors cursor-pointer" title="Giải thích ý nghĩa">
                   <Info className="w-3.5 h-3.5" />
                 </button>
-                <span className="w-8 h-8 rounded-xl bg-blue-500/15 flex items-center justify-center shrink-0">
+                <span className="w-8 h-8 rounded-xl bg-blue-500/15 flex items-center justify-center shrink-0 group-hover:scale-110 group-hover:-rotate-3 transition-transform duration-200">
                   <Sparkles className="w-4 h-4 text-blue-600" />
                 </span>
               </div>
@@ -458,17 +459,33 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
         </Card>
 
         {/* Health Score Card */}
-        <Card isKpi className="border-l-yellow-600 overflow-hidden relative bg-gradient-to-br from-yellow-50/80 to-white/70 backdrop-blur-md shadow-sm md:col-span-3 lg:col-span-1">
-          <div className="absolute top-0 right-0 w-20 h-20 bg-yellow-400/10 rounded-full -translate-y-4 translate-x-4" />
+        <Card isKpi className="group border-l-yellow-600 overflow-hidden relative bg-gradient-to-br from-yellow-50/80 to-white/70 backdrop-blur-md shadow-sm md:col-span-3 lg:col-span-1">
+          <div className="absolute top-0 right-0 w-20 h-20 bg-yellow-400/10 rounded-full -translate-y-4 translate-x-4 group-hover:scale-125 transition-transform duration-500" />
           <CardContent className="p-4 flex flex-col justify-between h-24 relative z-10">
             <div className="flex items-start justify-between">
               <span className="text-[10px] font-bold text-yellow-700/80 uppercase tracking-wider flex items-center gap-1.5">
                 <HeartPulse className="w-3 h-3 shrink-0" />
                 Sức khỏe TC
               </span>
-              <span className="w-8 h-8 rounded-xl bg-yellow-500/15 flex items-center justify-center shrink-0">
-                <HeartPulse className="w-4 h-4 text-yellow-600" />
-              </span>
+              <div className="progress-ring-wrapper group-hover:scale-110 transition-transform duration-200">
+                <progress
+                  value={clampedHealthScore}
+                  max={100}
+                  aria-label="Điểm sức khỏe tài chính"
+                  aria-valuetext={`${healthScore} trên 100 điểm — ${healthMeta.label}`}
+                  style={{
+                    '--ring-value': clampedHealthScore,
+                    '--ring-color': healthMeta.ringColor,
+                    '--ring-track': healthMeta.trackColor,
+                    '--ring-size': '34px',
+                    '--ring-thickness': '3.5px',
+                  } as React.CSSProperties}
+                  className="health-progress-ring"
+                />
+                <span className="progress-ring-content" aria-hidden="true">
+                  <HeartPulse className="w-3.5 h-3.5 text-yellow-700" />
+                </span>
+              </div>
             </div>
             <div>
               <div className="text-xl font-extrabold text-family-text leading-none flex items-baseline gap-1">
@@ -484,7 +501,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
           <div className="absolute bottom-0 left-0 w-full h-1 bg-yellow-200/60">
             <div 
               className="h-full bg-gradient-to-r from-yellow-400 to-yellow-600 transition-all duration-1000 ease-out" 
-              style={{ width: `${Math.max(0, Math.min(100, healthScore))}%` }}
+              style={{ width: `${clampedHealthScore}%` }}
             />
           </div>
         </Card>
@@ -515,7 +532,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
       {/* Main Dashboard Section: AI Advisor & Flow */}
       <div className="grid grid-cols-1 lg:grid-cols-3 print:grid-cols-3 gap-6">
         {/* AI Advisor Panel */}
-        <Card className="lg:col-span-2 bg-gradient-to-br from-family-bgDark/40 via-family-bgDark/20 to-transparent border-family-accent/15 relative overflow-hidden">
+        <Card className="scroll-reveal lg:col-span-2 bg-gradient-to-br from-family-bgDark/40 via-family-bgDark/20 to-transparent border-family-accent/15 relative overflow-hidden">
           <div className="absolute top-0 right-0 w-32 h-32 bg-family-accent/5 rounded-full filter blur-2xl" />
           <CardHeader className="pb-2">
             <CardTitle className="text-base flex items-center gap-2 text-family-text font-serif">
@@ -597,7 +614,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
         </Card>
 
         {/* Visual Cashflow Breakdown Card (Sankey-like flow) */}
-        <Card className="border-family-accent/15 bg-white/70 shadow-sm flex flex-col justify-between">
+        <Card className="scroll-reveal border-family-accent/15 bg-white/70 shadow-sm flex flex-col justify-between">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-bold uppercase tracking-wider text-family-text flex items-center gap-1.5">
               <span>📊</span> Cấu trúc luồng tiền tháng
@@ -656,7 +673,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
 
       {/* Point-in-Time Net Worth Structure Card */}
       {activeRow && (
-        <Card className="border border-family-accent/15 bg-family-bgDark/35 shadow-sm p-5">
+        <Card className="scroll-reveal border border-family-accent/15 bg-family-bgDark/35 shadow-sm p-5">
           <div className="border-b border-family-accent/10 pb-3 mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
               <h4 className="font-bold text-sm text-family-text uppercase tracking-wider flex items-center gap-2">
@@ -675,51 +692,46 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
           <div className="flex flex-col xl:flex-row gap-6 mt-4">
             {/* Left side: The 6 boxes */}
             <div className="flex-1 flex flex-col justify-between">
-              <div className="grid grid-cols-2 md:grid-cols-3 print:grid-cols-3 gap-3">
-                <div className="bg-family-bgDark/20 p-3 rounded-xl border border-family-accent/5">
+              <div className="grid grid-cols-2 md:grid-cols-3 print:grid-cols-3 gap-3 stagger-grid">
+                <div className="bg-family-bgDark/20 hover:bg-white/70 hover:border-family-accent/20 hover:shadow-xs transition p-3 rounded-xl border border-family-accent/5">
                   <span className="text-[10px] text-family-textMuted font-bold uppercase tracking-wider block">1. Đầu tư dài hạn</span>
                   <span className="text-[15px] font-extrabold text-purple-600 block mt-1">
-                    {formatKpiMoneyVNDMillion(activeRow.portfolio?.assets ? Object.values(activeRow.portfolio.assets).reduce((sum, a) => sum + a.endingBalance, 0) : 0)}
+                    {formatKpiMoneyVNDMillion(valInvest)}
                   </span>
                   <span className="text-[9px] text-family-textMuted mt-0.5 block italic">BĐS, Cổ phiếu, Vàng...</span>
                 </div>
-                <div className="bg-family-bgDark/20 p-3 rounded-xl border border-family-accent/5">
+                <div className="bg-family-bgDark/20 hover:bg-white/70 hover:border-family-accent/20 hover:shadow-xs transition p-3 rounded-xl border border-family-accent/5">
                   <span className="text-[10px] text-family-textMuted font-bold uppercase tracking-wider block">2. Tiền rảnh rỗi</span>
                   <span className="text-[15px] font-extrabold text-teal-600 block mt-1">
-                    {formatKpiMoneyVNDMillion((activeRow.portfolio?.unallocatedEndingBalance || 0) + (activeRow.unallocatedCashBalance || 0))}
+                    {formatKpiMoneyVNDMillion(valIdle)}
                   </span>
                   <span className="text-[9px] text-family-textMuted mt-0.5 block italic">Chưa phân bổ</span>
                 </div>
-                <div className="bg-family-bgDark/20 p-3 rounded-xl border border-family-accent/5">
+                <div className="bg-family-bgDark/20 hover:bg-white/70 hover:border-family-accent/20 hover:shadow-xs transition p-3 rounded-xl border border-family-accent/5">
                   <span className="text-[10px] text-family-textMuted font-bold uppercase tracking-wider block">3. Tiết kiệm</span>
                   <span className="text-[15px] font-extrabold text-amber-600 block mt-1">
-                    {formatKpiMoneyVNDMillion((activeRow.portfolio?.savingsBalance || 0) + (activeRow.savingBalance || 0))}
+                    {formatKpiMoneyVNDMillion(valSaving)}
                   </span>
                   <span className="text-[9px] text-family-textMuted mt-0.5 block italic">Sổ tiết kiệm / Tích lũy</span>
                 </div>
-                <div className="bg-family-bgDark/20 p-3 rounded-xl border border-family-accent/5">
+                <div className="bg-family-bgDark/20 hover:bg-white/70 hover:border-family-accent/20 hover:shadow-xs transition p-3 rounded-xl border border-family-accent/5">
                   <span className="text-[10px] text-family-textMuted font-bold uppercase tracking-wider block">4. Quỹ sinh hoạt</span>
                   <span className="text-[15px] font-extrabold text-blue-600 block mt-1">
-                    {formatKpiMoneyVNDMillion(totalRemainingSum)}
+                    {formatKpiMoneyVNDMillion(valLiving)}
                   </span>
                   <span className="text-[9px] text-family-textMuted mt-0.5 block italic">Dư thừa trong các phong bì</span>
                 </div>
-                <div className="bg-family-bgDark/20 p-3 rounded-xl border border-family-accent/5">
+                <div className="bg-family-bgDark/20 hover:bg-white/70 hover:border-family-accent/20 hover:shadow-xs transition p-3 rounded-xl border border-family-accent/5">
                   <span className="text-[10px] text-family-textMuted font-bold uppercase tracking-wider block">5. Dự phòng nợ</span>
                   <span className="text-[15px] font-extrabold text-rose-600 block mt-1">
-                    {formatKpiMoneyVNDMillion(activeRow.debtReserveBalance || 0)}
+                    {formatKpiMoneyVNDMillion(valDebtRes)}
                   </span>
                   <span className="text-[9px] text-family-textMuted mt-0.5 block italic">Quỹ dự phòng gốc</span>
                 </div>
-                <div className="bg-family-bgDark/20 p-3 rounded-xl border border-family-accent/5">
+                <div className="bg-family-bgDark/20 hover:bg-white/70 hover:border-family-accent/20 hover:shadow-xs transition p-3 rounded-xl border border-family-accent/5">
                   <span className="text-[10px] text-family-textMuted font-bold uppercase tracking-wider block">6. Quỹ mục tiêu</span>
                   <span className="text-[15px] font-extrabold text-indigo-600 block mt-1">
-                    {formatKpiMoneyVNDMillion(
-                      (activeRow.portfolio?.assets ? Object.values(activeRow.portfolio.assets).reduce((sum, a) => sum + (a.earmarkedEndingBalance || 0), 0) : 0) +
-                      (activeRow._activeSinkingFundsSaving || 0) +
-                      (activeRow._activeSinkingFundsExpenseSurplus || 0) +
-                      (activeRow._activeSinkingFundsDebtReserve || 0)
-                    )}
+                    {formatKpiMoneyVNDMillion(valSinking)}
                   </span>
                   <span className="text-[9px] text-family-textMuted mt-0.5 block italic">Sinking Funds</span>
                 </div>
@@ -732,17 +744,10 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
                 <div className="text-right">
                   <span className="text-[10px] text-family-textMuted font-bold uppercase block">Tổng Tài sản ròng</span>
                   <span className="text-lg font-extrabold text-family-accent">
-                    {formatKpiMoneyVNDMillion(
-                      (activeRow.portfolio?.assets ? Object.values(activeRow.portfolio.assets).reduce((sum, a) => sum + a.endingBalance, 0) : 0) +
-                      ((activeRow.portfolio?.unallocatedEndingBalance || 0) + (activeRow.unallocatedCashBalance || 0)) +
-                      ((activeRow.portfolio?.savingsBalance || 0) + (activeRow.savingBalance || 0)) +
-                      (totalRemainingSum) +
-                      (activeRow.debtReserveBalance || 0) +
-                      ((activeRow.portfolio?.assets ? Object.values(activeRow.portfolio.assets).reduce((sum, a) => sum + (a.earmarkedEndingBalance || 0), 0) : 0) +
-                      (activeRow._activeSinkingFundsSaving || 0) +
-                      (activeRow._activeSinkingFundsExpenseSurplus || 0) +
-                      (activeRow._activeSinkingFundsDebtReserve || 0))
-                    )}
+                    <AnimatedNumber
+                      value={valInvest + valIdle + valSaving + valLiving + valDebtRes + valSinking}
+                      formatFn={formatKpiMoneyVNDMillion}
+                    />
                   </span>
                 </div>
               </div>
