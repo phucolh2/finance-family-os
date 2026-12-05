@@ -7,7 +7,7 @@ import type { AllocationSnapshot, ExpenseFinancingResult } from '../../engines/S
 import { analyzeAllocationOffline, analyzeBudgetWithGemini, analyzeExpenseFinancingWithGemini } from '../../services/aiService';
 import type { SmartAllocationOfflineResult } from '../../services/aiService';
 import { useAppContext } from '../../context/AppContext';
-import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
+import { PortalOverlay } from './Modal';
 import { 
   Sparkles, X, BrainCircuit, Heart, Baby, ShieldCheck, 
   TrendingUp, Check, ArrowRight, Bot, AlertCircle, RefreshCw
@@ -42,7 +42,6 @@ export const SmartAllocationAdvisorModal: React.FC<Props> = ({
   onApplyExpenseFinancing
 }) => {
   const { state, updateBudgetScheduleItem, addLifeEvent, pushSystemLog } = useAppContext();
-  useBodyScrollLock(isOpen);
 
   const [mode, setMode] = useState<'income' | 'expense'>(defaultMode || 'income');
   const [aiEngine, setAiEngine] = useState<'offline' | 'gemini'>('offline');
@@ -101,7 +100,7 @@ export const SmartAllocationAdvisorModal: React.FC<Props> = ({
     setAddExpenseSuccess(false);
   }, [mode]);
 
-  if (!isOpen || !snapshot) return null;
+  if (!snapshot) return null;
 
   const handleAnalyze = async () => {
     const val = parseFloat(amountInput);
@@ -319,8 +318,18 @@ export const SmartAllocationAdvisorModal: React.FC<Props> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/40 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="bg-white w-full max-w-2xl rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92dvh] sm:max-h-[88dvh] border border-slate-200">
+    <PortalOverlay
+      isOpen={isOpen}
+      onClose={onClose}
+      zIndexClass="z-[120]"
+      backdropClassName="bg-slate-900/45 backdrop-blur-[2px]"
+      containerClassName="flex items-end sm:items-center justify-center p-0 sm:p-4"
+    >
+      {({ panelAnimClass }) => (
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className={`relative z-10 bg-white w-full max-w-2xl rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92dvh] sm:max-h-[88dvh] border border-slate-200 ${panelAnimClass}`}
+      >
         
         {/* Header */}
         <div className="p-4 sm:p-5 border-b border-slate-100 flex justify-between items-center bg-gradient-to-r from-indigo-50/50 via-white to-violet-50/50 shrink-0">
@@ -648,6 +657,7 @@ export const SmartAllocationAdvisorModal: React.FC<Props> = ({
         </div>
 
       </div>
-    </div>
+      )}
+    </PortalOverlay>
   );
 };

@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { createPortal } from 'react-dom';
 import { Heart, X, Send, Trash2, Pen, Type, Eraser, RotateCcw, Pin, Search, Sparkles, ImagePlus, Filter, LayoutGrid, Move, Plus, Calendar, CalendarPlus, Mic, Square } from 'lucide-react';
 import { useAppContext } from '../../context/AppContext';
 import { useAuth } from '../../context/AuthContext';
 import { LoveAudioPlayer } from './LoveAudioPlayer';
+import { PortalOverlay } from '../ui/Modal';
+import { LoveBurstOverlay, useLoveBurst } from '../ui/LoveBurstOverlay';
 
 interface LoveNote {
   id: string;
@@ -94,6 +95,7 @@ export const LoveCorner: React.FC<LoveCornerProps> = ({ isHidden = false, varian
   const [showFilters, setShowFilters] = useState(false);
   const [activeReaction, setActiveReaction] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const { particles: loveParticles, triggerBurst } = useLoveBurst();
 
   // Custom Event Add Modal State
   const [showAddEvent, setShowAddEvent] = useState(false);
@@ -443,6 +445,7 @@ export const LoveCorner: React.FC<LoveCornerProps> = ({ isHidden = false, varian
     clearAudio();
     if (mode === 'draw') clearCanvas();
     setMobileTab('wall');
+    triggerBurst();
   };
 
   const handleUploadPhoto = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -693,6 +696,7 @@ export const LoveCorner: React.FC<LoveCornerProps> = ({ isHidden = false, varian
         if (reactions[emoji].length === 0) delete reactions[emoji];
       } else {
         reactions[emoji] = [...users, user.uid];
+        triggerBurst();
       }
       return { ...n, reactions };
     });
@@ -783,10 +787,16 @@ export const LoveCorner: React.FC<LoveCornerProps> = ({ isHidden = false, varian
         onChange={handleUploadPhoto}
       />
 
-      {isOpen && createPortal(
-        <div className="fixed inset-0 z-[80] flex items-center justify-center p-0 md:p-6 lg:p-8 bg-slate-900/40 backdrop-blur-sm print:hidden animate-in fade-in duration-300">
+      <PortalOverlay
+        isOpen={isOpen}
+        onClose={() => setIsOpen(false)}
+        zIndexClass="z-[100]"
+        backdropClassName="bg-slate-900/40 backdrop-blur-[2px] print:hidden"
+        containerClassName="flex items-center justify-center p-0 md:p-6 lg:p-8 print:hidden"
+      >
+        {({ panelAnimClass }) => (
           <div 
-            className="bg-[#fcfaf9] w-full h-[100dvh] md:h-full md:rounded-[2rem] shadow-2xl flex flex-col lg:flex-row overflow-hidden animate-in zoom-in-95 duration-300"
+            className={`relative z-10 bg-[#fcfaf9] w-full h-[100dvh] md:h-full md:rounded-[2rem] shadow-2xl flex flex-col lg:flex-row overflow-hidden ${panelAnimClass}`}
             onClick={(e) => e.stopPropagation()}
           >
             {/* Mobile Header with Tabs */}
@@ -1697,9 +1707,9 @@ export const LoveCorner: React.FC<LoveCornerProps> = ({ isHidden = false, varian
             </div>
 
           </div>
-        </div>,
-        document.body
-      )}
+        )}
+      </PortalOverlay>
+      <LoveBurstOverlay particles={loveParticles} />
     </>
   );
 };

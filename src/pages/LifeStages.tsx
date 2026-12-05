@@ -25,6 +25,7 @@ import { SavingsAndLiquidityView } from '../components/expense/SavingsAndLiquidi
 import { ObservationControls } from '../components/ui/ObservationControls';
 import { PageHeader } from '../components/ui/PageHeader';
 import { SmartAllocationAdvisorModal } from '../components/ui/SmartAllocationAdvisorModal';
+import { PortalOverlay } from '../components/ui/Modal';
 import { createAdvisorSnapshot } from '../engines/SmartAllocationAdvisor';
 import { runProjection } from '../engines/projectionEngine';
 
@@ -643,9 +644,18 @@ export const LifeStages: React.FC = () => {
   return (
     <div className="space-y-6 relative">
       {/* Warning Dialog Modal */}
-      {showWarningDialog && pendingWarningInfo && (
-        <div className="fixed inset-0 z-[100] bg-black/60 flex items-center justify-center p-4 backdrop-blur-sm">
-          <div className="bg-white rounded-xl shadow-2xl max-w-md w-full p-6 animate-in fade-in zoom-in-95">
+      <PortalOverlay
+        isOpen={showWarningDialog && Boolean(pendingWarningInfo)}
+        onClose={() => { setShowWarningDialog(false); }}
+        zIndexClass="z-[140]"
+        backdropClassName="bg-black/55 backdrop-blur-[2px]"
+        containerClassName="flex items-center justify-center p-4"
+      >
+        {({ panelAnimClass }) => pendingWarningInfo && (
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className={`relative z-10 bg-white rounded-xl shadow-2xl max-w-md w-full p-6 ${panelAnimClass}`}
+          >
             <div className="flex items-center gap-3 text-red-600 mb-4">
               <AlertTriangle className="w-6 h-6" />
               <h3 className="text-xl font-bold">Cảnh báo lạm chi</h3>
@@ -658,20 +668,20 @@ export const LifeStages: React.FC = () => {
             <div className="flex justify-end gap-3">
               <button 
                 onClick={() => { setShowWarningDialog(false); }}
-                className="px-4 py-2 rounded-lg text-sm font-semibold border border-family-accent/20 text-family-textMuted hover:bg-family-accent/5 transition-colors"
+                className="px-4 py-2 rounded-lg text-sm font-semibold border border-family-accent/20 text-family-textMuted hover:bg-family-accent/5 transition-colors cursor-pointer"
               >
                 Hủy bỏ (Để sửa)
               </button>
               <button 
                 onClick={() => { executeSave(pendingEventData); }}
-                className="px-4 py-2 rounded-lg text-sm font-semibold bg-red-600 text-white hover:bg-red-700 shadow-md transition"
+                className="px-4 py-2 rounded-lg text-sm font-semibold bg-red-600 text-white hover:bg-red-700 shadow-md transition cursor-pointer"
               >
                 Vẫn tiếp tục lưu
               </button>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </PortalOverlay>
 
       {/* Header Area */}
       <PageHeader

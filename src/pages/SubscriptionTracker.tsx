@@ -10,7 +10,6 @@ import { Button } from '../components/ui/Button';
 import { Card, CardContent } from '../components/ui/Card';
 import { EmptyState } from '../components/ui/EmptyState';
 import { Modal, ModalHeader, ModalBody, ModalFooter } from '../components/ui/Modal';
-import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 
 export interface SubscriptionItem {
   id: string;
@@ -41,7 +40,6 @@ export const SubscriptionTracker: React.FC = () => {
   const [filterCategory, setFilterCategory] = useState<string>('all');
   
   const [isModalOpen, setIsModalOpen] = useState(false);
-  useBodyScrollLock(isModalOpen);
   const [editingItem, setEditingItem] = useState<SubscriptionItem | null>(null);
 
   const saveConfig = (newItems: SubscriptionItem[]) => {

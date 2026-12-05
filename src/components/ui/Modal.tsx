@@ -1,19 +1,81 @@
 import React, { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
+import { useAnimatedPresence } from '../../hooks/useAnimatedPresence';
+import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
+
+interface PortalOverlayProps {
+  isOpen: boolean;
+  onClose: () => void;
+  children: (ctx: { isClosing: boolean; panelAnimClass: string }) => React.ReactNode;
+  backdropClassName?: string;
+  zIndexClass?: string;
+  containerClassName?: string;
+  exitDurationMs?: number;
+  lockScroll?: boolean;
+  closeOnBackdropClick?: boolean;
+  closeOnEscape?: boolean;
+}
 
 /**
- * Professional Modal component.
- *
- * Kỹ thuật được áp dụng:
- * ✅ Portal to <body> — thoát khỏi stacking context, luôn nằm trên cùng
- * ✅ Body scroll lock (iOS-safe) — khoá cuộn background khi modal mở
- * ✅ Escape to close — bấm ESC đóng modal ngay
- * ✅ Backdrop click to close — bấm vùng tối phía sau để đóng
- * ✅ overscroll-contain — nội dung trong modal không kéo sang page cha
- * ✅ touchAction: none — chặn scroll xuyên qua backdrop trên iOS
- * ✅ Mobile-first animation — slide up trên mobile, scale in trên desktop
+ * Shared Portal overlay shell providing top-level `document.body` mounting,
+ * iOS-safe reference-counted body scroll lock, Escape/backdrop dismissal,
+ * and synchronized enter + exit animations.
  */
+export const PortalOverlay: React.FC<PortalOverlayProps> = ({
+  isOpen,
+  onClose,
+  children,
+  backdropClassName = 'bg-black/50 backdrop-blur-[2px]',
+  zIndexClass = 'z-[120]',
+  containerClassName = 'flex items-center justify-center p-4',
+  exitDurationMs = 170,
+  lockScroll = true,
+  closeOnBackdropClick = true,
+  closeOnEscape = true,
+}) => {
+  const { isRendered, isClosing } = useAnimatedPresence(isOpen, exitDurationMs);
+
+  useBodyScrollLock(lockScroll && isRendered);
+
+  useEffect(() => {
+    if (!isOpen || !closeOnEscape) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, closeOnEscape, onClose]);
+
+  if (!isRendered) return null;
+
+  const panelAnimClass = isClosing ? 'animate-modal-out' : 'animate-modal-in';
+
+  return createPortal(
+    <div
+      role="dialog"
+      aria-modal="true"
+      className={`fixed inset-0 ${zIndexClass} ${containerClassName} ${
+        isClosing ? 'pointer-events-none' : ''
+      }`}
+      style={{ touchAction: 'none' }}
+      onClick={(e) => {
+        if (closeOnBackdropClick && !isClosing && e.target === e.currentTarget) {
+          onClose();
+        }
+      }}
+    >
+      <div
+        aria-hidden="true"
+        className={`absolute inset-0 pointer-events-none ${backdropClassName} ${
+          isClosing ? 'animate-backdrop-out' : 'animate-backdrop-in'
+        }`}
+      />
+      {children({ isClosing, panelAnimClass })}
+    </div>,
+    document.body
+  );
+};
 
 interface ModalProps {
   isOpen: boolean;
@@ -22,80 +84,42 @@ interface ModalProps {
   maxWidth?: string;
 }
 
+/**
+ * Composable modal sheet: bottom slide-up on mobile, centered scale on desktop,
+ * smooth enter & exit animations, portal-mounted, and Escape/backdrop dismissible.
+ */
 export const Modal: React.FC<ModalProps> = ({
   isOpen,
   onClose,
   children,
   maxWidth = 'max-w-lg',
 }) => {
-  // ── Body scroll lock (iOS-safe) ───────────────────────────────────
-  useEffect(() => {
-    if (!isOpen) return;
-
-    const scrollY = window.scrollY;
-    const originalOverflow = document.body.style.overflow;
-
-    document.body.style.overflow = 'hidden';
-    document.body.style.position = 'fixed';
-    document.body.style.top = `-${scrollY}px`;
-    document.body.style.width = '100%';
-
-    return () => {
-      document.body.style.overflow = originalOverflow;
-      document.body.style.position = '';
-      document.body.style.top = '';
-      document.body.style.width = '';
-      window.scrollTo(0, scrollY);
-    };
-  }, [isOpen]);
-
-  // ── Escape to close ───────────────────────────────────────────────
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
-
-  if (!isOpen) return null;
-
-  return createPortal(
-    <div
-      role="dialog"
-      aria-modal="true"
-      // Backdrop — click to close, block touch scroll
-      className="fixed inset-0 z-[200] flex items-end sm:items-center justify-center"
-      style={{ touchAction: 'none' }}
-      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
+  return (
+    <PortalOverlay
+      isOpen={isOpen}
+      onClose={onClose}
+      zIndexClass="z-[200]"
+      backdropClassName="bg-black/50 backdrop-blur-[2px]"
+      containerClassName="flex items-end sm:items-center justify-center"
     >
-      {/* Blurred dark overlay */}
-      <div
-        aria-hidden="true"
-        className="absolute inset-0 bg-black/50 backdrop-blur-sm animate-backdrop-in"
-      />
-
-      {/* Dialog panel */}
-      <div
-        role="document"
-        onClick={(e) => e.stopPropagation()}
-        className={[
-          'relative z-10 w-full flex flex-col',
-          maxWidth,
-          'bg-family-bg border border-family-accent/15 shadow-2xl',
-          // Mobile: sheet slides up from bottom; Desktop: centred card
-          'rounded-t-2xl sm:rounded-2xl',
-          'max-h-[92dvh] sm:max-h-[88dvh]',
-          'overflow-hidden',
-          // Animations defined in index.css
-          'animate-modal-in',
-        ].join(' ')}
-      >
-        {children}
-      </div>
-    </div>,
-    document.body
+      {({ panelAnimClass }) => (
+        <div
+          role="document"
+          onClick={(e) => e.stopPropagation()}
+          className={[
+            'relative z-10 w-full flex flex-col [&>form]:flex [&>form]:flex-col [&>form]:flex-1 [&>form]:min-h-0 [&>form]:overflow-hidden',
+            maxWidth,
+            'bg-family-bg border border-family-accent/15 shadow-2xl',
+            'rounded-t-2xl sm:rounded-2xl',
+            'max-h-[92dvh] sm:max-h-[88dvh]',
+            'overflow-hidden',
+            panelAnimClass,
+          ].join(' ')}
+        >
+          {children}
+        </div>
+      )}
+    </PortalOverlay>
   );
 };
 
@@ -105,7 +129,7 @@ interface ModalHeaderProps {
   title: string;
   icon?: React.ReactNode;
   onClose: () => void;
-  accentClass?: string; // e.g. 'bg-rose-500/10'
+  accentClass?: string;
 }
 
 export const ModalHeader: React.FC<ModalHeaderProps> = ({
@@ -123,7 +147,7 @@ export const ModalHeader: React.FC<ModalHeaderProps> = ({
       type="button"
       onClick={onClose}
       aria-label="Đóng"
-      className="p-1.5 rounded-lg text-family-textMuted hover:text-family-text hover:bg-family-accent/10 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-family-accent"
+      className="p-1.5 rounded-lg text-family-textMuted hover:text-family-text hover:bg-family-accent/10 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-family-accent cursor-pointer"
     >
       <X className="w-5 h-5" />
     </button>
@@ -135,8 +159,7 @@ export const ModalBody: React.FC<{ children: React.ReactNode; className?: string
   className = '',
 }) => (
   <div
-    className={`flex-1 overflow-y-auto overscroll-contain p-5 space-y-4 ${className}`}
-    // iOS smooth scroll
+    className={`flex-1 min-h-0 overflow-y-auto overscroll-contain p-5 space-y-4 ${className}`}
     style={{ WebkitOverflowScrolling: 'touch' } as React.CSSProperties}
   >
     {children}

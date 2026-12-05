@@ -38,7 +38,8 @@ import {
   TrendingDown,
   ShieldCheck,
   FileSpreadsheet,
-  LayoutDashboard
+  LayoutDashboard,
+  Heart
 } from 'lucide-react';
 import { HelpTooltip } from '../components/ui/HelpTooltip';
 import { safeNumber } from '../utils/math';
@@ -46,6 +47,8 @@ import { ObservationControls } from '../components/ui/ObservationControls';
 import { PageHeader } from '../components/ui/PageHeader';
 import { DailyQuote } from '../components/ui/DailyQuote';
 import { ReminderWidget } from '../components/ui/ReminderWidget';
+import { usePointerSpotlight } from '../hooks/usePointerSpotlight';
+import { LoveBurstOverlay, useLoveBurst } from '../components/ui/LoveBurstOverlay';
 
 interface DashboardProps {
   onNavigate?: (tab: string) => void;
@@ -57,6 +60,25 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
 
   // State for explanation modal/box
   const [explanationId, setExplanationId] = useState<string | null>(null);
+  const [lovePulseTick, setLovePulseTick] = useState(0);
+  const [loveSent, setLoveSent] = useState(false);
+  const heroSpotlight = usePointerSpotlight<HTMLDivElement>();
+  const advisorSpotlight = usePointerSpotlight<HTMLDivElement>();
+  const { particles: loveParticles, triggerBurst } = useLoveBurst();
+
+  React.useEffect(() => {
+    if (!loveSent) return;
+    const t = window.setTimeout(() => setLoveSent(false), 2200);
+    return () => window.clearTimeout(t);
+  }, [loveSent, lovePulseTick]);
+
+  const timeGreeting = React.useMemo(() => {
+    const h = new Date().getHours();
+    if (h < 11) return 'Chào buổi sáng';
+    if (h < 14) return 'Chào buổi trưa';
+    if (h < 18) return 'Chào buổi chiều';
+    return 'Chào buổi tối';
+  }, []);
 
   // Run projection engine purely (memoized to avoid recomputing on UI interactions)
   const projection = React.useMemo(() => runProjection({
@@ -287,6 +309,89 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
         }
         actions={<ObservationControls />}
       />
+
+      {/* Tổ Ấm Song Sinh · 2027 Atmospheric Family × Spatial Tech Card */}
+      <div
+        {...heroSpotlight}
+        className="group spot-surface rounded-2xl border border-rose-200/60 bg-gradient-to-r from-rose-50/75 via-amber-50/55 to-indigo-50/70 p-3.5 sm:p-4 shadow-sm hover:shadow-md hover:border-rose-300/75 transition print:hidden"
+      >
+        <div aria-hidden="true" className="tech-dot-grid absolute inset-0 rounded-2xl pointer-events-none opacity-80" />
+        <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div className="holo-family-ring p-[2.5px] rounded-2xl shrink-0 shadow-xs">
+              <div className="w-11 h-11 rounded-[14px] overflow-hidden bg-white">
+                <img src="/images/couple_avatar.jpg" alt="Tổ ấm hai vợ chồng" className="w-full h-full object-cover" />
+              </div>
+            </div>
+
+            <div className="min-w-0 space-y-1">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-xs sm:text-sm font-serif font-bold text-family-text">
+                  {timeGreeting}, Tổ ấm{' '}
+                  <span className="text-rose-600">{state.profile.husbandName}</span>
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 40 12"
+                    className="inline-block w-8 h-3 mx-1 -mt-0.5 text-rose-400"
+                  >
+                    <path
+                      d="M2 6 C 12 2, 16 10, 20 6 C 24 2, 28 10, 38 6"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.6"
+                      className="couple-signal-line"
+                    />
+                    <circle cx="20" cy="6" r="2.2" fill="#f43f5e" />
+                  </svg>
+                  <span className="text-indigo-700">{state.profile.wifeName}</span>
+                </span>
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/85 border border-indigo-200/80 text-indigo-700 shadow-2xs">
+                  <Sparkles className="w-3 h-3 text-amber-500" />
+                  Twin OS · 2027
+                </span>
+                <HelpTooltip text="Không gian kết nối Tổ ấm Yêu thương & Công nghệ Digital Twin 2027: hiển thị nhịp đồng hành hai vợ chồng và cho phép gửi tia lửa yêu thương tức thì." />
+              </div>
+
+              <div className="flex items-center gap-2 flex-wrap text-[11px] text-family-textMuted">
+                <span>
+                  Hành trình kỳ <strong className="text-family-text">T{activeRow?.period.month}/{activeRow?.period.year}</strong> · {monthsElapsed} tháng đồng hành
+                </span>
+                <span className="text-family-accent/50">•</span>
+                <span className="font-semibold text-emerald-700">
+                  Sức khỏe {healthScore}/100 ({healthMeta.label})
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 self-end sm:self-center shrink-0">
+            <button
+              type="button"
+              onClick={(e) => {
+                setLovePulseTick((t) => t + 1);
+                setLoveSent(true);
+                triggerBurst(
+                  e.clientX || e.clientY
+                    ? { x: e.clientX, y: e.clientY }
+                    : e.currentTarget
+                );
+              }}
+              className="btn-spring inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/90 hover:bg-white border border-rose-200/90 hover:border-rose-300 text-rose-600 text-xs font-bold shadow-2xs hover:shadow-sm active:scale-95 cursor-pointer"
+              title="Gửi nhịp tim & năng lượng tích cực cho tổ ấm"
+            >
+              <Heart
+                key={lovePulseTick}
+                className={`w-4 h-4 fill-rose-500 text-rose-500 ${
+                  lovePulseTick > 0 ? 'animate-heart-pop' : ''
+                }`}
+              />
+              <span>{loveSent ? 'Đã gửi nhịp yêu thương!' : 'Gửi nhịp yêu thương'}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <LoveBurstOverlay particles={loveParticles} />
 
       <DailyQuote />
 
@@ -532,11 +637,19 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
       {/* Main Dashboard Section: AI Advisor & Flow */}
       <div className="grid grid-cols-1 lg:grid-cols-3 print:grid-cols-3 gap-6">
         {/* AI Advisor Panel */}
-        <Card className="scroll-reveal lg:col-span-2 bg-gradient-to-br from-family-bgDark/40 via-family-bgDark/20 to-transparent border-family-accent/15 relative overflow-hidden">
+        <Card
+          {...advisorSpotlight}
+          className="scroll-reveal spot-surface lg:col-span-2 bg-gradient-to-br from-family-bgDark/40 via-white/60 to-indigo-50/35 border-family-accent/15 relative overflow-hidden"
+        >
+          <div aria-hidden="true" className="tech-dot-grid absolute inset-0 pointer-events-none" />
           <div className="absolute top-0 right-0 w-32 h-32 bg-family-accent/5 rounded-full filter blur-2xl" />
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base flex items-center gap-2 text-family-text font-serif">
-              <Sparkles className="w-5 h-5 text-family-accent animate-pulse" /> Tài Sản Song Sinh (Financial AI Advisor)
+          <CardHeader className="pb-2 relative z-10">
+            <CardTitle className="text-base flex items-center gap-2 flex-wrap text-family-text font-serif">
+              <Sparkles className="w-5 h-5 text-family-accent animate-pulse" />
+              <span>Tài Sản Song Sinh (Financial AI Advisor)</span>
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-sans font-bold bg-indigo-50 text-indigo-700 border border-indigo-200/80">
+                Twin OS · 2027
+              </span>
             </CardTitle>
             <CardDescription className="text-xs">
               Ý kiến nhận xét độc lập và gợi ý định hướng cấu trúc tích lũy từ AI Twin.

@@ -4,7 +4,7 @@ import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '../ui
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { WarningBox } from '../../components/ui/WarningBox';
-import { Calendar, Save, Trash2, RefreshCw, Zap, Plus, ChevronDown, ChevronRight, CheckCircle2, StickyNote, X, Check } from 'lucide-react';
+import { Calendar, Save, Trash2, RefreshCw, Zap, Plus, ChevronDown, ChevronRight, CheckCircle2, StickyNote, X, Check, AlertTriangle, FolderOpen } from 'lucide-react';
 import { safeNumber } from '../../utils/math';
 import { formatTableMoneyVNDMillion } from '../../utils/format';
 import { rebuildTreeFromFlatRatios, collectLeafNodes } from '../../engines/budgetEngine';
@@ -117,6 +117,8 @@ export const ExpenseScheduleView: React.FC = () => {
   const [categories, setCategories] = useState<Record<string, number>>(activeVersion?.categories || {});
   const [isSettled, setIsSettled] = useState(activeVersion?.status === 'settled');
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
+  const [highlightedCatId, setHighlightedCatId] = useState<string | null>(null);
+  const [justFilledMissingNames, setJustFilledMissingNames] = useState<string[]>([]);
 
   const toggleGroup = (groupId: string) => {
     setExpandedGroups(prev => ({
@@ -162,7 +164,15 @@ export const ExpenseScheduleView: React.FC = () => {
       setCategories({});
       setIsSettled(false);
     }
+    setHighlightedCatId(null);
+    setJustFilledMissingNames([]);
   }, [activeVersion?.id, activeVersion?.status]);
+
+  React.useEffect(() => {
+    if (!highlightedCatId) return;
+    const timer = window.setTimeout(() => setHighlightedCatId(null), 2600);
+    return () => window.clearTimeout(timer);
+  }, [highlightedCatId]);
 
   const handleCreateNew = () => {
     if (newMonth < 1 || newMonth > 12 || newYear < 2000) return;
@@ -194,6 +204,7 @@ export const ExpenseScheduleView: React.FC = () => {
         categories: categoriesToSave,
         status: isSettled ? 'settled' : 'active'
       });
+      setJustFilledMissingNames([]);
     }
   };
 
@@ -246,30 +257,89 @@ export const ExpenseScheduleView: React.FC = () => {
     return sum + val;
   }, 0);
 
-  // Collect validation warnings
+  // Collect validation warnings and exact missing (newly added) categories
   const validationWarnings: string[] = [];
-  let hasMissingCategories = false;
-  
+  const missingCategories: { id: string; name: string; groupId: string; groupName: string; budget: number }[] = [];
+  const missingCategoryIds = new Set<string>();
+  const missingCountByGroup: Record<string, number> = {};
+
   if (activeDbItem) {
-    allCategories.forEach(cat => {
-      let actual = safeNumber(categories[cat.id], 0);
-      const budget = (activeIncome * cat.ratioPercent) / 100;
-      
-      const isNewRecord = Object.keys(activeVersion?.categories || {}).length === 0;
-      if (categories[cat.id] === undefined && activeVersion && !isNewRecord) {
-        hasMissingCategories = true;
-      }
-      
-      if (actual === -1) actual = budget; // dynamically mapped
+    const isNewRecord = Object.keys(activeVersion?.categories || {}).length === 0;
+    expenseTree.forEach((group: any) => {
+      const leaves = collectLeafNodes(group);
+      leaves.forEach(cat => {
+        let actual = safeNumber(categories[cat.id], 0);
+        const budget = (activeIncome * cat.ratioPercent) / 100;
 
-      const totalCatActual = actual;
+        if (categories[cat.id] === undefined && activeVersion && !isNewRecord) {
+          missingCategories.push({
+            id: cat.id,
+            name: cat.name,
+            groupId: group.id,
+            groupName: group.name,
+            budget,
+          });
+          missingCategoryIds.add(cat.id);
+          missingCountByGroup[group.id] = (missingCountByGroup[group.id] || 0) + 1;
+        }
 
-      if (!isSettled && totalCatActual > budget + 1e-6) {
-        validationWarnings.push(`"${cat.name}" vượt ngân sách (lố ${formatTableMoneyVNDMillion(totalCatActual - budget)}).`);
-      }
+        if (actual === -1) actual = budget; // dynamically mapped
+
+        const totalCatActual = actual;
+
+        if (!isSettled && totalCatActual > budget + 1e-6) {
+          validationWarnings.push(`"${cat.name}" vượt ngân sách (lố ${formatTableMoneyVNDMillion(totalCatActual - budget)}).`);
+        }
+      });
     });
   }
+  const hasMissingCategories = missingCategories.length > 0;
   const hasValidationError = validationWarnings.length > 0;
+  const canSaveActiveVersion = !hasValidationError && (activeVersion ? isWithinObservationPeriod(activeVersion.effectiveMonth, activeVersion.effectiveYear, selectedPeriodKey) : false);
+
+  const handleJumpToCategory = (catId: string, groupId: string) => {
+    setExpandedGroups(prev => ({ ...prev, [groupId]: true }));
+    setHighlightedCatId(catId);
+    const prefersReduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        const rowEl = document.getElementById(`expense-cat-${catId}`);
+        rowEl?.scrollIntoView({ behavior: prefersReduced ? 'auto' : 'smooth', block: 'center' });
+        const inputEl = document.getElementById(`expense-input-${catId}`) as HTMLInputElement | null;
+        if (inputEl && !inputEl.disabled) {
+          inputEl.focus({ preventScroll: true });
+          inputEl.select();
+        }
+      });
+    });
+  };
+
+  const handleOpenMissingGroups = () => {
+    const nextExpanded: Record<string, boolean> = { ...expandedGroups };
+    missingCategories.forEach(item => {
+      nextExpanded[item.groupId] = true;
+    });
+    setExpandedGroups(nextExpanded);
+    if (missingCategories[0]) {
+      handleJumpToCategory(missingCategories[0].id, missingCategories[0].groupId);
+    }
+  };
+
+  const handleFillMissingZero = () => {
+    if (missingCategories.length === 0) return;
+    const nextCats = { ...categories };
+    const nextExpanded = { ...expandedGroups };
+    const filledNames: string[] = [];
+    missingCategories.forEach(item => {
+      nextCats[item.id] = 0;
+      nextExpanded[item.groupId] = true;
+      filledNames.push(item.name);
+    });
+    setCategories(nextCats);
+    setExpandedGroups(nextExpanded);
+    if (isSettled) setIsSettled(false);
+    setJustFilledMissingNames(filledNames);
+  };
 
   // const totalRemaining = totalBudget - totalActual;
   
@@ -562,10 +632,84 @@ export const ExpenseScheduleView: React.FC = () => {
             </CardHeader>
             <CardContent className="pt-6 space-y-6">
               {hasMissingCategories && (
-                <WarningBox 
-                  type="warning"
-                  message="Ngân sách đã thay đổi cấu trúc so với trước đây. Có một số khoản chi tiêu mới cần bạn kiểm tra và cập nhật."
-                />
+                <div className="rounded-2xl border border-amber-300/90 bg-amber-50/90 p-3.5 sm:p-4 text-amber-950 shadow-2xs space-y-3 animate-in fade-in duration-200">
+                  <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2.5">
+                    <div className="flex items-start gap-2.5 min-w-0">
+                      <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0 text-family-accent" />
+                      <div className="space-y-1 min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <h4 className="text-xs sm:text-sm font-bold text-amber-950">
+                            Cấu trúc ngân sách có {missingCategories.length} khoản chi tiêu mới chưa nhập ở Tháng {activeVersion.effectiveMonth}/{activeVersion.effectiveYear}
+                          </h4>
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-200/80 text-amber-900">
+                            Cần rà soát
+                          </span>
+                        </div>
+                        <p className="text-[11px] sm:text-xs text-amber-900/85 leading-relaxed">
+                          Các khoản dưới đây mới được thêm vào Ngân sách sau lần lưu trước của mốc này. Bấm trực tiếp vào từng khoản để mở nhóm &amp; nhập số thực chi (hoặc chọn điền mặc định 0 triệu nếu chưa phát sinh), sau đó bấm <strong className="font-bold text-amber-950">Lưu mốc</strong> để đồng bộ.
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 shrink-0 flex-wrap pl-6 sm:pl-0">
+                      <button
+                        type="button"
+                        onClick={handleOpenMissingGroups}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white hover:bg-amber-100/70 border border-amber-300 text-[11px] font-semibold text-amber-900 transition cursor-pointer btn-spring active:scale-95"
+                      >
+                        <FolderOpen className="w-3.5 h-3.5 text-family-accent" />
+                        <span>Mở nhóm</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleFillMissingZero}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-bold shadow-2xs transition cursor-pointer btn-spring active:scale-95"
+                        title="Điền tạm 0 triệu cho toàn bộ khoản mới rồi kiểm tra trước khi Lưu mốc"
+                      >
+                        <Check className="w-3.5 h-3.5" />
+                        <span>Điền 0 triệu ({missingCategories.length})</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Clickable pills for every newly added / undefined category */}
+                  <div className="flex flex-wrap gap-1.5 pl-6">
+                    {missingCategories.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => handleJumpToCategory(item.id, item.groupId)}
+                        className="group inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white hover:bg-amber-100/80 border border-amber-200/90 hover:border-family-accent/50 text-[11px] text-family-text shadow-2xs transition cursor-pointer text-left"
+                        title={`Nhấn để mở nhóm "${item.groupName}" và nhập số tiền cho "${item.name}"`}
+                      >
+                        <span className="text-[10px] font-semibold text-family-textMuted">{item.groupName} ›</span>
+                        <span className="font-bold text-amber-950">{item.name}</span>
+                        <span className="text-[10px] font-semibold text-family-accent bg-amber-50 px-1.5 py-0.5 rounded-md border border-amber-200/70">
+                          NS: {formatTableMoneyVNDMillion(item.budget)}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {!hasMissingCategories && justFilledMissingNames.length > 0 && (
+                <div className="rounded-2xl border border-emerald-200/90 bg-emerald-50/90 px-4 py-3 text-emerald-950 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 animate-in fade-in duration-200">
+                  <div className="flex items-start gap-2.5 text-xs leading-relaxed">
+                    <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0 text-emerald-600" />
+                    <div>
+                      Đã điền mặc định <strong>0 triệu</strong> cho {justFilledMissingNames.length} khoản mới ({justFilledMissingNames.join(', ')}). Hãy bấm <strong>Lưu mốc</strong> để ghi nhận thay đổi.
+                    </div>
+                  </div>
+                  <Button
+                    size="sm"
+                    onClick={handleSave}
+                    disabled={!canSaveActiveVersion}
+                    className="h-7 px-3 text-xs gap-1 shrink-0 self-end sm:self-center"
+                  >
+                    <Save className="w-3.5 h-3.5" /> Lưu mốc ngay
+                  </Button>
+                </div>
               )}
               {hasValidationError && (
                 <WarningBox 
@@ -580,6 +724,7 @@ export const ExpenseScheduleView: React.FC = () => {
                   if (leaves.length === 0) return null;
                   
                   const isExpanded = expandedGroups[group.id];
+                  const groupMissingCount = missingCountByGroup[group.id] || 0;
                   
                   const groupBudget = (activeIncome * group.ratioPercent) / 100;
                   const groupActual = leaves.reduce((sum, cat) => {
@@ -629,6 +774,11 @@ export const ExpenseScheduleView: React.FC = () => {
                         >
                           {isExpanded ? <ChevronDown className="w-4 h-4 text-family-textMuted" /> : <ChevronRight className="w-4 h-4 text-family-textMuted" />}
                           <span>{group.name}</span>
+                          {groupMissingCount > 0 && (
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300/80 shrink-0">
+                              {groupMissingCount} khoản mới
+                            </span>
+                          )}
                           <div className="ml-auto flex items-center gap-2 md:gap-3">
                             <div className="hidden sm:flex items-center gap-1.5 text-[10px] md:text-xs">
                               <span className="px-2 py-0.5 bg-family-bgDark/55 border border-family-accent/10 rounded-lg text-family-textMuted" title="Ngân sách phân bổ">
@@ -706,11 +856,29 @@ export const ExpenseScheduleView: React.FC = () => {
                               setEditingNoteCatId(null);
                             };
 
+                            const isMissingCat = missingCategoryIds.has(cat.id);
+                            const isHighlighted = highlightedCatId === cat.id;
+
                             return (
-                              <div key={cat.id} className="flex flex-col md:flex-row md:items-center justify-between gap-2.5 p-2.5 sm:p-3 bg-stone-50/40 md:bg-transparent hover:bg-white border border-stone-100 md:border-transparent hover:border-family-accent/15 hover:shadow-2xs rounded-xl transition">
+                              <div
+                                key={cat.id}
+                                id={`expense-cat-${cat.id}`}
+                                className={`flex flex-col md:flex-row md:items-center justify-between gap-2.5 p-2.5 sm:p-3 rounded-xl border transition ${
+                                  isHighlighted
+                                    ? 'bg-amber-50 border-family-accent ring-2 ring-family-accent/35 shadow-sm'
+                                    : isMissingCat
+                                      ? 'bg-amber-50/55 border-amber-300/75 hover:bg-amber-50/90 hover:border-family-accent/50 shadow-2xs'
+                                      : 'bg-stone-50/40 md:bg-transparent hover:bg-white border-stone-100 md:border-transparent hover:border-family-accent/15 hover:shadow-2xs'
+                                }`}
+                              >
                                 <div className="flex-1 min-w-0 space-y-1">
                                   <div className="flex items-center gap-1.5 flex-wrap">
                                     <span className="text-xs sm:text-sm font-semibold text-family-text">{cat.name}</span>
+                                    {isMissingCat && (
+                                      <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-amber-200/80 text-amber-900 border border-amber-300/70">
+                                        Mới — cần nhập
+                                      </span>
+                                    )}
                                     {!isEditingNote && (
                                       <button
                                         type="button"
@@ -808,6 +976,7 @@ export const ExpenseScheduleView: React.FC = () => {
                                         </button>
                                         <div className="relative w-[84px]">
                                           <Input 
+                                            id={`expense-input-${cat.id}`}
                                             type="number"
                                             min="0"
                                             step="0.1"

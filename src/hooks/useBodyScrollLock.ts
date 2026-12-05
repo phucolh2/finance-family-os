@@ -1,28 +1,44 @@
 import { useEffect } from 'react';
 
+let lockCount = 0;
+let savedScrollY = 0;
+let savedOverflow = '';
+let savedPosition = '';
+let savedTop = '';
+let savedWidth = '';
+
 /**
- * Locks the body scroll when `isLocked` is true.
- * Uses the iOS-safe position:fixed technique.
+ * Reference-counted iOS-safe body scroll lock.
+ * Multiple overlays or nested modals can hold a lock safely without restoring
+ * body scroll prematurely or leaving the page stuck locked on unmount.
  */
 export function useBodyScrollLock(isLocked: boolean) {
   useEffect(() => {
     if (!isLocked) return;
 
-    const scrollY = window.scrollY;
-    const originalOverflow = document.body.style.overflow;
-    const originalPosition = document.body.style.position;
+    if (lockCount === 0) {
+      savedScrollY = window.scrollY;
+      savedOverflow = document.body.style.overflow;
+      savedPosition = document.body.style.position;
+      savedTop = document.body.style.top;
+      savedWidth = document.body.style.width;
 
-    document.body.style.overflow = 'hidden';
-    document.body.style.position = 'fixed';
-    document.body.style.top = `-${scrollY}px`;
-    document.body.style.width = '100%';
+      document.body.style.overflow = 'hidden';
+      document.body.style.position = 'fixed';
+      document.body.style.top = `-${savedScrollY}px`;
+      document.body.style.width = '100%';
+    }
+    lockCount += 1;
 
     return () => {
-      document.body.style.overflow = originalOverflow;
-      document.body.style.position = originalPosition;
-      document.body.style.top = '';
-      document.body.style.width = '';
-      window.scrollTo(0, scrollY);
+      lockCount = Math.max(0, lockCount - 1);
+      if (lockCount === 0) {
+        document.body.style.overflow = savedOverflow;
+        document.body.style.position = savedPosition;
+        document.body.style.top = savedTop;
+        document.body.style.width = savedWidth;
+        window.scrollTo(0, savedScrollY);
+      }
     };
   }, [isLocked]);
 }

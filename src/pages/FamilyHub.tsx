@@ -12,8 +12,10 @@ import {
   Target,
   ChevronRight,
   Utensils,
+  Sparkles,
 } from 'lucide-react';
 import { HelpTooltip } from '../components/ui/HelpTooltip';
+import { usePointerSpotlight } from '../hooks/usePointerSpotlight';
 
 // Lazy load sub-pages
 const DocumentVault = lazy(() => import('./DocumentVault').then(m => ({ default: m.DocumentVault })));
@@ -190,12 +192,14 @@ const ModuleSkeleton = () => (
 
 const ModuleCard: React.FC<{ module: SubModule; onClick: () => void }> = ({ module, onClick }) => {
   const Icon = module.icon;
+  const spotlight = usePointerSpotlight<HTMLButtonElement>();
   return (
     <button
+      {...spotlight}
       onClick={onClick}
-      className={`group w-full text-left p-4 sm:p-5 rounded-2xl border ${module.borderColor} ${module.bg} hover:shadow-md transition duration-200 hover:-translate-y-0.5 active:translate-y-0 cursor-pointer`}
+      className={`group spot-surface w-full text-left p-4 sm:p-5 rounded-2xl border ${module.borderColor} ${module.bg} hover:shadow-md transition duration-200 hover:-translate-y-0.5 active:translate-y-0 cursor-pointer`}
     >
-      <div className="flex items-start gap-3">
+      <div className="relative z-10 flex items-start gap-3">
         <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 bg-white shadow-sm border ${module.borderColor} group-hover:scale-110 group-hover:-rotate-3 transition-transform duration-200`}>
           <Icon className={`w-5 h-5 ${module.color}`} />
         </div>
@@ -283,9 +287,13 @@ export const FamilyHub: React.FC = () => {
       {/* Header */}
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-serif font-bold text-family-text flex items-center gap-2.5">
+          <h1 className="text-2xl sm:text-3xl font-serif font-bold text-family-text flex items-center gap-2.5 flex-wrap">
             <span className="text-3xl">🏠</span>
-            Nhà Mình
+            <span>Nhà Mình</span>
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-sans font-bold bg-indigo-50 text-indigo-700 border border-indigo-200/70">
+              <Sparkles className="w-3 h-3 text-rose-500" />
+              Family OS · 2027
+            </span>
           </h1>
           <p className="text-sm text-family-textMuted mt-1">
             Không gian quản lý cuộc sống hàng ngày của gia đình

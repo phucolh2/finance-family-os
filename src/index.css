@@ -183,6 +183,18 @@ html {
   initial-value: 0;
 }
 
+@property --spot-o {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
+@property --holo-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 140deg;
+}
+
 .glass-panel-interactive {
   position: relative;
   transition-property: translate, scale, border-color, box-shadow, background-color;
@@ -370,7 +382,21 @@ html {
 }
 
 .animate-backdrop-in {
-  animation: fadeOnly 0.2s ease-out backwards;
+  animation: fadeOnly 0.2s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+@keyframes fadeOut {
+  to { opacity: 0; }
+}
+
+.animate-backdrop-out {
+  animation: fadeOut 0.17s ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-backdrop-out {
+    animation-duration: 0.1s;
+  }
 }
 
 /* ─── Cascading Sibling Grid Reveal (sibling-index() + nth-child fallback) ── */
@@ -516,13 +542,133 @@ progress.health-progress-ring::-moz-progress-bar {
   pointer-events: none;
 }
 
+/* ─── Family Love × 2027 Tech Aesthetic Layer ──────────── */
+.spot-surface {
+  position: relative;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .spot-surface::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: var(--spot-o, 0);
+    transition: --spot-o 0.25s ease-out, opacity 0.25s ease-out;
+    background:
+      radial-gradient(
+        300px circle at var(--spot-x, 50%) var(--spot-y, 50%),
+        rgba(244, 63, 94, 0.085),
+        rgba(245, 158, 11, 0.08) 38%,
+        rgba(99, 102, 241, 0.07) 68%,
+        transparent 100%
+      );
+    z-index: 1;
+  }
+
+  @media (forced-colors: active) {
+    .spot-surface::after {
+      display: none;
+    }
+  }
+}
+
+.holo-family-ring {
+  background: conic-gradient(
+    from var(--holo-angle, 140deg),
+    rgba(244, 63, 94, 0.72),
+    rgba(245, 158, 11, 0.8),
+    rgba(99, 102, 241, 0.7),
+    rgba(20, 184, 166, 0.58),
+    rgba(244, 63, 94, 0.72)
+  );
+  transition: --holo-angle 0.8s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .holo-family-ring:hover,
+  .group:hover .holo-family-ring {
+    --holo-angle: 320deg;
+    box-shadow: 0 0 18px -4px rgba(244, 63, 94, 0.32), 0 0 16px -6px rgba(99, 102, 241, 0.28);
+  }
+}
+
+.tech-dot-grid {
+  background-image: radial-gradient(rgba(99, 102, 241, 0.16) 1px, transparent 1px);
+  background-size: 16px 16px;
+  mask-image: radial-gradient(ellipse 85% 80% at 88% 18%, black 12%, transparent 72%);
+  -webkit-mask-image: radial-gradient(ellipse 85% 80% at 88% 18%, black 12%, transparent 72%);
+}
+
+@media (forced-colors: active) {
+  .tech-dot-grid {
+    display: none;
+  }
+}
+
+.couple-signal-line {
+  stroke-dasharray: 5 5;
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .group:hover .couple-signal-line {
+    stroke-dashoffset: -40;
+  }
+}
+
+@keyframes heartBeatPop {
+  0% { scale: 1; }
+  35% { scale: 1.28; }
+  70% { scale: 0.94; }
+  100% { scale: 1; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .animate-heart-pop {
+    animation: heartBeatPop 0.48s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+}
+
+@keyframes loveParticleRise {
+  0% {
+    opacity: 0;
+    translate: -50% -50%;
+    scale: 0.35;
+    rotate: 0deg;
+  }
+  18% {
+    opacity: 0.95;
+    scale: var(--p-scale, 1);
+  }
+  100% {
+    opacity: 0;
+    translate: calc(-50% + var(--tx, 0px)) calc(-50% + var(--ty, -64px));
+    scale: calc(var(--p-scale, 1) * 0.7);
+    rotate: var(--rot, 15deg);
+  }
+}
+
+.love-burst-particle {
+  opacity: 0;
+  animation: loveParticleRise 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .love-burst-particle {
+    display: none;
+  }
+}
+
 /* ─── Professional Modal Animations ──────────────────── */
 
-/* Mobile: slide up from the bottom */
+/* Mobile: snappy sheet glide up */
 @keyframes modalSlideUp {
   from {
     opacity: 0;
-    transform: translateY(100%);
+    transform: translateY(44px);
   }
   to {
     opacity: 1;
@@ -530,11 +676,22 @@ progress.health-progress-ring::-moz-progress-bar {
   }
 }
 
-/* Desktop: subtle scale-in from centre */
+@keyframes modalSlideDown {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+}
+
+/* Desktop: crisp scale-in without overshoot text blur */
 @keyframes modalScaleIn {
   from {
     opacity: 0;
-    transform: scale(0.95) translateY(8px);
+    transform: scale(0.965) translateY(10px);
   }
   to {
     opacity: 1;
@@ -542,18 +699,40 @@ progress.health-progress-ring::-moz-progress-bar {
   }
 }
 
+@keyframes modalScaleOut {
+  from {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.97) translateY(6px);
+  }
+}
+
 .animate-modal-in {
-  /* Reduced motion: simple cross-fade instead of slide / scale */
-  animation: fadeOnly 0.2s ease-out both;
+  /* Reduced motion: calm cross-fade instead of slide / scale */
+  animation: fadeOnly 0.18s ease-out both;
 
   @media (prefers-reduced-motion: no-preference) {
-    animation: modalSlideUp 0.28s cubic-bezier(0.32, 0.72, 0, 1) both;
+    animation: modalSlideUp 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
+.animate-modal-out {
+  animation: fadeOut 0.1s ease-out forwards;
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: modalSlideDown 0.17s cubic-bezier(0.4, 0, 1, 1) forwards;
   }
 }
 
 @media (min-width: 640px) and (prefers-reduced-motion: no-preference) {
   .animate-modal-in {
-    animation: modalScaleIn 0.22s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    animation: modalScaleIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .animate-modal-out {
+    animation: modalScaleOut 0.16s cubic-bezier(0.4, 0, 1, 1) forwards;
   }
 }
 

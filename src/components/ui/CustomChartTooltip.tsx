@@ -3,7 +3,7 @@ import { formatTableMoneyVNDMillion } from '../../utils/format';
 export const CustomChartTooltip = ({ active, payload, label, formatter }: any) => {
   if (active && payload && payload.length) {
     return (
-      <div className="bg-white/97 backdrop-blur-xl border border-family-accent/20 p-3.5 rounded-2xl shadow-family-md animate-fade-up min-w-[180px] tabular-nums">
+      <div className="bg-white/98 border border-family-accent/20 p-3.5 rounded-2xl shadow-family-md animate-fade-up min-w-[180px] tabular-nums">
         <p className="text-[11px] font-bold text-family-textMuted mb-2.5 uppercase tracking-wider border-b border-family-accent/10 pb-1.5">
           {label}
         </p>

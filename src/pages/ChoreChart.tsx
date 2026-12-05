@@ -5,7 +5,7 @@ import { HelpTooltip } from '../components/ui/HelpTooltip';
 import { Button } from '../components/ui/Button';
 import { Card, CardContent } from '../components/ui/Card';
 import { EmptyState } from '../components/ui/EmptyState';
-import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
+import { PortalOverlay } from '../components/ui/Modal';
 
 interface Chore {
   id: string;
@@ -23,7 +23,6 @@ export const ChoreChart: React.FC = () => {
   const members: string[] = config.members || [];
 
   const [isModalOpen, setIsModalOpen] = useState(false);
-  useBodyScrollLock(isModalOpen);
   const [newMemberName, setNewMemberName] = useState('');
 
   const saveConfig = (newChores: Chore[], newMembers: string[]) => {
@@ -220,9 +219,18 @@ export const ChoreChart: React.FC = () => {
       </div>
 
       {/* Modal */}
-      {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-family-bg border border-indigo-500/20 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden flex flex-col">
+      <PortalOverlay
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        zIndexClass="z-[120]"
+        backdropClassName="bg-black/50 backdrop-blur-[2px]"
+        containerClassName="flex items-center justify-center p-4"
+      >
+        {({ panelAnimClass }) => (
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className={`relative z-10 bg-family-bg border border-indigo-500/20 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden flex flex-col ${panelAnimClass}`}
+          >
             <div className="p-4 border-b bg-indigo-500/10 border-indigo-500/20 flex justify-between items-center">
               <div className="flex items-center gap-2">
                 <CheckSquare className="w-5 h-5 text-indigo-500" />
@@ -279,8 +287,8 @@ export const ChoreChart: React.FC = () => {
               </div>
             </form>
           </div>
-        </div>
-      )}
+        )}
+      </PortalOverlay>
     </div>
   );
 };

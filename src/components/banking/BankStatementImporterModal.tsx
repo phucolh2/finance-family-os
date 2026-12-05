@@ -2,6 +2,7 @@ import React, { useState, useRef } from 'react';
 import { Upload, FileSpreadsheet, Check, X, AlertCircle, Sparkles } from 'lucide-react';
 import { useAppContext } from '../../context/AppContext';
 import { getActiveActor } from '../../config/familyMembers';
+import { PortalOverlay } from '../ui/Modal';
 
 interface ParsedTransaction {
   id: string;
@@ -25,8 +26,6 @@ export const BankStatementImporterModal: React.FC<BankStatementImporterModalProp
   const [fileName, setFileName] = useState<string>('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successCount, setSuccessCount] = useState<number | null>(null);
-
-  if (!isOpen) return null;
 
   // Thuật toán gợi ý phân loại giao dịch thông minh
   const classifyTransaction = (desc: string): ParsedTransaction['suggestedCategory'] => {
@@ -153,8 +152,18 @@ export const BankStatementImporterModal: React.FC<BankStatementImporterModalProp
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="bg-white rounded-3xl max-w-2xl w-full shadow-2xl border border-family-accent/15 overflow-hidden flex flex-col max-h-[90vh]">
+    <PortalOverlay
+      isOpen={isOpen}
+      onClose={onClose}
+      zIndexClass="z-[120]"
+      backdropClassName="bg-black/55 backdrop-blur-[2px]"
+      containerClassName="flex items-center justify-center p-4"
+    >
+      {({ panelAnimClass }) => (
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className={`relative z-10 bg-white rounded-3xl max-w-2xl w-full shadow-2xl border border-family-accent/15 overflow-hidden flex flex-col max-h-[90vh] ${panelAnimClass}`}
+      >
         {/* Header */}
         <div className="p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
           <div className="flex items-center gap-2.5">
@@ -274,6 +283,7 @@ export const BankStatementImporterModal: React.FC<BankStatementImporterModalProp
           )}
         </div>
       </div>
-    </div>
+      )}
+    </PortalOverlay>
   );
 };

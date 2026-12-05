@@ -9,7 +9,7 @@ import { HelpTooltip } from '../components/ui/HelpTooltip';
 import { Button } from '../components/ui/Button';
 import { Card, CardContent } from '../components/ui/Card';
 import { EmptyState } from '../components/ui/EmptyState';
-import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
+import { PortalOverlay } from '../components/ui/Modal';
 
 export interface DocumentItem {
   id: string;
@@ -53,7 +53,6 @@ export const DocumentVault: React.FC = () => {
   const [filterOwner, setFilterOwner] = useState<string>('all');
   
   const [isModalOpen, setIsModalOpen] = useState(false);
-  useBodyScrollLock(isModalOpen);
   const [editingDoc, setEditingDoc] = useState<DocumentItem | null>(null);
 
   const ownersList = useMemo(() => {
@@ -280,9 +279,18 @@ export const DocumentVault: React.FC = () => {
         </div>
       )}
 
-      {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-family-bg border border-family-accent/20 rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <PortalOverlay
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        zIndexClass="z-[120]"
+        backdropClassName="bg-black/50 backdrop-blur-[2px]"
+        containerClassName="flex items-center justify-center p-4"
+      >
+        {({ panelAnimClass }) => (
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className={`relative z-10 bg-family-bg border border-family-accent/20 rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden flex flex-col max-h-[90vh] ${panelAnimClass}`}
+          >
             <div className="p-4 border-b border-family-accent/10 flex justify-between items-center bg-family-bgDark/30">
               <h2 className="text-lg font-bold text-family-text">
                 {editingDoc ? 'Cập nhật Giấy tờ' : 'Thêm Giấy tờ mới'}
@@ -399,8 +407,8 @@ export const DocumentVault: React.FC = () => {
               </div>
             </form>
           </div>
-        </div>
-      )}
+        )}
+      </PortalOverlay>
     </div>
   );
 };

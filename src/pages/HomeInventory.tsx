@@ -9,7 +9,7 @@ import { HelpTooltip } from '../components/ui/HelpTooltip';
 import { Button } from '../components/ui/Button';
 import { Card, CardContent } from '../components/ui/Card';
 import { EmptyState } from '../components/ui/EmptyState';
-import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
+import { PortalOverlay } from '../components/ui/Modal';
 
 export interface InventoryItem {
   id: string;
@@ -41,7 +41,6 @@ export const HomeInventory: React.FC = () => {
   const [filterCategory, setFilterCategory] = useState<string>('all');
   
   const [isModalOpen, setIsModalOpen] = useState(false);
-  useBodyScrollLock(isModalOpen);
   const [editingItem, setEditingItem] = useState<InventoryItem | null>(null);
 
   const saveConfig = (newItems: InventoryItem[]) => {
@@ -249,9 +248,18 @@ export const HomeInventory: React.FC = () => {
       )}
 
       {/* Modal */}
-      {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-family-bg border border-orange-500/20 rounded-2xl w-full max-w-xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <PortalOverlay
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        zIndexClass="z-[120]"
+        backdropClassName="bg-black/50 backdrop-blur-[2px]"
+        containerClassName="flex items-center justify-center p-4"
+      >
+        {({ panelAnimClass }) => (
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className={`relative z-10 bg-family-bg border border-orange-500/20 rounded-2xl w-full max-w-xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh] ${panelAnimClass}`}
+          >
             <div className="p-4 border-b bg-orange-500/10 border-orange-500/20 flex justify-between items-center">
               <div className="flex items-center gap-2">
                 <Wrench className="w-5 h-5 text-orange-500" />
@@ -386,8 +394,8 @@ export const HomeInventory: React.FC = () => {
               </div>
             </form>
           </div>
-        </div>
-      )}
+        )}
+      </PortalOverlay>
     </div>
   );
 };

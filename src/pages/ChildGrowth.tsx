@@ -4,7 +4,7 @@ import { Baby, Plus, Calendar, Trophy, Trash2, X, Ruler } from 'lucide-react';
 import { HelpTooltip } from '../components/ui/HelpTooltip';
 import { Button } from '../components/ui/Button';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
-import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
+import { PortalOverlay } from '../components/ui/Modal';
 
 interface GrowthRecord {
   id: string;
@@ -34,7 +34,6 @@ export const ChildGrowth: React.FC = () => {
   const [newChildName, setNewChildName] = useState('');
   
   const [isRecordModalOpen, setIsRecordModalOpen] = useState(false);
-  useBodyScrollLock(isRecordModalOpen);
   const [isMilestoneModalOpen, setIsMilestoneModalOpen] = useState(false);
 
   const saveConfig = (newChildren: string[], newRecords: GrowthRecord[], newMilestones: Milestone[]) => {
@@ -248,9 +247,18 @@ export const ChildGrowth: React.FC = () => {
       )}
 
       {/* Modal Kỷ lục Thể chất */}
-      {isRecordModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in">
-          <div className="bg-family-bg border border-sky-500/20 rounded-2xl w-full max-w-sm shadow-2xl overflow-hidden">
+      <PortalOverlay
+        isOpen={isRecordModalOpen}
+        onClose={() => setIsRecordModalOpen(false)}
+        zIndexClass="z-[120]"
+        backdropClassName="bg-black/50 backdrop-blur-[2px]"
+        containerClassName="flex items-center justify-center p-4"
+      >
+        {({ panelAnimClass }) => (
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className={`relative z-10 bg-family-bg border border-sky-500/20 rounded-2xl w-full max-w-sm shadow-2xl overflow-hidden ${panelAnimClass}`}
+          >
             <div className="p-4 border-b bg-sky-500/10 flex justify-between items-center">
               <h2 className="font-bold text-family-text">Nhập Đo lường mới</h2>
               <button onClick={() => setIsRecordModalOpen(false)}><X className="w-5 h-5 text-family-textMuted" /></button>
@@ -273,13 +281,22 @@ export const ChildGrowth: React.FC = () => {
               <Button type="submit" className="w-full bg-sky-600 hover:bg-sky-700 text-white mt-2">Lưu Chỉ số</Button>
             </form>
           </div>
-        </div>
-      )}
+        )}
+      </PortalOverlay>
 
       {/* Modal Cột mốc */}
-      {isMilestoneModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in">
-          <div className="bg-family-bg border border-amber-500/20 rounded-2xl w-full max-w-sm shadow-2xl overflow-hidden">
+      <PortalOverlay
+        isOpen={isMilestoneModalOpen}
+        onClose={() => setIsMilestoneModalOpen(false)}
+        zIndexClass="z-[120]"
+        backdropClassName="bg-black/50 backdrop-blur-[2px]"
+        containerClassName="flex items-center justify-center p-4"
+      >
+        {({ panelAnimClass }) => (
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className={`relative z-10 bg-family-bg border border-amber-500/20 rounded-2xl w-full max-w-sm shadow-2xl overflow-hidden ${panelAnimClass}`}
+          >
             <div className="p-4 border-b bg-amber-500/10 flex justify-between items-center">
               <h2 className="font-bold text-family-text">Thêm Kỷ niệm / Cột mốc</h2>
               <button onClick={() => setIsMilestoneModalOpen(false)}><X className="w-5 h-5 text-family-textMuted" /></button>
@@ -300,8 +317,8 @@ export const ChildGrowth: React.FC = () => {
               <Button type="submit" className="w-full bg-amber-600 hover:bg-amber-700 text-white mt-2">Lưu Kỷ niệm</Button>
             </form>
           </div>
-        </div>
-      )}
+        )}
+      </PortalOverlay>
     </div>
   );
 };

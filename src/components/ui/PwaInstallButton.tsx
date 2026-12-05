@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { usePwaInstall } from '../../hooks/usePwaInstall';
 import { Smartphone, Download, Share2, PlusSquare, X, CheckCircle2 } from 'lucide-react';
+import { PortalOverlay } from './Modal';
 
 interface PwaInstallButtonProps {
   className?: string;
@@ -96,9 +97,18 @@ export const PwaInstallButton: React.FC<PwaInstallButtonProps> = ({
       )}
 
       {/* iOS Installation Guide Modal */}
-      {showIosGuide && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 relative animate-in zoom-in-95 duration-200">
+      <PortalOverlay
+        isOpen={showIosGuide}
+        onClose={() => setShowIosGuide(false)}
+        zIndexClass="z-[120]"
+        backdropClassName="bg-black/50 backdrop-blur-[2px]"
+        containerClassName="flex items-center justify-center p-4"
+      >
+        {({ panelAnimClass }) => (
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className={`relative z-10 bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 ${panelAnimClass}`}
+          >
             <button
               onClick={() => setShowIosGuide(false)}
               className="absolute top-4 right-4 p-2 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
@@ -150,8 +160,8 @@ export const PwaInstallButton: React.FC<PwaInstallButtonProps> = ({
               Tôi đã hiểu
             </button>
           </div>
-        </div>
-      )}
+        )}
+      </PortalOverlay>
     </>
   );
 };

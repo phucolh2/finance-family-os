@@ -183,16 +183,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
 
         <div className={`relative z-10 flex items-center ${isCollapsed ? 'justify-center w-full' : 'gap-3'}`}>
-          <div className="w-10 h-10 rounded-2xl ring-2 ring-white/80 overflow-hidden shadow-sm shrink-0 hover:scale-105 transition-transform duration-200">
-            <img src="/images/couple_avatar.jpg" alt="Family Avatar" className="w-full h-full object-cover" />
+          <div className="holo-family-ring p-[2px] rounded-2xl shrink-0 shadow-sm hover:scale-105 transition-transform duration-200">
+            <div className="w-10 h-10 rounded-[14px] overflow-hidden bg-white">
+              <img src="/images/couple_avatar.jpg" alt="Family Avatar" className="w-full h-full object-cover" />
+            </div>
           </div>
           {!isCollapsed && (
             <div className="min-w-0">
               <h2 className="text-lg font-serif font-bold text-family-text leading-tight tracking-tight">
                 Family OS
               </h2>
-              <p className="text-[10px] font-semibold text-family-textLight uppercase tracking-wider mt-0.5">
-                Tổ Ấm Tài Chính
+              <p className="text-[10px] font-semibold text-family-textLight uppercase tracking-wider mt-0.5 flex items-center gap-1">
+                <span>Tổ Ấm · 2027</span>
               </p>
             </div>
           )}
@@ -306,10 +308,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       {/* Footer Badge */}
       <div className="p-3 border-t border-family-accent/10 mt-auto shrink-0">
-        <div className="group flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl bg-white/65 border border-family-accent/12 shadow-2xs text-[10px] text-family-textLight font-medium">
+        <div className="group flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl bg-gradient-to-r from-rose-50/60 via-white/85 to-indigo-50/60 border border-family-accent/15 shadow-2xs text-[10px] text-family-textLight font-medium">
           <Sparkles className="w-3.5 h-3.5 text-family-accent shrink-0 group-hover:rotate-12 group-hover:scale-110 transition-transform duration-200" />
           {!isCollapsed && (
-            <span>Finance Family OS <span className="font-bold text-family-accent">v2.0</span></span>
+            <span>Family OS <span className="font-bold text-family-accent">Twin 2027</span></span>
           )}
         </div>
       </div>

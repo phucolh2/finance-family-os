@@ -54,8 +54,8 @@ export const HelpTooltip: React.FC<HelpTooltipProps> = ({
   };
 
   const themeClasses = theme === 'dark'
-    ? 'bg-[#2c2119]/95 backdrop-blur-md border border-amber-400/25 shadow-2xl text-[#f3e8dc]'
-    : 'bg-white/97 backdrop-blur-md border border-family-accent/20 shadow-family-md text-family-text';
+    ? 'bg-[#2c2119]/98 border border-amber-400/25 shadow-2xl text-[#f3e8dc]'
+    : 'bg-white border border-family-accent/20 shadow-family-md text-family-text';
 
   return (
     <div

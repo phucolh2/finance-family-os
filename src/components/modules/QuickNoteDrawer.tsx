@@ -1,9 +1,10 @@
 import React, { useState, useMemo } from 'react';
-import { createPortal } from 'react-dom';
 import { StickyNote, Plus, Pin, Trash2, X } from 'lucide-react';
 import { useAppContext } from '../../context/AppContext';
 import { getActiveActor } from '../../config/familyMembers';
 import { HelpTooltip } from '../ui/HelpTooltip';
+import { PortalOverlay } from '../ui/Modal';
+import { LoveBurstOverlay, useLoveBurst } from '../ui/LoveBurstOverlay';
 
 export type StickyColor = 'amber' | 'rose' | 'emerald' | 'sky';
 
@@ -230,25 +231,30 @@ export const QuickNoteModal: React.FC<QuickNoteModalProps> = ({ isOpen, onClose 
 
   const [draft, setDraft] = useState('');
   const [color, setColor] = useState<StickyColor>('amber');
-
-  if (!isOpen) return null;
+  const { particles, triggerBurst } = useLoveBurst();
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (addNote(draft, color)) {
       setDraft('');
+      triggerBurst();
     }
   };
 
-  return createPortal(
-    <div
-      className="fixed inset-0 z-[80] bg-black/45 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4 animate-in fade-in duration-150"
-      onClick={onClose}
+  return (
+    <>
+    <PortalOverlay
+      isOpen={isOpen}
+      onClose={onClose}
+      zIndexClass="z-[80]"
+      backdropClassName="bg-black/45 backdrop-blur-[2px]"
+      containerClassName="flex items-end sm:items-center justify-center sm:p-4"
     >
-      <div
-        className="w-full sm:max-w-2xl h-[85dvh] sm:h-auto sm:max-h-[85vh] bg-[#faf7f2] rounded-t-3xl sm:rounded-3xl border border-family-accent/20 shadow-family-md flex flex-col overflow-hidden animate-modal-in"
-        onClick={(e) => e.stopPropagation()}
-      >
+      {({ panelAnimClass }) => (
+        <div
+          className={`relative z-10 w-full sm:max-w-2xl h-[85dvh] sm:h-auto sm:max-h-[85vh] bg-[#faf7f2] rounded-t-3xl sm:rounded-3xl border border-family-accent/20 shadow-family-md flex flex-col overflow-hidden ${panelAnimClass}`}
+          onClick={(e) => e.stopPropagation()}
+        >
         {/* Minimal Header */}
         <div className="px-4 sm:px-5 py-3 border-b border-stone-200/80 bg-white flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2">
@@ -341,8 +347,10 @@ export const QuickNoteModal: React.FC<QuickNoteModalProps> = ({ isOpen, onClose 
           )}
         </div>
       </div>
-    </div>,
-    document.body
+      )}
+    </PortalOverlay>
+    <LoveBurstOverlay particles={particles} />
+    </>
   );
 };
 
@@ -375,6 +383,7 @@ export const QuickNotesDashboardWidget: React.FC = () => {
   const { notes, addNote, updateNoteText, changeColor, togglePin, deleteNote } = useQuickNotesState();
   const [draft, setDraft] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const { particles, triggerBurst } = useLoveBurst();
 
   const previewNotes = notes.slice(0, 3);
 
@@ -382,6 +391,7 @@ export const QuickNotesDashboardWidget: React.FC = () => {
     e.preventDefault();
     if (addNote(draft, 'amber')) {
       setDraft('');
+      triggerBurst();
     }
   };
 
@@ -442,6 +452,7 @@ export const QuickNotesDashboardWidget: React.FC = () => {
       </div>
 
       <QuickNoteModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} />
+      <LoveBurstOverlay particles={particles} />
     </>
   );
 };

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Sidebar, SIDEBAR_MENU_GROUPS } from './Sidebar';
 import {
   Menu,
@@ -14,6 +14,7 @@ import { AuthStatusBar } from '../auth/AuthStatusBar';
 import { LoveCorner } from '../modules/LoveCorner';
 import { QuickNoteHeaderButton } from '../modules/QuickNoteDrawer';
 import { OfflineAndSyncBanner } from './OfflineAndSyncBanner';
+import { useAnimatedPresence } from '../../hooks/useAnimatedPresence';
 
 const CopilotChat = React.lazy(() => import('../copilot/CopilotChat').then(m => ({ default: m.CopilotChat })));
 
@@ -27,6 +28,16 @@ export const Layout: React.FC<LayoutProps> = ({ activeTab, setActiveTab, childre
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [isCopilotOpen, setIsCopilotOpen] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const { isRendered: isBackdropRendered, isClosing: isBackdropClosing } = useAnimatedPresence(isMobileOpen, 180);
+
+  useEffect(() => {
+    if (!isMobileOpen) return;
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsMobileOpen(false);
+    };
+    document.addEventListener('keydown', handleEsc);
+    return () => document.removeEventListener('keydown', handleEsc);
+  }, [isMobileOpen]);
 
   const allNavItems = SIDEBAR_MENU_GROUPS.flatMap(g => g.items);
   const currentNavItem = allNavItems.find(i => i.id === activeTab);
@@ -59,10 +70,12 @@ export const Layout: React.FC<LayoutProps> = ({ activeTab, setActiveTab, childre
         </div>
 
         {/* Mobile Drawer Backdrop */}
-        {isMobileOpen && (
+        {isBackdropRendered && (
           <div
             onClick={() => { setIsMobileOpen(false); }}
-            className="fixed inset-0 z-40 bg-[#1f1712]/40 backdrop-blur-sm md:hidden transition-opacity print:hidden"
+            className={`fixed inset-0 z-40 bg-[#1f1712]/40 backdrop-blur-[2px] md:hidden print:hidden ${
+              isBackdropClosing ? 'animate-backdrop-out pointer-events-none' : 'animate-backdrop-in'
+            }`}
           />
         )}
 

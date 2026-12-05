@@ -1,8 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { X, Send, Loader2, Bot, Sparkles, Globe, RefreshCw, ArrowRight } from 'lucide-react';
 import { useAppContext } from '../../context/AppContext';
 import { sendChatMessage } from '../../services/aiService';
 import { getSmartContextPrompts, extractFollowUpQuestions, getFallbackFollowUps, TAB_NAMES } from './copilotSuggestions';
+import { useAnimatedPresence } from '../../hooks/useAnimatedPresence';
 
 interface ChatMessage {
   role: 'user' | 'model';
@@ -212,9 +214,19 @@ export const CopilotChat: React.FC<CopilotChatProps> = ({
   // Danh sách câu hỏi gợi ý thông minh dựa trên màn hình hiện tại và dữ liệu thực tế
   const contextPrompts = getSmartContextPrompts(activeTab, state);
   const currentTabName = TAB_NAMES[activeTab] || 'Gợi ý thông minh';
+  const { isRendered, isClosing } = useAnimatedPresence(isOpen, 170);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsOpen(false);
+    };
+    document.addEventListener('keydown', handleEsc);
+    return () => document.removeEventListener('keydown', handleEsc);
+  }, [isOpen]);
 
   // Khi đóng: nếu được điều khiển từ thanh Header của Layout thì ẩn hoàn toàn FAB nổi để không che khuất nội dung trên mobile
-  if (!isOpen) {
+  if (!isRendered) {
     if (isControlled) return null;
     return (
       <div className="fixed bottom-[5.25rem] sm:bottom-[6.25rem] right-4 sm:right-6 z-40 print:hidden flex items-center justify-end">
@@ -244,8 +256,14 @@ export const CopilotChat: React.FC<CopilotChatProps> = ({
   }
 
   // CỬA SỔ CHAT (KHI ĐANG MỞ) - Bottom sheet mượt mà trên Mobile, Floating panel trên Desktop
-  return (
-    <div className="fixed inset-x-0 bottom-0 sm:inset-auto sm:bottom-6 sm:right-6 w-full sm:w-[440px] md:w-[460px] h-[86dvh] sm:h-[640px] max-h-[88dvh] bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col z-[80] border border-family-accent/15 overflow-hidden print:hidden animate-modal-in">
+  return createPortal(
+    <div
+      role="dialog"
+      aria-label="Trợ lý Gia đình"
+      className={`fixed inset-x-0 bottom-0 sm:inset-auto sm:bottom-6 sm:right-6 w-full sm:w-[440px] md:w-[460px] h-[86dvh] sm:h-[640px] max-h-[88dvh] bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col z-[110] border border-family-accent/15 overflow-hidden print:hidden ${
+        isClosing ? 'animate-modal-out pointer-events-none' : 'animate-modal-in'
+      }`}
+    >
       
       {/* HEADER */}
       <div className="bg-gradient-to-r from-indigo-600 via-purple-600 to-indigo-700 p-4 text-white flex items-center justify-between shadow-md shrink-0">
@@ -409,6 +427,7 @@ export const CopilotChat: React.FC<CopilotChatProps> = ({
         </form>
       </div>
 
-    </div>
+    </div>,
+    document.body
   );
 };
