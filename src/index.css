@@ -142,11 +142,14 @@ input[type=number] {
   background: transparent;
 }
 
-/* ─── Smooth Scroll ────────────────────────────────── */
+/* ─── Smooth Scroll (only when the user hasn't asked for reduced motion) ── */
 html {
-  scroll-behavior: smooth;
   height: 100%;
   overflow: hidden;
+
+  @media (prefers-reduced-motion: no-preference) {
+    scroll-behavior: smooth;
+  }
 }
 
 /* ─── Premium Card Micro-shine ─────────────────────── */
@@ -175,7 +178,7 @@ html {
 }
 
 .glass-panel-interactive {
-  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.2s ease;
+  transition: translate 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .glass-panel-interactive:hover {
@@ -185,7 +188,11 @@ html {
     0 1px 0 0 rgba(255, 255, 255, 0.95) inset,
     0 16px 36px -8px rgba(92, 61, 33, 0.12),
     0 4px 12px -4px rgba(92, 61, 33, 0.06);
-  transform: translateY(-2px);
+
+  /* Lift only when motion is welcome; shadow/border feedback stays for everyone */
+  @media (prefers-reduced-motion: no-preference) {
+    translate: 0 -2px;
+  }
 }
 
 /* ─── Premium Table ────────────────────────────────── */
@@ -239,15 +246,60 @@ html {
   );
   background-size: 600px 100%;
   animation: shimmer 1.6s infinite linear;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation-duration: 4s;
+  }
 }
 
-/* ─── Number fade-in ───────────────────────────────── */
+/* ─── Shared fade (opacity only — safe under reduced motion) ── */
+@keyframes fadeOnly {
+  from { opacity: 0; }
+}
+
+/* ─── Number / page fade-in ────────────────────────── */
 @keyframes fadeSlideUp {
-  from { opacity: 0; transform: translateY(6px); }
-  to   { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; translate: 0 6px; }
 }
 .animate-fade-up {
-  animation: fadeSlideUp 0.35s ease-out both;
+  /* Reduced motion: keep the gentle fade, drop the spatial slide */
+  animation: fadeOnly 0.25s ease-out backwards;
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: fadeSlideUp 0.35s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+}
+
+/* ─── Entrance utilities ───────────────────────────────
+   Lightweight, dependency-free implementation of the `animate-in`
+   class family (fade-in / zoom-in-95 / slide-in-from-top-4) already used
+   across modals, drawers and banners. Previously these classes had no CSS
+   behind them (tailwindcss-animate is not installed), so those surfaces
+   popped in with no transition. Uses individual transform properties so it
+   composes with any Tailwind `transform` / translate centring classes. */
+@keyframes enter {
+  from {
+    opacity: var(--enter-opacity, 1);
+    translate: var(--enter-translate-x, 0) var(--enter-translate-y, 0);
+    scale: var(--enter-scale, 1);
+  }
+}
+.animate-in,
+.animate-fadeIn,
+.animation-fade-in {
+  animation: enter 200ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+.animate-in.duration-150 { animation-duration: 150ms; }
+.animate-in.duration-200 { animation-duration: 200ms; }
+.animate-in.duration-300 { animation-duration: 300ms; }
+
+.fade-in,
+.animate-fadeIn,
+.animation-fade-in { --enter-opacity: 0; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .zoom-in-95 { --enter-scale: 0.95; }
+  .slide-in-from-top-4 { --enter-translate-y: -1rem; }
 }
 
 /* ─── Professional Modal Animations ──────────────────── */
@@ -277,13 +329,41 @@ html {
 }
 
 .animate-modal-in {
-  animation: modalSlideUp 0.28s cubic-bezier(0.32, 0.72, 0, 1) both;
+  /* Reduced motion: simple cross-fade instead of slide / scale */
+  animation: fadeOnly 0.2s ease-out both;
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: modalSlideUp 0.28s cubic-bezier(0.32, 0.72, 0, 1) both;
+  }
 }
 
-@media (min-width: 640px) {
+@media (min-width: 640px) and (prefers-reduced-motion: no-preference) {
   .animate-modal-in {
     animation: modalScaleIn 0.22s cubic-bezier(0.34, 1.56, 0.64, 1) both;
   }
+}
+
+/* ─── Reduced-motion handling for Tailwind's built-in loops ──
+   These utilities come from Tailwind core, so they can't be wrapped in a
+   no-preference query at the source; adjust them case by case instead of
+   a blanket `animation-duration: 0.01ms`. */
+@keyframes reducedPulse {
+  50% { opacity: 0.45; }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* Decorative halo — remove; the solid dot underneath stays visible */
+  .animate-ping { animation: none; }
+  /* Bouncing (e.g. typing dots) — swap spatial bounce for a soft opacity pulse */
+  .animate-bounce { animation: reducedPulse 2s ease-in-out infinite; }
+  /* Busy spinners still communicate progress, just more calmly */
+  .animate-spin { animation-duration: 2.5s; }
+}
+
+/* ─── Keyboard focus ring for controls ───────────────────
+   Zero-specificity :where() so any component-level focus style still wins. */
+:where(button, a[href], summary, [role="button"], [tabindex]:not([tabindex="-1"])):focus-visible {
+  outline: 2px solid var(--accent2);
+  outline-offset: 2px;
 }
 
 /* ─── Safe area paddings for iPhone notch ─────────────── */
