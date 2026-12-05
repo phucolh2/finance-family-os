@@ -108,4 +108,45 @@ describe('childEngine', () => {
     // 24
     expect(testAge(24).postGradSupport).toBe(5);
   });
+
+  it('produces clearly differentiated costs across basic, comfortable, premium, and international lifestyles', () => {
+    const runWithLifestyle = (lifestyle: ChildEngineInput['lifestyle']) =>
+      calculateChildCost({
+        ...baseInput,
+        lifestyle,
+        budgetCapMonthly: 300,
+        period: { year: 2036, month: 1, index: 0, key: '2036-01', husbandAge: 30, wifeAge: 28 },
+        educationInflationAnnual: 0,
+        healthInflationAnnual: 0,
+        generalInflationAnnual: 0,
+      });
+
+    const basic = runWithLifestyle('basic').totalMonthly;
+    const comfortable = runWithLifestyle('comfortable').totalMonthly;
+    const premium = runWithLifestyle('premium').totalMonthly;
+    const international = runWithLifestyle('international').totalMonthly;
+
+    expect(basic).toBeLessThan(comfortable);
+    expect(comfortable).toBeLessThan(premium);
+    expect(premium).toBeLessThan(international);
+  });
+
+  it('applies custom stageOverrides on top of selected lifestyle', () => {
+    const result = calculateChildCost({
+      ...baseInput,
+      lifestyle: 'basic',
+      budgetCapMonthly: 100,
+      period: { year: 2036, month: 1, index: 0, key: '2036-01', husbandAge: 30, wifeAge: 28 },
+      educationInflationAnnual: 0,
+      healthInflationAnnual: 0,
+      generalInflationAnnual: 0,
+      stageOverrides: {
+        primary: { education: 12.5, englishSkills: 4.5 },
+      },
+    });
+
+    expect(result.education).toBe(12.5);
+    expect(result.englishSkills).toBe(4.5);
+    expect(result.food).toBe(3); // preserved from basic preset
+  });
 });
