@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { useAppContext } from '../../context/AppContext';
 import { runProjection } from '../../engines/projectionEngine';
 import { Calendar, Eye, Lock, Unlock, RotateCcw } from 'lucide-react';
@@ -6,7 +6,7 @@ import { Calendar, Eye, Lock, Unlock, RotateCcw } from 'lucide-react';
 export const ObservationControls: React.FC = () => {
   const { state, updateProfile, selectedPeriodKey, setSelectedPeriodKey } = useAppContext();
 
-  const projection = runProjection({
+  const projection = useMemo(() => runProjection({
     profile: state.profile,
     incomeSchedule: state.incomeSchedule,
     budgetSchedule: state.budgetSchedule,
@@ -21,16 +21,12 @@ export const ObservationControls: React.FC = () => {
     lifeStages: state.lifeStages,
     fundTransfers: state.fundTransfers,
     expenseSchedule: state.expenseSchedule,
-  });
-
-  useEffect(() => {
-    if (selectedPeriodKey) {
-      const isValid = projection.monthlyRows.some(r => r.period.key === selectedPeriodKey);
-      if (!isValid) {
-        setSelectedPeriodKey(undefined);
-      }
-    }
-  }, [projection.monthlyRows, selectedPeriodKey, setSelectedPeriodKey]);
+  }), [
+    state.profile, state.incomeSchedule, state.budgetSchedule, state.lifeEvents,
+    state.assets, state.assumptions, state.investmentDeals, state.savingsDeposits,
+    state.sinkingFunds, state.debts, state.projectionAdjustments, state.lifeStages,
+    state.fundTransfers, state.expenseSchedule,
+  ]);
 
   const now = new Date();
   const nowMonth = now.getMonth() + 1;
@@ -38,6 +34,17 @@ export const ObservationControls: React.FC = () => {
   const nowKey = `${nowYear}-${String(nowMonth).padStart(2, '0')}`;
 
   const currentPeriod = projection.monthlyRows.find(r => r.period.key === nowKey) || projection.monthlyRows[0];
+
+  useEffect(() => {
+    if (projection.monthlyRows.length === 0) return;
+    if (!selectedPeriodKey || !projection.monthlyRows.some(r => r.period.key === selectedPeriodKey)) {
+      const fallbackKey = currentPeriod?.period.key || projection.monthlyRows[0]?.period.key;
+      if (fallbackKey && fallbackKey !== selectedPeriodKey && typeof setSelectedPeriodKey === 'function') {
+        setSelectedPeriodKey(fallbackKey);
+      }
+    }
+  }, [projection.monthlyRows, selectedPeriodKey, setSelectedPeriodKey, currentPeriod?.period.key]);
+
   const activeKey = selectedPeriodKey || currentPeriod?.period.key || '';
 
   const startMonthOptions: { month: number; year: number; label: string; key: string }[] = [];
@@ -130,7 +137,7 @@ export const ObservationControls: React.FC = () => {
         {activeKey !== currentPeriod?.period.key && (
           <button
             type="button"
-            onClick={() => { setSelectedPeriodKey(undefined); }}
+            onClick={() => { setSelectedPeriodKey(currentPeriod?.period.key || nowKey); }}
             className="px-1.5 sm:px-2 py-0.5 text-[10px] font-bold text-white bg-family-accent rounded-md hover:bg-family-accentDark transition-colors whitespace-nowrap flex items-center gap-1 cursor-pointer"
             title="Trở về hiện tại"
           >

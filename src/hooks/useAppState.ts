@@ -101,13 +101,17 @@ const EMPTY_APP_STATE: AppState = {
 
 export function useAppState(userId?: string) {
   // Global selected period key for observation
-  const [selectedPeriodKey, setSelectedPeriodKey] = useState<string | undefined>(undefined);
+  const [selectedPeriodKey, setSelectedPeriodKey] = useState<string | undefined>(() => {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  });
 
   // Auto-reset observation month when Vite Hot Reload occurs
   useEffect(() => {
     if (import.meta.hot) {
       import.meta.hot.on('vite:beforeUpdate', () => {
-        setSelectedPeriodKey(undefined);
+        const now = new Date();
+        setSelectedPeriodKey(`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`);
       });
     }
   }, []);
