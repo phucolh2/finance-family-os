@@ -13,6 +13,8 @@ import {
 import { AuthStatusBar } from '../auth/AuthStatusBar';
 import { LoveCorner } from '../modules/LoveCorner';
 import { QuickNoteHeaderButton } from '../modules/QuickNoteDrawer';
+import { SeasonalEffectsOverlay } from '../effects/SeasonalEffectsOverlay';
+import { SeasonSelectorButton } from '../effects/SeasonSelectorButton';
 import { OfflineAndSyncBanner } from './OfflineAndSyncBanner';
 import { useAnimatedPresence } from '../../hooks/useAnimatedPresence';
 
@@ -120,8 +122,9 @@ export const Layout: React.FC<LayoutProps> = ({ activeTab, setActiveTab, childre
               </div>
             </div>
 
-            {/* Right: QuickNotes + LoveCorner + AI Copilot + Cloud Sync */}
+            {/* Right: Season + QuickNotes + LoveCorner + AI Copilot + Cloud Sync */}
             <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+              <SeasonSelectorButton />
               <QuickNoteHeaderButton />
               <LoveCorner variant="header" isHidden={isCopilotOpen} />
 
@@ -195,6 +198,7 @@ export const Layout: React.FC<LayoutProps> = ({ activeTab, setActiveTab, childre
             onToggleOpen={setIsCopilotOpen}
           />
         </React.Suspense>
+        <SeasonalEffectsOverlay />
       </div>
     </div>
   );

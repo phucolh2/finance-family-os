@@ -795,3 +795,42 @@ select:focus-visible {
     contain-intrinsic-size: auto 72px;
   }
 }
+
+/* ─── Seasonal Ambiance Tokens (Hiệu ứng Mùa) ────────── */
+:root[data-season="spring"] body {
+  background:
+    radial-gradient(ellipse 72% 50% at 0% 0%, rgba(251, 113, 133, 0.11), transparent 60%),
+    radial-gradient(ellipse 62% 45% at 100% 0%, rgba(251, 191, 36, 0.11), transparent 56%),
+    radial-gradient(ellipse 65% 50% at 100% 100%, rgba(16, 185, 129, 0.06), transparent 55%),
+    linear-gradient(160deg, #fff9fa 0%, #fffdf8 52%, #f7fbf8 100%);
+}
+
+:root[data-season="summer"] body {
+  background:
+    radial-gradient(ellipse 72% 50% at 0% 0%, rgba(251, 191, 36, 0.13), transparent 60%),
+    radial-gradient(ellipse 62% 45% at 100% 0%, rgba(20, 184, 166, 0.085), transparent 56%),
+    radial-gradient(ellipse 65% 50% at 100% 100%, rgba(56, 189, 248, 0.065), transparent 55%),
+    linear-gradient(160deg, #fffcf2 0%, #fffefb 52%, #f5fbfb 100%);
+}
+
+:root[data-season="autumn"] body {
+  background:
+    radial-gradient(ellipse 72% 50% at 0% 0%, rgba(245, 158, 11, 0.13), transparent 60%),
+    radial-gradient(ellipse 62% 45% at 100% 0%, rgba(234, 88, 12, 0.085), transparent 56%),
+    radial-gradient(ellipse 65% 50% at 100% 100%, rgba(217, 119, 6, 0.06), transparent 55%),
+    linear-gradient(160deg, #fff9f0 0%, #fffdf8 52%, #faf7f2 100%);
+}
+
+:root[data-season="winter"] body {
+  background:
+    radial-gradient(ellipse 72% 50% at 0% 0%, rgba(125, 211, 252, 0.11), transparent 60%),
+    radial-gradient(ellipse 62% 45% at 100% 0%, rgba(99, 102, 241, 0.075), transparent 56%),
+    radial-gradient(ellipse 65% 50% at 100% 100%, rgba(251, 191, 36, 0.065), transparent 55%),
+    linear-gradient(160deg, #f8fbff 0%, #fdfdff 52%, #faf7f2 100%);
+}
+
+@media print {
+  [data-seasonal-overlay] {
+    display: none !important;
+  }
+}
