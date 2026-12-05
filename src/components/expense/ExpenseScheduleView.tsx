@@ -4,7 +4,7 @@ import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '../ui
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { WarningBox } from '../../components/ui/WarningBox';
-import { Calendar, Save, Trash2, RefreshCw, Zap, Plus, ChevronDown, ChevronRight, CheckCircle2 } from 'lucide-react';
+import { Calendar, Save, Trash2, RefreshCw, Zap, Plus, ChevronDown, ChevronRight, CheckCircle2, StickyNote, X, Check } from 'lucide-react';
 import { safeNumber } from '../../utils/math';
 import { formatTableMoneyVNDMillion } from '../../utils/format';
 import { rebuildTreeFromFlatRatios, collectLeafNodes } from '../../engines/budgetEngine';
@@ -16,7 +16,9 @@ const CHART_COLORS = ['#10b981', '#f59e0b', '#3b82f6', '#8b5cf6', '#ec4899', '#0
 
 
 export const ExpenseScheduleView: React.FC = () => {
-  const { state, addExpenseScheduleItem, updateExpenseScheduleItem, deleteExpenseScheduleItem, selectedPeriodKey } = useAppContext();
+  const { state, addExpenseScheduleItem, updateExpenseScheduleItem, deleteExpenseScheduleItem, updateToolConfig, selectedPeriodKey } = useAppContext();
+  const [editingNoteCatId, setEditingNoteCatId] = useState<string | null>(null);
+  const [noteDraft, setNoteDraft] = useState('');
 
   // Sort schedule items by date
   const sortedHistory = [...(state.expenseSchedule || [])].sort((a, b) => {
@@ -687,11 +689,98 @@ export const ExpenseScheduleView: React.FC = () => {
                               }
                             };
                             
+                            const expenseNotesMap = (state.toolConfigs?.expenseNotes || {}) as Record<string, string>;
+                            const noteKey = `${activeBudgetPeriod}:${cat.id}`;
+                            const savedNote = expenseNotesMap[noteKey] || '';
+                            const isEditingNote = editingNoteCatId === cat.id;
+
+                            const handleSaveCategoryNote = (val: string) => {
+                              const trimmed = val.trim();
+                              const nextNotes = { ...expenseNotesMap };
+                              if (trimmed) {
+                                nextNotes[noteKey] = trimmed;
+                              } else {
+                                delete nextNotes[noteKey];
+                              }
+                              updateToolConfig('expenseNotes', nextNotes);
+                              setEditingNoteCatId(null);
+                            };
+
                             return (
                               <div key={cat.id} className="flex flex-col md:flex-row md:items-center justify-between gap-2.5 p-2.5 sm:p-3 bg-stone-50/40 md:bg-transparent hover:bg-white border border-stone-100 md:border-transparent hover:border-family-accent/15 hover:shadow-2xs rounded-xl transition-all">
-                                <div className="flex-1 min-w-0">
-                                  <div className="text-xs sm:text-sm font-semibold text-family-text">{cat.name}</div>
-                                  {cat.note && <div className="text-[11px] text-family-textMuted mt-0.5 line-clamp-2">{cat.note}</div>}
+                                <div className="flex-1 min-w-0 space-y-1">
+                                  <div className="flex items-center gap-1.5 flex-wrap">
+                                    <span className="text-xs sm:text-sm font-semibold text-family-text">{cat.name}</span>
+                                    {!isEditingNote && (
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setEditingNoteCatId(cat.id);
+                                          setNoteDraft(savedNote);
+                                        }}
+                                        title={savedNote ? 'Sửa ghi chú chi tiêu tháng này' : 'Thêm ghi chú chi tiêu (đồng bộ Cloud)'}
+                                        className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] transition-colors cursor-pointer ${
+                                          savedNote
+                                            ? 'text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-200/70'
+                                            : 'text-stone-300 hover:text-amber-600 hover:bg-amber-50/70'
+                                        }`}
+                                      >
+                                        <StickyNote className="w-3 h-3" />
+                                        {savedNote && <span className="font-semibold">Ghi chú</span>}
+                                      </button>
+                                    )}
+                                  </div>
+                                  {cat.note && <div className="text-[11px] text-family-textMuted line-clamp-2">{cat.note}</div>}
+                                  {savedNote && !isEditingNote && (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setEditingNoteCatId(cat.id);
+                                        setNoteDraft(savedNote);
+                                      }}
+                                      className="inline-flex items-start gap-1.5 text-left px-2.5 py-1 rounded-lg bg-[#fef7d6]/80 hover:bg-[#fef7d6] border border-[#f3e19c] text-[11px] text-[#574212] font-medium transition-colors cursor-pointer max-w-full"
+                                      title="Nhấn để chỉnh sửa ghi chú"
+                                    >
+                                      <StickyNote className="w-3 h-3 text-amber-600 shrink-0 mt-0.5" />
+                                      <span className="break-words">{savedNote}</span>
+                                    </button>
+                                  )}
+                                  {isEditingNote && (
+                                    <div className="flex items-center gap-1.5 pt-1">
+                                      <input
+                                        type="text"
+                                        value={noteDraft}
+                                        onChange={(e) => setNoteDraft(e.target.value)}
+                                        onKeyDown={(e) => {
+                                          if (e.key === 'Enter') {
+                                            e.preventDefault();
+                                            handleSaveCategoryNote(noteDraft);
+                                          } else if (e.key === 'Escape') {
+                                            setEditingNoteCatId(null);
+                                          }
+                                        }}
+                                        placeholder="Ghi chú chi tiết khoản chi tháng này (VD: 7.21tr thẻ TD · 0.73tr vợ chi)..."
+                                        autoFocus
+                                        className="flex-1 h-8 px-2.5 rounded-lg bg-[#fef7d6]/70 focus:bg-white border border-amber-300 text-xs text-family-text placeholder:text-amber-800/45 focus:outline-none focus:ring-2 focus:ring-amber-400/30"
+                                      />
+                                      <button
+                                        type="button"
+                                        onClick={() => handleSaveCategoryNote(noteDraft)}
+                                        className="h-8 px-2.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer shrink-0"
+                                        title="Lưu ghi chú lên Cloud"
+                                      >
+                                        <Check className="w-3.5 h-3.5" />
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => setEditingNoteCatId(null)}
+                                        className="h-8 px-2 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-600 text-[11px] inline-flex items-center cursor-pointer shrink-0"
+                                        title="Đóng"
+                                      >
+                                        <X className="w-3.5 h-3.5" />
+                                      </button>
+                                    </div>
+                                  )}
                                   {eventImpact && (
                                     <div className="text-[11px] text-orange-600/80 font-medium mt-0.5 flex items-center gap-1">
                                       <WarningBox message={`Cộng ${eventImpact.total} triệu từ sự kiện: ${eventImpact.names.join(', ')}`} type="warning" />
