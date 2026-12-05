@@ -42,6 +42,7 @@ import {
   Heart
 } from 'lucide-react';
 import { HelpTooltip } from '../components/ui/HelpTooltip';
+import { MoMDeltaBadge } from '../components/ui/MoMDeltaBadge';
 import { safeNumber } from '../utils/math';
 import { ObservationControls } from '../components/ui/ObservationControls';
 import { PageHeader } from '../components/ui/PageHeader';
@@ -116,35 +117,50 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
     ? (projection.monthlyRows.find(r => r.period.key === nowKey) || projection.monthlyRows[0])
     : null;
 
-  // Active observation snapshot row
+  // Active observation snapshot row + previous month (T-1) comparison row
   const activeRow = (hasData && selectedPeriodKey)
     ? (projection.monthlyRows.find(r => r.period.key === selectedPeriodKey) || currentPeriod)
     : currentPeriod;
 
-  // Extract starting metrics dynamically from the active snapshot
-  const incomeDetails = activeRow ? calculateIncome({ period: activeRow.period, incomeSchedule: state.incomeSchedule }) : null;
-  let scheduledPassiveIncome = 0;
-  if (incomeDetails && state.incomeCategories) {
-    Object.entries(incomeDetails.breakdown).forEach(([catId, amount]) => {
-      const category = state.incomeCategories?.find(c => c.id === catId);
-      if (category?.type === 'passive') {
-        scheduledPassiveIncome += amount;
-      }
-    });
-  }
-  const investmentPnl = activeRow?.portfolio?.totalPnl || 0;
-  const realizedPassiveIncome = investmentPnl > 0 ? investmentPnl : 0;
-  const currentPassiveIncome = scheduledPassiveIncome + realizedPassiveIncome;
+  const activeRowPos = activeRow ? projection.monthlyRows.indexOf(activeRow) : -1;
+  const prevRow = activeRowPos > 0 ? projection.monthlyRows[activeRowPos - 1] : null;
+  const prevLabel = prevRow ? `T${prevRow.period.month}/${prevRow.period.year}` : undefined;
+
+  type ProjectionRow = (typeof projection.monthlyRows)[number];
+  const getRowExpenses = (row: ProjectionRow) =>
+    (row.budgetedExpensesMonthly ?? row.expensesMonthly) + (row.debtPaymentMonthly || 0);
+
+  const getRowPassiveIncome = (row: ProjectionRow) => {
+    const details = calculateIncome({ period: row.period, incomeSchedule: state.incomeSchedule });
+    let scheduled = 0;
+    if (details && state.incomeCategories) {
+      Object.entries(details.breakdown).forEach(([catId, amount]) => {
+        const category = state.incomeCategories?.find(c => c.id === catId);
+        if (category?.type === 'passive') {
+          scheduled += amount;
+        }
+      });
+    }
+    const pnl = row.portfolio?.totalPnl || 0;
+    return scheduled + (pnl > 0 ? pnl : 0);
+  };
+
+  const getRowWarningsCount = (row: ProjectionRow) =>
+    projection.warnings.filter(w => w.includes(`Tháng ${row.period.month}/${row.period.year}`)).length;
+
+  const currentPassiveIncome = activeRow ? getRowPassiveIncome(activeRow) : 0;
+  const prevPassiveIncome = prevRow ? getRowPassiveIncome(prevRow) : null;
 
   const currentIncome = activeRow ? activeRow.incomeMonthly : 0;
+  const prevIncome = prevRow ? prevRow.incomeMonthly : null;
+
   const currentInvestment = activeRow ? activeRow.investmentMonthly : 0;
+  const prevInvestment = prevRow ? prevRow.investmentMonthly : null;
+
   const currentSaving = activeRow ? activeRow.savingMonthly : 0;
-  const currentNetWorth = activeRow ? activeRow.nominalNetWorth : 0;
-  const currentFireProgress = activeRow ? activeRow.fireProgress : 0;
-  
-  const livingExpenses = activeRow ? activeRow.budgetedExpensesMonthly ?? activeRow.expensesMonthly : 0;
-  const debtExpenses = activeRow ? activeRow.debtPaymentMonthly || 0 : 0;
-  const currentExpenses = livingExpenses + debtExpenses;
+
+  const currentExpenses = activeRow ? getRowExpenses(activeRow) : 0;
+  const prevExpenses = prevRow ? getRowExpenses(prevRow) : null;
 
   // Calculate cumulative figures from start month up to the activeRow's index
   const activeIndex = activeRow ? activeRow.period.index : 0;
@@ -191,25 +207,27 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
     : 0; */
 
   // Calculate Dynamic Financial Health Score (Khoa học, Chuẩn Quốc tế)
-  const savingsRate = currentIncome > 0 ? ((currentIncome - currentExpenses) / currentIncome) * 100 : 0;
-  const savingsRateScore = Math.min(40, savingsRate * 0.8); // 40 points if savingsRate >= 50%
-  
-  const totalActiveCapital = activeRow 
-    ? Object.values(activeRow.portfolio.assets).reduce((sum, a) => sum + a.endingBalance, 0)
-    : 0;
-  const dealAllocationScore = currentNetWorth > 0 
-    ? Math.min(30, (totalActiveCapital / currentNetWorth) * 30) 
-    : 0; // 30 points if assets are allocated to active deals
-  
-  const fireScore = Math.min(20, (currentFireProgress || 0) * 0.2); // 20 points if FIRE progress is high
-  
-  const warningsCount = projection.warnings.filter(w => {
-    if (!activeRow) return false;
-    return w.includes(`Tháng ${activeRow.period.month}/${activeRow.period.year}`);
-  }).length;
-  const defensiveScore = Math.max(10 - (warningsCount * 5), 0); // 10 points max, penalty of 5 per warning in observed month
-  
-  const healthScore = Math.round(savingsRateScore + dealAllocationScore + fireScore + defensiveScore);
+  const getRowSavingsRate = (inc: number, exp: number) => (inc > 0 ? ((inc - exp) / inc) * 100 : 0);
+  const getRowHealthScore = (row: ProjectionRow) => {
+    const exp = getRowExpenses(row);
+    const rate = getRowSavingsRate(row.incomeMonthly, exp);
+    const rateScore = Math.min(40, rate * 0.8); // 40 points if savingsRate >= 50%
+    const activeCapital = Object.values(row.portfolio.assets).reduce((sum, a) => sum + a.endingBalance, 0);
+    const allocScore = row.nominalNetWorth > 0 ? Math.min(30, (activeCapital / row.nominalNetWorth) * 30) : 0;
+    const fScore = Math.min(20, (row.fireProgress || 0) * 0.2);
+    const warnCnt = getRowWarningsCount(row);
+    const defScore = Math.max(10 - warnCnt * 5, 0);
+    return Math.round(rateScore + allocScore + fScore + defScore);
+  };
+
+  const savingsRate = getRowSavingsRate(currentIncome, currentExpenses);
+  const prevSavingsRate = prevRow && prevIncome !== null && prevExpenses !== null
+    ? getRowSavingsRate(prevIncome, prevExpenses)
+    : null;
+
+  const warningsCount = activeRow ? getRowWarningsCount(activeRow) : 0;
+  const healthScore = activeRow ? getRowHealthScore(activeRow) : 0;
+  const prevHealthScore = prevRow ? getRowHealthScore(prevRow) : null;
 
   // Render chart data from yearly rows
   /* const yearlyChartData = projection.yearlyRows.map((row) => ({
@@ -429,7 +447,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
         {/* Income Card */}
         <Card isKpi className="group border-l-family-accent overflow-hidden relative bg-gradient-to-br from-amber-50/80 to-white/70 backdrop-blur-md shadow-sm">
           <div className="absolute top-0 right-0 w-20 h-20 bg-amber-400/10 rounded-full -translate-y-4 translate-x-4 group-hover:scale-125 transition-transform duration-500" />
-          <CardContent className="p-4 flex flex-col justify-between h-24 relative z-10">
+          <CardContent className="p-4 flex flex-col justify-between min-h-[7rem] gap-2 relative z-10">
             <div className="flex items-start justify-between">
               <span className="text-[10px] font-bold text-amber-700/80 uppercase tracking-wider flex items-center gap-1.5">
                 <Wallet className="w-3 h-3 shrink-0" />
@@ -444,11 +462,17 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
                 </span>
               </div>
             </div>
-            <div>
+            <div className="space-y-1">
               <div className="text-xl font-extrabold text-family-text leading-none">
                 <AnimatedNumber value={currentIncome} formatFn={formatKpiMoneyVNDMillion} />
               </div>
-              <div className="text-[9px] text-amber-600/70 mt-0.5 font-medium">Tháng quan sát</div>
+              <MoMDeltaBadge
+                current={currentIncome}
+                previous={prevIncome}
+                prevLabel={prevLabel}
+                formatKind="money"
+                polarity="higher_good"
+              />
             </div>
           </CardContent>
         </Card>
@@ -456,7 +480,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
         {/* Investment Card */}
         <Card isKpi className="group border-l-green overflow-hidden relative bg-gradient-to-br from-emerald-50/80 to-white/70 backdrop-blur-md shadow-sm">
           <div className="absolute top-0 right-0 w-20 h-20 bg-emerald-400/10 rounded-full -translate-y-4 translate-x-4 group-hover:scale-125 transition-transform duration-500" />
-          <CardContent className="p-4 flex flex-col justify-between h-24 relative z-10">
+          <CardContent className="p-4 flex flex-col justify-between min-h-[7rem] gap-2 relative z-10">
             <div className="flex items-start justify-between">
               <span className="text-[10px] font-bold text-emerald-700/80 uppercase tracking-wider flex items-center gap-1.5">
                 <TrendingUp className="w-3 h-3 shrink-0" />
@@ -471,11 +495,17 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
                 </span>
               </div>
             </div>
-            <div>
+            <div className="space-y-1">
               <div className="text-xl font-extrabold text-family-text leading-none">
                 <AnimatedNumber value={currentInvestment} formatFn={formatKpiMoneyVNDMillion} />
               </div>
-              <div className="text-[9px] text-emerald-600/70 mt-0.5 font-medium">Đã trích trong tháng</div>
+              <MoMDeltaBadge
+                current={currentInvestment}
+                previous={prevInvestment}
+                prevLabel={prevLabel}
+                formatKind="money"
+                polarity="higher_good"
+              />
             </div>
           </CardContent>
         </Card>
@@ -483,7 +513,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
         {/* Expense Card */}
         <Card isKpi className="group border-l-teal overflow-hidden relative bg-gradient-to-br from-teal-50/80 to-white/70 backdrop-blur-md shadow-sm">
           <div className="absolute top-0 right-0 w-20 h-20 bg-teal-400/10 rounded-full -translate-y-4 translate-x-4 group-hover:scale-125 transition-transform duration-500" />
-          <CardContent className="p-4 flex flex-col justify-between h-24 relative z-10">
+          <CardContent className="p-4 flex flex-col justify-between min-h-[7rem] gap-2 relative z-10">
             <div className="flex items-start justify-between">
               <span className="text-[10px] font-bold text-teal-700/80 uppercase tracking-wider flex items-center gap-1.5">
                 <BadgeDollarSign className="w-3 h-3 shrink-0" />
@@ -498,11 +528,17 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
                 </span>
               </div>
             </div>
-            <div>
+            <div className="space-y-1">
               <div className="text-xl font-extrabold text-family-text leading-none">
                 <AnimatedNumber value={currentExpenses} formatFn={formatKpiMoneyVNDMillion} />
               </div>
-              <div className="text-[9px] text-teal-600/70 mt-0.5 font-medium">Tổng chi hàng tháng</div>
+              <MoMDeltaBadge
+                current={currentExpenses}
+                previous={prevExpenses}
+                prevLabel={prevLabel}
+                formatKind="money"
+                polarity="lower_good"
+              />
             </div>
           </CardContent>
         </Card>
@@ -510,7 +546,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
         {/* Savings Rate Card */}
         <Card isKpi className="group border-l-purple overflow-hidden relative bg-gradient-to-br from-violet-50/80 to-white/70 backdrop-blur-md shadow-sm">
           <div className="absolute top-0 right-0 w-20 h-20 bg-violet-400/10 rounded-full -translate-y-4 translate-x-4 group-hover:scale-125 transition-transform duration-500" />
-          <CardContent className="p-4 flex flex-col justify-between h-24 relative z-10">
+          <CardContent className="p-4 flex flex-col justify-between min-h-[7rem] gap-2 relative z-10">
             <div className="flex items-start justify-between">
               <span className="text-[10px] font-bold text-violet-700/80 uppercase tracking-wider flex items-center gap-1.5">
                 <ArrowRightLeft className="w-3 h-3 shrink-0" />
@@ -525,13 +561,22 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
                 </span>
               </div>
             </div>
-            <div>
-              <div className="text-xl font-extrabold text-family-text leading-none">
-                <AnimatedNumber value={savingsRate} formatFn={(v) => `${v.toFixed(1)}%`} />
+            <div className="space-y-1">
+              <div className="flex items-baseline justify-between gap-1.5 flex-wrap">
+                <div className="text-xl font-extrabold text-family-text leading-none">
+                  <AnimatedNumber value={savingsRate} formatFn={(v) => `${v.toFixed(1)}%`} />
+                </div>
+                <span className={`text-[9px] font-medium ${savingsRate >= 20 ? 'text-emerald-600/80' : 'text-rose-500/80'}`}>
+                  {savingsRate >= 20 ? '✓ Mục tiêu ≥ 20%' : '↓ Mục tiêu ≥ 20%'}
+                </span>
               </div>
-              <div className={`text-[9px] mt-0.5 font-medium ${savingsRate >= 20 ? 'text-emerald-600/80' : 'text-rose-500/80'}`}>
-                {savingsRate >= 20 ? '✓ Đạt mục tiêu ≥ 20%' : '↓ Mục tiêu: ≥ 20%'}
-              </div>
+              <MoMDeltaBadge
+                current={savingsRate}
+                previous={prevSavingsRate}
+                prevLabel={prevLabel}
+                formatKind="percent"
+                polarity="higher_good"
+              />
             </div>
           </CardContent>
         </Card>
@@ -539,7 +584,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
         {/* PCF Card */}
         <Card isKpi className="group border-l-blue overflow-hidden relative bg-gradient-to-br from-blue-50/80 to-white/70 backdrop-blur-md shadow-sm">
           <div className="absolute top-0 right-0 w-20 h-20 bg-blue-400/10 rounded-full -translate-y-4 translate-x-4 group-hover:scale-125 transition-transform duration-500" />
-          <CardContent className="p-4 flex flex-col justify-between h-24 relative z-10">
+          <CardContent className="p-4 flex flex-col justify-between min-h-[7rem] gap-2 relative z-10">
             <div className="flex items-start justify-between">
               <span className="text-[10px] font-bold text-blue-700/80 uppercase tracking-wider flex items-center gap-1.5">
                 <Sparkles className="w-3 h-3 shrink-0" />
@@ -554,11 +599,17 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
                 </span>
               </div>
             </div>
-            <div>
+            <div className="space-y-1">
               <div className="text-xl font-extrabold text-family-text leading-none">
                 <AnimatedNumber value={currentPassiveIncome} formatFn={formatKpiMoneyVNDMillion} />
               </div>
-              <div className="text-[9px] text-blue-600/70 mt-0.5 font-medium">Từ tài sản sinh lời</div>
+              <MoMDeltaBadge
+                current={currentPassiveIncome}
+                previous={prevPassiveIncome}
+                prevLabel={prevLabel}
+                formatKind="money"
+                polarity="higher_good"
+              />
             </div>
           </CardContent>
         </Card>
@@ -566,7 +617,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
         {/* Health Score Card */}
         <Card isKpi className="group border-l-yellow-600 overflow-hidden relative bg-gradient-to-br from-yellow-50/80 to-white/70 backdrop-blur-md shadow-sm md:col-span-3 lg:col-span-1">
           <div className="absolute top-0 right-0 w-20 h-20 bg-yellow-400/10 rounded-full -translate-y-4 translate-x-4 group-hover:scale-125 transition-transform duration-500" />
-          <CardContent className="p-4 flex flex-col justify-between h-24 relative z-10">
+          <CardContent className="p-4 flex flex-col justify-between min-h-[7rem] gap-2 relative z-10">
             <div className="flex items-start justify-between">
               <span className="text-[10px] font-bold text-yellow-700/80 uppercase tracking-wider flex items-center gap-1.5">
                 <HeartPulse className="w-3 h-3 shrink-0" />
@@ -592,14 +643,23 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
                 </span>
               </div>
             </div>
-            <div>
-              <div className="text-xl font-extrabold text-family-text leading-none flex items-baseline gap-1">
-                <AnimatedNumber value={healthScore} formatFn={(v) => Math.round(v).toString()} />
-                <span className="text-[10px] font-normal text-family-textMuted">/ 100</span>
+            <div className="space-y-1">
+              <div className="flex items-baseline justify-between gap-1.5 flex-wrap">
+                <div className="text-xl font-extrabold text-family-text leading-none flex items-baseline gap-1">
+                  <AnimatedNumber value={healthScore} formatFn={(v) => Math.round(v).toString()} />
+                  <span className="text-[10px] font-normal text-family-textMuted">/ 100</span>
+                </div>
+                <span className={`text-[9px] font-bold ${healthMeta.color} inline-block px-1.5 py-0.5 rounded-md`}>
+                  {healthMeta.label}
+                </span>
               </div>
-              <div className={`text-[9px] mt-0.5 font-bold ${healthMeta.color} inline-block px-1.5 py-0.5 rounded-md`}>
-                {healthMeta.label}
-              </div>
+              <MoMDeltaBadge
+                current={healthScore}
+                previous={prevHealthScore}
+                prevLabel={prevLabel}
+                formatKind="points"
+                polarity="higher_good"
+              />
             </div>
           </CardContent>
           {/* Linear Progress Bar */}

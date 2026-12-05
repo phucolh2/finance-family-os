@@ -17,6 +17,7 @@ import { DEFAULT_BUDGET_TREE, DEFAULT_FAMILY_PROFILE, DEFAULT_ASSUMPTIONS } from
 import { ObservationControls } from '../components/ui/ObservationControls';
 import { PageHeader } from '../components/ui/PageHeader';
 import { HelpTooltip } from '../components/ui/HelpTooltip';
+import { MoMDeltaBadge } from '../components/ui/MoMDeltaBadge';
 import { SmartAllocationAdvisorModal } from '../components/ui/SmartAllocationAdvisorModal';
 import { createAdvisorSnapshot } from '../engines/SmartAllocationAdvisor';
 import { runProjection } from '../engines/projectionEngine';
@@ -621,21 +622,60 @@ export const BudgetHistory: React.FC = () => {
 
       {/* TAB 1: PURE FULL-WIDTH BI VISUALIZATION CENTER */}
       {workspaceTab === 'charts' && (() => {
-        const expenseAmt = rootGroups
-          .filter(g => g.isActive && g.classification === 'expense')
-          .reduce((sum, g) => sum + (g.ratioPercent / 100) * allocationBase, 0);
+        const calcAmounts = (groups: BudgetTreeNode[], base: number) => ({
+          expenseAmt: groups
+            .filter(g => g.isActive && g.classification === 'expense')
+            .reduce((sum, g) => sum + (g.ratioPercent / 100) * base, 0),
+          investmentAmt: groups
+            .filter(g => g.isActive && g.classification === 'investment')
+            .reduce((sum, g) => sum + (g.ratioPercent / 100) * base, 0),
+          savingsAmt: groups
+            .filter(g => g.isActive && g.classification === 'savings')
+            .reduce((sum, g) => sum + (g.ratioPercent / 100) * base, 0),
+          reserveAmt: groups
+            .filter(g => g.isActive && (g.classification === 'debt_reserve' || !g.classification))
+            .reduce((sum, g) => sum + (g.ratioPercent / 100) * base, 0),
+        });
 
-        const investmentAmt = rootGroups
-          .filter(g => g.isActive && g.classification === 'investment')
-          .reduce((sum, g) => sum + (g.ratioPercent / 100) * allocationBase, 0);
+        const { expenseAmt, investmentAmt, savingsAmt, reserveAmt } = calcAmounts(rootGroups, allocationBase);
 
-        const savingsAmt = rootGroups
-          .filter(g => g.isActive && g.classification === 'savings')
-          .reduce((sum, g) => sum + (g.ratioPercent / 100) * allocationBase, 0);
+        // Previous month (T-1) comparison resolved from observed/preview period
+        const [curY, curM] = previewPeriodKey.split('-').map(Number);
+        const hasValidPeriod = Number.isFinite(curY) && Number.isFinite(curM);
+        const prevM = hasValidPeriod ? (curM === 1 ? 12 : curM - 1) : 0;
+        const prevY = hasValidPeriod ? (curM === 1 ? curY - 1 : curY) : 0;
+        const prevKey = hasValidPeriod ? `${prevY}-${String(prevM).padStart(2, '0')}` : '';
+        const prevLabel = hasValidPeriod ? `T${prevM}/${prevY}` : undefined;
+        const prevDbItem = prevKey ? state.resolvedMonthlyDbMap?.[prevKey] : undefined;
 
-        const reserveAmt = rootGroups
-          .filter(g => g.isActive && (g.classification === 'debt_reserve' || !g.classification))
-          .reduce((sum, g) => sum + (g.ratioPercent / 100) * allocationBase, 0);
+        let prevComparison: {
+          income: number;
+          base: number;
+          expenseAmt: number;
+          investmentAmt: number;
+          savingsAmt: number;
+          reserveAmt: number;
+        } | null = null;
+
+        if (prevDbItem && sortedHistory.length > 0) {
+          const pastPrevVersions = sortedHistory.filter(
+            (item) => item.effectiveYear < prevY || (item.effectiveYear === prevY && item.effectiveMonth <= prevM)
+          );
+          const prevVersion = pastPrevVersions.length > 0 ? pastPrevVersions[pastPrevVersions.length - 1] : sortedHistory[0];
+          const prevGroups: BudgetTreeNode[] = prevVersion
+            ? (prevVersion.rootGroups || rebuildTreeFromFlatRatios(prevVersion.ratios || []))
+            : rootGroups;
+          const prevIncome = prevDbItem.income;
+          const prevBase =
+            prevVersion?.allocationBaseAmount && prevVersion.allocationBaseAmount > 0
+              ? prevVersion.allocationBaseAmount
+              : prevIncome;
+          prevComparison = {
+            income: prevIncome,
+            base: prevBase,
+            ...calcAmounts(prevGroups, prevBase),
+          };
+        }
 
         return (
           <div className="space-y-4 sm:space-y-6 tabular-nums">
@@ -671,45 +711,90 @@ export const BudgetHistory: React.FC = () => {
                   <span className="text-[10px] text-family-textMuted uppercase font-bold tracking-wider block">
                     {workspaceTab === 'charts' ? 'Thu nhập tháng quan sát' : 'Thu nhập thực tế mốc'}
                   </span>
-                  <span className="text-base sm:text-lg font-extrabold text-family-text">
+                  <span className="text-base sm:text-lg font-extrabold text-family-text block">
                     {formatTableMoneyVNDMillion(actualIncome)}
                   </span>
+                  <MoMDeltaBadge
+                    current={actualIncome}
+                    previous={prevComparison ? prevComparison.income : null}
+                    prevLabel={prevLabel}
+                    formatKind="money"
+                    polarity="higher_good"
+                    className="mt-1"
+                  />
                 </div>
               </div>
             </div>
 
             {/* KPI CARDS ROW (1 Hero + 2x2 Pillars on Mobile, 5 Columns on Desktop) */}
-            <div className="grid grid-cols-2 md:grid-cols-5 gap-2.5 sm:gap-4">
+            <div className="grid grid-cols-2 md:grid-cols-5 gap-2.5 sm:gap-4 stagger-grid">
               <Card className="col-span-2 md:col-span-1 bg-white border border-family-accent/15">
-                <CardContent className="p-3 sm:p-4 flex sm:flex-col items-center justify-between sm:justify-center text-left sm:text-center">
-                  <span className="text-[10px] uppercase text-family-textMuted font-bold sm:mb-1">
-                    {activeVersion?.allocationBaseAmount ? 'Gốc Phân Bổ' : 'Thu Nhập'}
-                  </span>
-                  <span className="text-base sm:text-lg font-extrabold text-family-text">{formatTableMoneyVNDMillion(allocationBase)}</span>
+                <CardContent className="p-3 sm:p-4 flex sm:flex-col items-center justify-between sm:justify-center text-left sm:text-center gap-1.5">
+                  <div className="flex flex-col sm:items-center">
+                    <span className="text-[10px] uppercase text-family-textMuted font-bold sm:mb-0.5">
+                      {activeVersion?.allocationBaseAmount ? 'Gốc Phân Bổ' : 'Thu Nhập'}
+                    </span>
+                    <span className="text-base sm:text-lg font-extrabold text-family-text">{formatTableMoneyVNDMillion(allocationBase)}</span>
+                  </div>
+                  <MoMDeltaBadge
+                    current={allocationBase}
+                    previous={prevComparison ? prevComparison.base : null}
+                    prevLabel={prevLabel}
+                    formatKind="money"
+                    polarity={activeVersion?.allocationBaseAmount ? 'neutral' : 'higher_good'}
+                  />
                 </CardContent>
               </Card>
               <Card className="bg-rose-50/70 border border-rose-200/70">
-                <CardContent className="p-3 sm:p-4 flex flex-col items-start sm:items-center justify-center sm:text-center">
-                  <span className="text-[10px] uppercase text-rose-700 font-bold mb-0.5">Tổng Chi Phí</span>
+                <CardContent className="p-3 sm:p-4 flex flex-col items-start sm:items-center justify-center sm:text-center gap-1">
+                  <span className="text-[10px] uppercase text-rose-700 font-bold">Tổng Chi Phí</span>
                   <span className="text-base sm:text-lg font-extrabold text-rose-600">{formatTableMoneyVNDMillion(expenseAmt)}</span>
+                  <MoMDeltaBadge
+                    current={expenseAmt}
+                    previous={prevComparison ? prevComparison.expenseAmt : null}
+                    prevLabel={prevLabel}
+                    formatKind="money"
+                    polarity="lower_good"
+                  />
                 </CardContent>
               </Card>
               <Card className="bg-blue-50/70 border border-blue-200/70">
-                <CardContent className="p-3 sm:p-4 flex flex-col items-start sm:items-center justify-center sm:text-center">
-                  <span className="text-[10px] uppercase text-blue-700 font-bold mb-0.5">Tổng Đầu Tư</span>
+                <CardContent className="p-3 sm:p-4 flex flex-col items-start sm:items-center justify-center sm:text-center gap-1">
+                  <span className="text-[10px] uppercase text-blue-700 font-bold">Tổng Đầu Tư</span>
                   <span className="text-base sm:text-lg font-extrabold text-blue-600">{formatTableMoneyVNDMillion(investmentAmt)}</span>
+                  <MoMDeltaBadge
+                    current={investmentAmt}
+                    previous={prevComparison ? prevComparison.investmentAmt : null}
+                    prevLabel={prevLabel}
+                    formatKind="money"
+                    polarity="higher_good"
+                  />
                 </CardContent>
               </Card>
               <Card className="bg-emerald-50/70 border border-emerald-200/70">
-                <CardContent className="p-3 sm:p-4 flex flex-col items-start sm:items-center justify-center sm:text-center">
-                  <span className="text-[10px] uppercase text-emerald-700 font-bold mb-0.5">Tổng Tiết Kiệm</span>
+                <CardContent className="p-3 sm:p-4 flex flex-col items-start sm:items-center justify-center sm:text-center gap-1">
+                  <span className="text-[10px] uppercase text-emerald-700 font-bold">Tổng Tiết Kiệm</span>
                   <span className="text-base sm:text-lg font-extrabold text-emerald-600">{formatTableMoneyVNDMillion(savingsAmt)}</span>
+                  <MoMDeltaBadge
+                    current={savingsAmt}
+                    previous={prevComparison ? prevComparison.savingsAmt : null}
+                    prevLabel={prevLabel}
+                    formatKind="money"
+                    polarity="higher_good"
+                  />
                 </CardContent>
               </Card>
               <Card className="bg-amber-50/70 border border-amber-200/70">
-                <CardContent className="p-3 sm:p-4 flex flex-col items-start sm:items-center justify-center sm:text-center">
-                  <span className="text-[10px] uppercase text-amber-800 font-bold mb-0.5">Tổng Dự Phòng</span>
+                <CardContent className="p-3 sm:p-4 flex flex-col items-start sm:items-center justify-center sm:text-center gap-1">
+                  <span className="text-[10px] uppercase text-amber-800 font-bold">Tổng Dự Phòng</span>
                   <span className="text-base sm:text-lg font-extrabold text-amber-600">{formatTableMoneyVNDMillion(reserveAmt)}</span>
+                  <MoMDeltaBadge
+                    current={reserveAmt}
+                    previous={prevComparison ? prevComparison.reserveAmt : null}
+                    prevLabel={prevLabel}
+                    formatKind="money"
+                    polarity="neutral"
+                  />
                 </CardContent>
               </Card>
             </div>
