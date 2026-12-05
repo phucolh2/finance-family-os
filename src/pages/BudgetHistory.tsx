@@ -96,23 +96,11 @@ export const BudgetHistory: React.FC = () => {
     ? activeVersion.allocationBaseAmount 
     : actualIncome;
 
-  // Chế độ nhập cây tỷ lệ: theo % (mặc định) hoặc theo số tiền (triệu). Chỉ là tuỳ chọn hiển thị,
-  // dữ liệu vẫn lưu ratioPercent. Nhớ lựa chọn ở localStorage (không đồng bộ lên Firestore).
-  const [inputMode, setInputModeState] = useState<'percent' | 'amount'>(() => {
-    try {
-      return localStorage.getItem('budget_input_mode') === 'amount' ? 'amount' : 'percent';
-    } catch {
-      return 'percent';
-    }
-  });
-  const setInputMode = (mode: 'percent' | 'amount') => {
-    setInputModeState(mode);
-    try { localStorage.setItem('budget_input_mode', mode); } catch { /* ignore */ }
-  };
-  // Gốc "sống" để quy đổi: ô "Số tiền phân bổ" đang gõ (nếu > 0) hoặc thu nhập tháng của mốc.
+  // Mặc định luôn nhập theo Số tiền (triệu) khi có gốc phân bổ hợp lệ;
+  // dữ liệu bên dưới vẫn giữ nguyên cấu trúc ratioPercent trong engine.
   const liveBase = typeof editBaseAmount === 'number' && editBaseAmount > 0 ? editBaseAmount : actualIncome;
   const canUseAmountMode = isValidBase(liveBase);
-  const effectiveInputMode: 'percent' | 'amount' = inputMode === 'amount' && canUseAmountMode ? 'amount' : 'percent';
+  const effectiveInputMode: 'percent' | 'amount' = canUseAmountMode ? 'amount' : 'percent';
   const isBaseFromIncome = !(typeof editBaseAmount === 'number' && editBaseAmount > 0);
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -1009,31 +997,13 @@ export const BudgetHistory: React.FC = () => {
                   <div className="sticky top-0 z-20 bg-white/96 backdrop-blur-xl border border-family-accent/20 rounded-xl px-3 py-2 shadow-family-sm space-y-1.5 tabular-nums">
                     <div className="flex items-center justify-between gap-2 flex-wrap">
                       <div className="flex items-center gap-1.5">
-                        <span className="hidden sm:inline-flex text-xs font-bold text-family-text items-center gap-1">
-                          Nhập theo
-                          <HelpTooltip text="Chọn nhập tỷ lệ (%) hoặc số tiền (triệu VND). Dữ liệu luôn được lưu dưới dạng tỷ lệ %, số tiền chỉ là giá trị quy đổi theo gốc phân bổ: số tiền = gốc × % / 100." />
+                        <span className="text-[11px] sm:text-xs font-bold text-family-text flex items-center gap-1">
+                          Nhập theo:
+                          <HelpTooltip text="Nhập trực tiếp số tiền (triệu VND). Hệ thống tự quy đổi sang tỷ lệ % để giữ nguyên cấu trúc dữ liệu engine." />
                         </span>
-                        <span className="sm:hidden text-[11px] font-bold text-family-text flex items-center">
-                          Nhập theo <HelpTooltip text="Chọn nhập theo Tỷ lệ (%) hoặc Số tiền (triệu VND)." />
+                        <span className="px-2.5 py-1 rounded-lg bg-family-accent text-white text-[11px] font-bold shadow-2xs">
+                          {effectiveInputMode === 'amount' ? 'Số tiền (triệu)' : 'Tỷ lệ (%)'}
                         </span>
-                        <div className="inline-flex rounded-lg border border-family-accent/20 bg-family-bgDark/50 p-0.5 text-[11px] font-bold">
-                          <button
-                            type="button"
-                            onClick={() => { setInputMode('percent'); }}
-                            className={`px-2.5 py-1 rounded-md transition-all cursor-pointer ${effectiveInputMode === 'percent' ? 'bg-family-accent text-white shadow-2xs' : 'text-family-textMuted hover:text-family-text'}`}
-                          >
-                            Tỷ lệ (%)
-                          </button>
-                          <button
-                            type="button"
-                            disabled={!canUseAmountMode}
-                            onClick={() => { setInputMode('amount'); }}
-                            title={canUseAmountMode ? undefined : 'Cần có thu nhập hoặc Số tiền phân bổ lớn hơn 0 để quy đổi'}
-                            className={`px-2.5 py-1 rounded-md transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${effectiveInputMode === 'amount' ? 'bg-family-accent text-white shadow-2xs' : 'text-family-textMuted hover:text-family-text'}`}
-                          >
-                            Số tiền (triệu)
-                          </button>
-                        </div>
                       </div>
 
                       <div className="flex items-center gap-2 ml-auto">

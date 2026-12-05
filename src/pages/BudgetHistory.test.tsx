@@ -86,7 +86,7 @@ describe('BudgetHistory Page', () => {
     expect(screen.getAllByText(/Nhập theo/i).length).toBeGreaterThan(0);
   });
 
-  it('handles clicking toggle between percent and amount mode', () => {
+  it('defaults editor to amount mode ("Số tiền (triệu)") when base income exists', () => {
     (useAppContext as any).mockReturnValue({
       state: baseState,
       addBudgetScheduleItem: mockAddBudgetScheduleItem,
@@ -96,16 +96,9 @@ describe('BudgetHistory Page', () => {
     });
 
     render(<BudgetHistory />);
-    // Switch to editor tab
     fireEvent.click(screen.getByText(/2. Biên tập Cây tỷ lệ/i));
 
-    // Click "Số tiền (triệu)"
-    const amountModeBtn = screen.getByRole('button', { name: /^Số tiền \(triệu\)$/i });
-    fireEvent.click(amountModeBtn);
-
-    // Click back to "Tỷ lệ (%)"
-    const percentModeBtn = screen.getByRole('button', { name: /^Tỷ lệ \(%\)$/i });
-    fireEvent.click(percentModeBtn);
+    expect(screen.getByText('Số tiền (triệu)')).toBeInTheDocument();
   });
 
   it('handles empty budgetSchedule without crashing', () => {
