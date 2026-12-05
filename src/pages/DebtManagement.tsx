@@ -14,7 +14,7 @@ import { Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Compos
 export const DebtManagement: React.FC = () => {
     const { state, selectedPeriodKey } = useAppContext();
 
-    const projection = runProjection({
+    const projection = useMemo(() => runProjection({
         profile: state.profile,
         incomeSchedule: state.incomeSchedule,
         budgetSchedule: state.budgetSchedule,
@@ -23,12 +23,17 @@ export const DebtManagement: React.FC = () => {
         assumptions: state.assumptions,
         investmentDeals: state.investmentDeals,
         savingsDeposits: state.savingsDeposits,
-    sinkingFunds: state.sinkingFunds,
-    debts: state.debts,
-    projectionAdjustments: state.projectionAdjustments,
+        sinkingFunds: state.sinkingFunds,
+        debts: state.debts,
+        projectionAdjustments: state.projectionAdjustments,
         lifeStages: state.lifeStages,
         fundTransfers: state.fundTransfers,
-    });
+    }), [
+        state.profile, state.incomeSchedule, state.budgetSchedule, state.lifeEvents,
+        state.assets, state.assumptions, state.investmentDeals, state.savingsDeposits,
+        state.sinkingFunds, state.debts, state.projectionAdjustments, state.lifeStages,
+        state.fundTransfers,
+    ]);
 
     const hasData = projection.monthlyRows.length > 0;
     const now = new Date();

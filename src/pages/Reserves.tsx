@@ -12,7 +12,7 @@ import { runProjection } from '../engines/projectionEngine';
 export const Reserves: React.FC = () => {
   const { state, selectedPeriodKey } = useAppContext();
 
-  const projection = runProjection({
+  const projection = React.useMemo(() => runProjection({
     profile: state.profile,
     incomeSchedule: state.incomeSchedule,
     budgetSchedule: state.budgetSchedule,
@@ -27,7 +27,12 @@ export const Reserves: React.FC = () => {
     projectionAdjustments: state.projectionAdjustments,
     lifeStages: state.lifeStages,
     fundTransfers: state.fundTransfers,
-  });
+  }), [
+    state.profile, state.incomeSchedule, state.budgetSchedule, state.expenseSchedule,
+    state.lifeEvents, state.assets, state.assumptions, state.investmentDeals,
+    state.savingsDeposits, state.sinkingFunds, state.debts, state.projectionAdjustments,
+    state.lifeStages, state.fundTransfers,
+  ]);
 
   const hasData = projection.monthlyRows.length > 0;
 

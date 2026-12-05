@@ -33,7 +33,7 @@ export const Portfolio: React.FC = () => {
   } = useAppContext();
   
   // Run projection dynamically to get actual accumulated assets at the observed time
-  const projection = runProjection({
+  const projection = React.useMemo(() => runProjection({
     profile: state.profile,
     incomeSchedule: state.incomeSchedule,
     budgetSchedule: state.budgetSchedule,
@@ -47,7 +47,12 @@ export const Portfolio: React.FC = () => {
     projectionAdjustments: state.projectionAdjustments,
     lifeStages: state.lifeStages,
     fundTransfers: state.fundTransfers,
-  });
+  }), [
+    state.profile, state.incomeSchedule, state.budgetSchedule, state.lifeEvents,
+    state.assets, state.assumptions, state.investmentDeals, state.savingsDeposits,
+    state.sinkingFunds, state.debts, state.projectionAdjustments, state.lifeStages,
+    state.fundTransfers,
+  ]);
 
   const hasData = projection.monthlyRows.length > 0;
   

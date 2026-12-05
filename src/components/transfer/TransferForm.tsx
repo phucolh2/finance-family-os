@@ -29,7 +29,7 @@ export const TransferForm: React.FC<TransferFormProps> = ({ onSuccess, onCancel 
   const { liquidityBreakdownData, totalRemainingSum } = useLiquidityBreakdown('cumulative', selectedPeriodKey);
 
   // Run projection dynamically to get actual idle cashflow for the selected period
-  const projection = runProjection({
+  const projection = React.useMemo(() => runProjection({
     profile: state.profile,
     incomeSchedule: state.incomeSchedule,
     budgetSchedule: state.budgetSchedule,
@@ -44,7 +44,12 @@ export const TransferForm: React.FC<TransferFormProps> = ({ onSuccess, onCancel 
     lifeStages: state.lifeStages,
     fundTransfers: state.fundTransfers,
     expenseSchedule: state.expenseSchedule,
-  });
+  }), [
+    state.profile, state.incomeSchedule, state.budgetSchedule, state.lifeEvents,
+    state.assets, state.assumptions, state.investmentDeals, state.savingsDeposits,
+    state.sinkingFunds, state.debts, state.projectionAdjustments, state.lifeStages,
+    state.fundTransfers, state.expenseSchedule,
+  ]);
 
   const hasData = projection.monthlyRows.length > 0;
   const now = new Date();

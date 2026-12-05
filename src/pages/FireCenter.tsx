@@ -22,8 +22,8 @@ import { useLiquidityBreakdown } from '../hooks/useLiquidityBreakdown';
 export const FireCenter: React.FC = () => {
   const { state, selectedPeriodKey } = useAppContext();
 
-  // Run base projection dynamically (pure engine call)
-  const projection = runProjection({
+  // Run base projection dynamically (pure engine call, memoized)
+  const projection = React.useMemo(() => runProjection({
     profile: state.profile,
     incomeSchedule: state.incomeSchedule,
     budgetSchedule: state.budgetSchedule,
@@ -38,7 +38,12 @@ export const FireCenter: React.FC = () => {
     lifeStages: state.lifeStages,
     fundTransfers: state.fundTransfers,
     observationPeriodKey: selectedPeriodKey || undefined,
-  });
+  }), [
+    state.profile, state.incomeSchedule, state.budgetSchedule, state.lifeEvents,
+    state.assets, state.assumptions, state.investmentDeals, state.savingsDeposits,
+    state.sinkingFunds, state.debts, state.projectionAdjustments, state.lifeStages,
+    state.fundTransfers, selectedPeriodKey,
+  ]);
 
   const hasData = projection.monthlyRows.length > 0;
 

@@ -38,7 +38,7 @@ export const CashflowQuadrant: React.FC = () => {
   const [wealthViewMode, setWealthViewMode] = React.useState<'value' | 'percent'>('percent');
 
   // Run projection engine purely
-  const projection = runProjection({
+  const projection = React.useMemo(() => runProjection({
     profile: state.profile,
     incomeSchedule: state.incomeSchedule,
     budgetSchedule: state.budgetSchedule,
@@ -54,7 +54,12 @@ export const CashflowQuadrant: React.FC = () => {
     fundTransfers: state.fundTransfers,
     expenseSchedule: state.expenseSchedule,
     observationPeriodKey: selectedPeriodKey || undefined,
-  });
+  }), [
+    state.profile, state.incomeSchedule, state.budgetSchedule, state.lifeEvents,
+    state.assets, state.assumptions, state.investmentDeals, state.savingsDeposits,
+    state.sinkingFunds, state.debts, state.projectionAdjustments, state.lifeStages,
+    state.fundTransfers, state.expenseSchedule, selectedPeriodKey,
+  ]);
 
   const hasData = projection.monthlyRows.length > 0;
 

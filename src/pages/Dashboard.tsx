@@ -58,8 +58,8 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
   // State for explanation modal/box
   const [explanationId, setExplanationId] = useState<string | null>(null);
 
-  // Run projection engine purely
-  const projection = runProjection({
+  // Run projection engine purely (memoized to avoid recomputing on UI interactions)
+  const projection = React.useMemo(() => runProjection({
     profile: state.profile,
     incomeSchedule: state.incomeSchedule,
     budgetSchedule: state.budgetSchedule,
@@ -74,7 +74,12 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
     lifeStages: state.lifeStages,
     fundTransfers: state.fundTransfers,
     observationPeriodKey: selectedPeriodKey || undefined,
-  });
+  }), [
+    state.profile, state.incomeSchedule, state.budgetSchedule, state.lifeEvents,
+    state.assets, state.assumptions, state.investmentDeals, state.savingsDeposits,
+    state.sinkingFunds, state.debts, state.projectionAdjustments, state.lifeStages,
+    state.fundTransfers, selectedPeriodKey,
+  ]);
 
   const hasData = projection.monthlyRows.length > 0;
   // const lastRow = hasData ? projection.monthlyRows[projection.monthlyRows.length - 1] : null;

@@ -3,7 +3,6 @@ import { TrendingUp, PiggyBank, Target, CalendarDays, Download } from 'lucide-re
 import { useAppContext } from '../context/AppContext';
 import { formatTableMoneyVNDMillion, formatPercent } from '../utils/format';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer } from 'recharts';
-import html2canvas from 'html2canvas';
 import { runProjection } from '../engines/projectionEngine';
 import { useLiquidityBreakdown } from '../hooks/useLiquidityBreakdown';
 import { simulateSinkingFund } from '../engines/sinkingFundEngine';
@@ -170,6 +169,7 @@ export const YearInReview: React.FC = () => {
     
     setIsExporting(true);
     try {
+      const { default: html2canvas } = await import('html2canvas');
       const canvas = await html2canvas(poster, {
         scale: 2, // higher resolution
         useCORS: true,
