@@ -733,8 +733,8 @@ export const BudgetHistory: React.FC = () => {
                   <CardTitle className="text-sm uppercase tracking-wide">Cơ Cấu Phân Bổ</CardTitle>
                   <CardDescription className="text-xs">Tỷ trọng Chi phí vs Đầu tư vs Tiết kiệm</CardDescription>
                 </CardHeader>
-                <CardContent className="h-64 pt-4">
-                  <BudgetDonutChart rootGroups={rootGroups} />
+                <CardContent className="min-h-[256px] pt-3">
+                  <BudgetDonutChart rootGroups={rootGroups} income={allocationBase} />
                 </CardContent>
               </Card>
               

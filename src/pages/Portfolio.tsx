@@ -23,7 +23,6 @@ import { SinkingFundModule_Portfolio } from '../components/portfolio/SinkingFund
 export const Portfolio: React.FC = () => {
   const { 
     state, 
-    updateProfile,
     selectedPeriodKey, 
     updateInvestmentDeal,
     deleteInvestmentDeal,
@@ -333,31 +332,7 @@ export const Portfolio: React.FC = () => {
               </Card>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-              {/* KPI 1: Vốn gốc khởi điểm */}
-              <Card className="bg-gradient-to-br from-amber-50 to-orange-50 border-amber-200/50">
-                <CardContent className="py-4 px-5">
-                  <div className="flex items-center gap-2 mb-2">
-                    <span className="text-lg">💰</span>
-                    <span className="text-[10px] font-bold text-amber-700 uppercase tracking-wider">Vốn gốc khởi điểm</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="number"
-                      value={state.profile.startingCapital ?? 0}
-                      onChange={(e) => {
-                        const val = Math.max(0, safeNumber(Number(e.target.value), 0));
-                        updateProfile({ ...state.profile, startingCapital: val });
-                      }}
-                      className="w-24 text-lg font-bold text-amber-800 bg-white/80 rounded-lg border border-amber-200 px-2 py-1 focus:outline-none focus:ring-1 focus:ring-amber-400 placeholder-amber-800/50"
-                      placeholder="VD: 500"
-                    />
-                    <span className="text-xs font-semibold text-amber-600">triệu VND</span>
-                  </div>
-                  <p className="text-[10px] text-amber-600/70 mt-1.5">Tại mốc {state.profile.planningStartMonth}/{state.profile.planningStartYear}</p>
-                </CardContent>
-              </Card>
-
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 sm:gap-4">
               {/* KPI 2: Đã đầu tư */}
               <Card className="bg-gradient-to-br from-emerald-50 to-green-50 border-emerald-200/50">
                 <CardContent className="py-4 px-5">

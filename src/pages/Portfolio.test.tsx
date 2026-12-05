@@ -103,7 +103,7 @@ describe('Portfolio Component', () => {
     
     const quantityInput = screen.getByPlaceholderText('VD: 1000');
     const priceInput = screen.getByPlaceholderText('VD: 25000');
-    const capitalInput = screen.getAllByPlaceholderText('VD: 500')[1]; // Second one is Vốn đầu tư
+    const capitalInput = screen.getAllByPlaceholderText('VD: 500')[0]; // Vốn đầu tư
 
     // Input quantity and price
     fireEvent.change(quantityInput, { target: { value: '1000' } });
@@ -130,7 +130,7 @@ describe('Portfolio Component', () => {
     expect(screen.queryByText(/Số lượng/i)).not.toBeInTheDocument();
     expect(screen.queryByText('Đơn giá mua (VND)')).not.toBeInTheDocument();
     
-    const capitalInput = screen.getAllByPlaceholderText('VD: 500')[1];
+    const capitalInput = screen.getAllByPlaceholderText('VD: 500')[0];
     expect(capitalInput).not.toHaveAttribute('readonly');
   });
 });
