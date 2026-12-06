@@ -14,6 +14,8 @@ export interface FamilyProfile {
   currency: 'VND_MILLION';
   lockedUntilPeriod?: string;
   startingCapital?: number;
+  husbandMessenger?: string;
+  wifeMessenger?: string;
 }
 
 export interface TimelinePeriod {

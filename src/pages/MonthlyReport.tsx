@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { useAppContext } from '../context/AppContext';
-import { runProjection } from '../engines/projectionEngine';
+import { useShareModal } from '../context/ShareContext';
 import { simulateSinkingFund } from '../engines/sinkingFundEngine';
+import { computeMonthlyDigestMetrics } from '../utils/monthlyDigest';
 import { isPeriodLocked } from '../utils/lockSystem';
 import {
   formatKpiMoneyVNDMillion,
@@ -31,6 +32,7 @@ import {
   Award,
   ShoppingBag,
   Landmark,
+  Share2,
 } from 'lucide-react';
 import {
   BarChart,
@@ -45,32 +47,37 @@ import {
 
 export const MonthlyReport: React.FC = () => {
   const { state, selectedPeriodKey, setSelectedPeriodKey } = useAppContext();
+  const { openShareModal } = useShareModal();
   const [showAllExpenses, setShowAllExpenses] = useState(false);
 
-  // Parse active month & year from selectedPeriodKey (fallback to current system date)
-  const { currentYear, currentMonth, activePeriodKey } = useMemo(() => {
-    let y = new Date().getFullYear();
-    let m = new Date().getMonth() + 1;
-    if (selectedPeriodKey) {
-      const parts = selectedPeriodKey.split('-');
-      if (parts.length === 2) {
-        y = parseInt(parts[0], 10);
-        m = parseInt(parts[1], 10);
-      }
-    }
-    return {
-      currentYear: y,
-      currentMonth: m,
-      activePeriodKey: `${y}-${String(m).padStart(2, '0')}`,
-    };
-  }, [selectedPeriodKey]);
+  const digest = useMemo(
+    () => computeMonthlyDigestMetrics(state, selectedPeriodKey),
+    [state, selectedPeriodKey]
+  );
 
-  // Previous month period key
-  const prevPeriodKey = useMemo(() => {
-    const prevM = currentMonth === 1 ? 12 : currentMonth - 1;
-    const prevY = currentMonth === 1 ? currentYear - 1 : currentYear;
-    return `${prevY}-${String(prevM).padStart(2, '0')}`;
-  }, [currentYear, currentMonth]);
+  const {
+    currentYear,
+    currentMonth,
+    activePeriodKey,
+    totalIncome,
+    incomeDiff,
+    totalActualExpense,
+    expenseDiff,
+    budgetExpenseTarget,
+    budgetInvestTarget,
+    budgetSavingTarget,
+    budgetReserveTarget,
+    totalInvested,
+    totalSaved,
+    debtPaid,
+    liquidityMonthly,
+    cashflowSurplus,
+    savingsRate,
+    netWorth,
+    netWorthDiff,
+    healthScore,
+    pillarsData,
+  } = digest;
 
   // Handler to navigate between months
   const handlePrevMonth = () => {
@@ -90,135 +97,7 @@ export const MonthlyReport: React.FC = () => {
     setSelectedPeriodKey(`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`);
   };
 
-  // Run projection engine at the active period
-  const projection = useMemo(() => {
-    return runProjection({
-      profile: state.profile,
-      incomeSchedule: state.incomeSchedule,
-      budgetSchedule: state.budgetSchedule,
-      lifeEvents: state.lifeEvents,
-      assets: state.assets,
-      assumptions: state.assumptions,
-      investmentDeals: state.investmentDeals,
-      savingsDeposits: state.savingsDeposits,
-      sinkingFunds: state.sinkingFunds,
-      fundTransfers: state.fundTransfers,
-      debts: state.debts,
-      expenseSchedule: state.expenseSchedule,
-      lifeStages: state.lifeStages,
-      projectionAdjustments: state.projectionAdjustments,
-      observationPeriodKey: activePeriodKey,
-    });
-  }, [state, activePeriodKey]);
-
-  const projRow = useMemo(() => {
-    return (
-      projection.monthlyRows.find((r) => r.period.key === activePeriodKey) ||
-      projection.monthlyRows[0] ||
-      null
-    );
-  }, [projection, activePeriodKey]);
-
-  const prevProjRow = useMemo(() => {
-    return projection.monthlyRows.find((r) => r.period.key === prevPeriodKey) || null;
-  }, [projection, prevPeriodKey]);
-
   const currDb = state.resolvedMonthlyDbMap?.[activePeriodKey];
-  const prevDb = state.resolvedMonthlyDbMap?.[prevPeriodKey];
-
-  // Core Figures
-  const totalIncome = currDb?.income ?? (projRow?.incomeMonthly || 0);
-  const prevIncome = prevDb?.income ?? (prevProjRow?.incomeMonthly || 0);
-  const incomeDiff = totalIncome - prevIncome;
-
-  const totalActualExpense =
-    currDb?.totalActualExpenseMonthly ??
-    (projRow?.expensesMonthly || 0);
-  const prevExpense =
-    prevDb?.totalActualExpenseMonthly ??
-    (prevProjRow?.expensesMonthly || 0);
-  const expenseDiff = totalActualExpense - prevExpense;
-
-  const budgetExpenseTarget = currDb?.budgetAmounts?.['expense'] || 0;
-  const budgetInvestTarget = currDb?.budgetAmounts?.['investment'] || 0;
-  const budgetSavingTarget = currDb?.budgetAmounts?.['saving'] || 0;
-  const budgetReserveTarget = currDb?.budgetAmounts?.['debt_reserve'] || 0;
-
-  const totalInvested =
-    currDb?.investmentFlow?.contribution ?? (projRow?.investmentMonthly || 0);
-  const totalSaved = projRow?.savingMonthly || 0;
-  const debtPaid = projRow?.debtPaymentMonthly || 0;
-
-  // Net Cashflow Surplus in Month
-  const cashflowSurplus = totalIncome - totalActualExpense - debtPaid;
-  const savingsRate =
-    totalIncome > 0
-      ? Math.min(
-          100,
-          Math.max(
-            0,
-            ((totalSaved + totalInvested + Math.max(0, cashflowSurplus - totalSaved - totalInvested)) /
-              totalIncome) *
-              100
-          )
-        )
-      : 0;
-
-  const netWorth = projRow?.nominalNetWorth || 0;
-  const prevNetWorth = prevProjRow?.nominalNetWorth || 0;
-  const netWorthDiff = netWorth - prevNetWorth;
-
-  // 4 Pillars Comparison Data for Chart
-  const pillarsData = useMemo(() => {
-    return [
-      {
-        name: '1. Chi phí',
-        shortName: 'Chi tiêu',
-        classification: 'expense',
-        budget: budgetExpenseTarget,
-        actual: totalActualExpense,
-        color: '#f43f5e',
-        unit: 'triệu',
-      },
-      {
-        name: '2. Đầu tư',
-        shortName: 'Đầu tư',
-        classification: 'investment',
-        budget: budgetInvestTarget,
-        actual: totalInvested,
-        color: '#3b82f6',
-        unit: 'triệu',
-      },
-      {
-        name: '3. Tiết kiệm',
-        shortName: 'Tiết kiệm',
-        classification: 'savings',
-        budget: budgetSavingTarget,
-        actual: totalSaved,
-        color: '#10b981',
-        unit: 'triệu',
-      },
-      {
-        name: '4. Dự phòng & Nợ',
-        shortName: 'Dự phòng',
-        classification: 'debt_reserve',
-        budget: budgetReserveTarget,
-        actual: debtPaid + (projRow?.liquidityMonthly || 0),
-        color: '#f59e0b',
-        unit: 'triệu',
-      },
-    ];
-  }, [
-    budgetExpenseTarget,
-    totalActualExpense,
-    budgetInvestTarget,
-    totalInvested,
-    budgetSavingTarget,
-    totalSaved,
-    budgetReserveTarget,
-    debtPaid,
-    projRow,
-  ]);
 
   // All sorted Expense Categories in this month (resolving raw item_... IDs to human-readable names)
   const allExpenseCategories = useMemo(() => {
@@ -271,36 +150,6 @@ export const MonthlyReport: React.FC = () => {
       .sort((a, b) => b.currentBal - a.currentBal);
   }, [state.sinkingFunds, currentMonth, currentYear]);
 
-  // Financial Health Score Calculation (0-100)
-  const healthScore = useMemo(() => {
-    let score = 0;
-    if (totalIncome <= 0) return 50;
-
-    const expenseRatio = totalActualExpense / totalIncome;
-    if (expenseRatio <= 0.55) score += 35;
-    else if (expenseRatio <= 0.7) score += 25;
-    else if (expenseRatio <= 0.85) score += 15;
-    else score += 5;
-
-    const debtRatio = debtPaid / totalIncome;
-    if (debtRatio === 0) score += 25;
-    else if (debtRatio <= 0.2) score += 22;
-    else if (debtRatio <= 0.35) score += 15;
-    else score += 5;
-
-    if (savingsRate >= 30) score += 25;
-    else if (savingsRate >= 20) score += 20;
-    else if (savingsRate >= 10) score += 12;
-    else score += 5;
-
-    const liquidity = projRow?.liquidityMonthly || 0;
-    if (liquidity >= totalActualExpense * 3) score += 15;
-    else if (liquidity >= totalActualExpense) score += 10;
-    else score += 5;
-
-    return Math.min(100, Math.max(0, score));
-  }, [totalIncome, totalActualExpense, debtPaid, savingsRate, projRow]);
-
   const handlePrint = () => {
     window.print();
   };
@@ -336,7 +185,7 @@ export const MonthlyReport: React.FC = () => {
   };
 
   return (
-    <div className="space-y-4 sm:space-y-6 max-w-6xl mx-auto pb-12 print:p-0 print:space-y-4 print:max-w-none text-family-text tabular-nums">
+    <div id="monthly-report-capture" className="space-y-4 sm:space-y-6 max-w-6xl mx-auto pb-12 print:p-0 print:space-y-4 print:max-w-none text-family-text tabular-nums">
       {/* Top Header / Bar */}
       <div className="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-family-accent/15 shadow-family-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-3.5 print:border-none print:shadow-none print:p-0">
         <div>
@@ -363,8 +212,8 @@ export const MonthlyReport: React.FC = () => {
           </p>
         </div>
 
-        {/* Controls: Prev, Next, Today, Export, Print (Hidden during printing) */}
-        <div className="flex flex-wrap items-center gap-2 w-full md:w-auto print:hidden">
+        {/* Controls: Prev, Next, Today, Export, Share, Print (Hidden during printing) */}
+        <div data-capture-ignore="true" className="flex flex-wrap items-center gap-2 w-full md:w-auto print:hidden">
           <div className="flex items-center bg-stone-50 border border-stone-200/90 rounded-xl p-0.5 shadow-2xs">
             <button
               onClick={handlePrevMonth}
@@ -401,6 +250,23 @@ export const MonthlyReport: React.FC = () => {
           >
             <Download className="w-3.5 h-3.5 text-stone-600" />
             <span className="hidden sm:inline">Xuất CSV</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() =>
+              openShareModal({
+                defaultMode: 'couple_card',
+                targetSelector: '#monthly-report-capture',
+                filenamePrefix: `Bao_Cao_T${currentMonth}_${currentYear}`,
+                screenTitle: `Báo Cáo Tháng T${currentMonth}/${currentYear}`,
+              })
+            }
+            className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 hover:opacity-95 text-white text-xs font-bold transition shadow-xs cursor-pointer flex items-center gap-1.5"
+            title="Chụp ảnh báo cáo hoặc tạo Thẻ Tóm Tắt gửi vợ/chồng qua Messenger"
+          >
+            <Share2 className="w-3.5 h-3.5" />
+            <span>Gửi Vợ/Chồng</span>
           </button>
 
           <button
@@ -700,7 +566,7 @@ export const MonthlyReport: React.FC = () => {
                   <div className="mt-2 pt-2 border-t border-amber-200/60 text-[11px] flex justify-between items-center text-stone-600">
                     <span>Thanh khoản còn lại:</span>
                     <span className="font-bold text-amber-900">
-                      {formatTableMoneyVNDMillion(projRow?.liquidityMonthly || 0)}
+                      {formatTableMoneyVNDMillion(liquidityMonthly)}
                     </span>
                   </div>
                 </div>

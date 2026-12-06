@@ -102,10 +102,11 @@ describe('MonthlyReport Component', () => {
     });
   });
 
-  it('renders the monthly report header and core title', () => {
+  it('renders the monthly report header, share button, and core title', () => {
     render(<MonthlyReport />);
     expect(screen.getByText(/Báo Cáo Tài Chính Hàng Tháng/i)).toBeInTheDocument();
     expect(screen.getByText(/Kỳ: Tháng 10\/2026/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Gửi Vợ\/Chồng/i })).toBeInTheDocument();
   });
 
   it('renders 5 executive KPI cards', () => {

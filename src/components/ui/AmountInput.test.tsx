@@ -3,7 +3,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { AmountInput } from './AmountInput';
 
 describe('AmountInput', () => {
-  it('supports 3 decimal places when entering million VND', () => {
+  it('supports 3 decimal places when entering million VND without thousand toggle', () => {
     const onChangeMillion = vi.fn();
     render(
       <AmountInput
@@ -13,15 +13,17 @@ describe('AmountInput', () => {
       />
     );
 
-    const input = screen.getByDisplayValue('0.055') as HTMLInputElement;
+    const input = screen.getByDisplayValue('0.055');
     expect(input).toBeInTheDocument();
-    expect(screen.getByText('= 55 ngàn đồng')).toBeInTheDocument();
+    expect(screen.getByText('triệu')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /ngàn/i })).not.toBeInTheDocument();
+    expect(screen.queryByText(/ngàn đồng/i)).not.toBeInTheDocument();
 
     fireEvent.change(input, { target: { value: '0.125' } });
     expect(onChangeMillion).toHaveBeenCalledWith(0.125, '0.125');
   });
 
-  it('toggles between triệu and ngàn đồng cleanly and converts values accurately', () => {
+  it('clears draft safely when user empties the input', () => {
     const onChangeMillion = vi.fn();
     render(
       <AmountInput
@@ -31,14 +33,8 @@ describe('AmountInput', () => {
       />
     );
 
-    const toggleBtn = screen.getByRole('button', { name: /triệu/i });
-    fireEvent.click(toggleBtn);
-
-    expect(screen.getByRole('button', { name: /ngàn/i })).toBeInTheDocument();
-    const input = screen.getByDisplayValue('550') as HTMLInputElement;
-    expect(screen.getByText('= 0.55 triệu')).toBeInTheDocument();
-
-    fireEvent.change(input, { target: { value: '75' } });
-    expect(onChangeMillion).toHaveBeenCalledWith(0.075, '0.075');
+    const input = screen.getByDisplayValue('0.55');
+    fireEvent.change(input, { target: { value: '' } });
+    expect(onChangeMillion).toHaveBeenCalledWith(0, '');
   });
 });

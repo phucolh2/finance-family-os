@@ -69,6 +69,7 @@ export interface ProjectionMonthlyRow {
   _activeSinkingFundsDebtReserve?: number;
   _activeSinkingFundsSaving?: number;
   _activeSinkingFundsExpenseSurplus?: number;
+  _activeSinkingFundsUnallocated?: number;
   _groupBalances?: Record<string, number>;
   _monthlyBudget?: Record<string, number>;
   _monthlyActual?: Record<string, number>;

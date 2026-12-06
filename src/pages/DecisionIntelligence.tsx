@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { useAppContext } from '../context/AppContext';
+import { useShareModal } from '../context/ShareContext';
 import { HelpTooltip } from '../components/ui/HelpTooltip';
 import { Button } from '../components/ui/Button';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../components/ui/Card';
@@ -23,6 +24,7 @@ import {
   Clock,
   Bell,
   HeartHandshake,
+  Share2,
 } from 'lucide-react';
 import type { FamilyDecisionRecord, DecisionOption } from '../types/finance';
 import { FAMILY_DECISION_TEMPLATES, type DecisionTemplate } from '../data/decisionTemplates';
@@ -37,6 +39,7 @@ import { sendBrowserNotification } from '../utils/reminderEngine';
 
 export const DecisionIntelligence: React.FC = () => {
   const { state, addDecisionRecord, updateDecisionRecord, deleteDecisionRecord, pushSystemLog } = useAppContext();
+  const { openShareModal } = useShareModal();
   const husbandName = state.profile.husbandName || 'Chồng (Hoài Phước)';
   const wifeName = state.profile.wifeName || 'Vợ (Diệu Hồng)';
   const activeActor = getActiveActor(); // 'husband' | 'wife'
@@ -792,7 +795,7 @@ export const DecisionIntelligence: React.FC = () => {
               )}
             </div>
           ) : (
-            <div className="space-y-6">
+            <div id="decision-wizard-capture" className="space-y-6">
               {/* Status Bar of Current Decision */}
               <div className="bg-white p-4 rounded-2xl border border-stone-200 flex flex-wrap items-center justify-between gap-3 shadow-xs">
                 <div className="flex items-center gap-3">
@@ -814,7 +817,7 @@ export const DecisionIntelligence: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div data-capture-ignore="true" className="flex flex-wrap items-center gap-2">
                   <Button
                     type="button"
                     variant="outline"
@@ -824,6 +827,25 @@ export const DecisionIntelligence: React.FC = () => {
                     title="Đóng phiên làm việc này"
                   >
                     ← Đóng Lại
+                  </Button>
+
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={() =>
+                      openShareModal({
+                        defaultMode: 'screen',
+                        targetSelector: '#decision-wizard-capture',
+                        filenamePrefix: 'Dong_Thuan_Gia_Dinh',
+                        screenTitle: title || 'La Bàn Đồng Thuận',
+                        defaultNote: `${partnerActorName} ơi xem phương án "${title || 'quyết định gia đình'}" rồi bàn tiếp qua Messenger nhé ❤️`,
+                        customTextSummary: `🧭 La Bàn Đồng Thuận: ${title || 'Phương án gia đình'}\n• Người khởi tạo: ${currentActorName}\n• Vào app hoặc xem ảnh đính kèm để trao đổi tiếp nhé!`,
+                      })
+                    }
+                    className="text-xs bg-gradient-to-r from-sky-500 to-indigo-600 hover:opacity-95 text-white gap-1.5 cursor-pointer shadow-xs"
+                    title="Chụp ảnh phiên thảo luận gửi qua Messenger cho bạn đời"
+                  >
+                    <Share2 className="w-3.5 h-3.5" /> Gửi bạn đời
                   </Button>
 
                   <Button

@@ -380,7 +380,7 @@ export function useAppState(userId?: string) {
         const port = projRow.portfolio;
         const invested = newState.assets.reduce((sum, asset) => sum + port.assets[asset.type].endingBalance, 0);
         const planned = newState.assets.reduce((sum, asset) => sum + (port.assets[asset.type].earmarkedEndingBalance ?? 0), 0);
-        const idle = Math.max(0, port.totalEndingBalance - invested - planned);
+        const idle = port.unallocatedEndingBalance ?? Math.max(0, port.totalEndingBalance - invested - (port.savingsBalance ?? 0));
 
         return {
           ...dbItem,

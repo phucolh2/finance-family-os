@@ -133,4 +133,94 @@ describe('Portfolio Component', () => {
     const capitalInput = screen.getAllByPlaceholderText('VD: 500')[0];
     expect(capitalInput).not.toHaveAttribute('readonly');
   });
+
+  it('displays investment Sinking Fund (Chờ pb) percentages on consistent denominator and excludes non-investment sinking funds', () => {
+    (useAppContext as any).mockReturnValue({
+      state: {
+        profile: {
+          ...DEFAULT_FAMILY_PROFILE,
+          planningStartMonth: 10,
+          planningStartYear: 2026,
+          planningEndMonth: 12,
+          planningEndYear: 2026,
+          startingCapital: 317.47,
+        },
+        incomeSchedule: [],
+        budgetSchedule: [],
+        lifeEvents: [],
+        assets: DEFAULT_ASSETS,
+        assumptions: DEFAULT_ASSUMPTIONS,
+        savingsDeposits: [],
+        debts: [],
+        projectionAdjustments: [],
+        lifeStages: [],
+        fundTransfers: [],
+        investmentDeals: [
+          {
+            id: 'deal_usd',
+            name: 'Mua USD',
+            assetType: 'fx_reserve_usd',
+            capital: 7.8,
+            startMonth: 10,
+            startYear: 2026,
+            status: 'active',
+          },
+          {
+            id: 'deal_gold',
+            name: 'Mua Vàng',
+            assetType: 'gold',
+            capital: 209.67,
+            startMonth: 10,
+            startYear: 2026,
+            status: 'active',
+          },
+        ],
+        sinkingFunds: [
+          {
+            id: 'sf_re_inv',
+            name: 'Tích lũy BĐS',
+            fundType: 'investment',
+            sourceOfFund: 'investment',
+            targetAssetType: 'real_estate',
+            targetAmount: 500,
+            initialDeposit: 100,
+            monthlyContribution: 0,
+            interestRateAnnual: 5.5,
+            startMonth: 10,
+            startYear: 2026,
+            status: 'active',
+          },
+          // Non-investment savings sinking fund that happens to keep default targetAssetType='real_estate'
+          {
+            id: 'sf_sav_non_inv',
+            name: 'Quỹ tiết kiệm riêng',
+            fundType: 'savings',
+            sourceOfFund: 'saving',
+            targetAssetType: 'real_estate',
+            targetAmount: 200,
+            initialDeposit: 50,
+            monthlyContribution: 0,
+            interestRateAnnual: 5.5,
+            startMonth: 10,
+            startYear: 2026,
+            status: 'active',
+          },
+        ],
+      },
+      selectedPeriodKey: '2026-10',
+      updateAppState: mockUpdateAppState,
+    });
+
+    render(<Portfolio />);
+
+    // 7.8 + 209.67 + 100 = 317.47 -> USD 2.5%, Gold 66.0%, BĐS (Chờ pb) 31.5% (sum = 100.0%, NOT 146.0%)
+    expect(screen.getByText('2.5%')).toBeInTheDocument();
+    expect(screen.getByText('66.0%')).toBeInTheDocument();
+    expect(screen.getByText('31.5%')).toBeInTheDocument();
+    expect(screen.queryByText('46.0%')).not.toBeInTheDocument();
+
+    // Only counts the 1 investment sinking fund, labeled as "quỹ tích lũy" rather than "2 thương vụ"
+    expect(screen.getByText('1 quỹ tích lũy')).toBeInTheDocument();
+    expect(screen.getByText('Chờ giải ngân')).toBeInTheDocument();
+  });
 });

@@ -9,12 +9,20 @@ export interface BudgetDonutChartProps {
   income?: number;
 }
 
-const GROUP_PALETTE: Record<string, string[]> = {
-  expense: ['#ef4444', '#f97316', '#fb7185', '#e11d48'],
-  savings: ['#10b981', '#14b8a6', '#22c55e'],
-  investment: ['#3b82f6', '#6366f1', '#0ea5e9'],
-  debt_reserve: ['#f59e0b', '#d97706', '#eab308'],
-};
+// Bảng màu độ tương phản cao theo từng Nhóm danh mục để dễ phân biệt các lát cắt kề nhau khi nhìn trực quan.
+// (Riêng chế độ "4 Trụ cột" luôn giữ nguyên màu chuẩn Đỏ / Xanh dương / Xanh lá / Cam Vàng của BUDGET_PILLARS.)
+const DISTINCT_GROUP_PALETTE: string[] = [
+  '#ef4444', // Đỏ coral
+  '#2563eb', // Xanh dương đậm
+  '#f59e0b', // Vàng hổ phách
+  '#10b981', // Xanh ngọc lục
+  '#8b5cf6', // Tím violet
+  '#06b6d4', // Xanh cyan
+  '#f97316', // Cam cháy
+  '#ec4899', // Hồng cánh sen
+  '#84cc16', // Xanh olive sáng
+  '#6366f1', // Chàm indigo
+];
 
 export const BudgetDonutChart: React.FC<BudgetDonutChartProps> = ({
   rootGroups = [],
@@ -22,15 +30,6 @@ export const BudgetDonutChart: React.FC<BudgetDonutChartProps> = ({
 }) => {
   const [breakdownMode, setBreakdownMode] = useState<'groups' | 'pillars'>('groups');
   const safeGroups = Array.isArray(rootGroups) ? rootGroups : [];
-
-  const getPillarColor = (classification?: string) => {
-    if (classification === 'expense') return BUDGET_PILLARS.expense.colorHex;
-    if (classification === 'savings' || classification === ('saving' as any)) {
-      return BUDGET_PILLARS.savings.colorHex;
-    }
-    if (classification === 'investment') return BUDGET_PILLARS.investment.colorHex;
-    return BUDGET_PILLARS.debt_reserve.colorHex;
-  };
 
   const pillarData = [
     {
@@ -76,26 +75,16 @@ export const BudgetDonutChart: React.FC<BudgetDonutChartProps> = ({
       amount: (income * item.value) / 100,
     }));
 
-  const classCounters: Record<string, number> = {};
   const groupData = safeGroups
     .filter((g) => g.isActive && (g.ratioPercent ?? 0) > 0)
-    .map((g) => {
-      const cls =
-        g.classification === ('saving' as any)
-          ? 'savings'
-          : g.classification || 'debt_reserve';
-      const idx = classCounters[cls] || 0;
-      classCounters[cls] = idx + 1;
-      const palette = GROUP_PALETTE[cls] || [getPillarColor(cls)];
-      return {
-        id: g.id,
-        name: g.name,
-        value: g.ratioPercent ?? 0,
-        amount: (income * (g.ratioPercent ?? 0)) / 100,
-        color: palette[idx % palette.length],
-      };
-    })
-    .sort((a, b) => b.value - a.value);
+    .sort((a, b) => (b.ratioPercent ?? 0) - (a.ratioPercent ?? 0))
+    .map((g, idx) => ({
+      id: g.id,
+      name: g.name,
+      value: g.ratioPercent ?? 0,
+      amount: (income * (g.ratioPercent ?? 0)) / 100,
+      color: DISTINCT_GROUP_PALETTE[idx % DISTINCT_GROUP_PALETTE.length],
+    }));
 
   const activeData = breakdownMode === 'groups' && groupData.length > 0 ? groupData : pillarData;
 

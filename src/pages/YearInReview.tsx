@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
-import { TrendingUp, PiggyBank, Target, CalendarDays, Download } from 'lucide-react';
+import { TrendingUp, PiggyBank, Target, CalendarDays, Download, Share2 } from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
+import { useShareModal } from '../context/ShareContext';
 import { formatTableMoneyVNDMillion, formatPercent } from '../utils/format';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer } from 'recharts';
 import { runProjection } from '../engines/projectionEngine';
@@ -19,6 +20,7 @@ const BACKGROUNDS = [
 
 export const YearInReview: React.FC = () => {
   const { state, selectedPeriodKey } = useAppContext();
+  const { openShareModal } = useShareModal();
   const [isExporting, setIsExporting] = useState(false);
   
   const observedYear = selectedPeriodKey ? parsePeriodKey(selectedPeriodKey).year : new Date().getFullYear();
@@ -328,24 +330,42 @@ export const YearInReview: React.FC = () => {
       
       {/* Action Buttons */}
       <div className="flex flex-col items-center justify-center pt-8 pb-4 print:hidden space-y-4">
-        <button 
-          onClick={handleDownloadImage}
-          disabled={isExporting}
-          className="flex items-center gap-2 px-8 py-3 bg-gradient-to-r from-indigo-600 to-violet-600 text-white rounded-xl hover:from-indigo-700 hover:to-violet-700 transition shadow-lg shadow-indigo-600/30 text-sm font-bold hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-70 disabled:cursor-not-allowed"
-        >
-          {isExporting ? (
-            <>
-              <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
-              Đang tạo ảnh...
-            </>
-          ) : (
-            <>
-              <Download className="w-5 h-5" /> Tải Xuống Dạng Ảnh (.PNG)
-            </>
-          )}
-        </button>
+        <div className="flex flex-wrap items-center justify-center gap-3">
+          <button 
+            onClick={handleDownloadImage}
+            disabled={isExporting}
+            className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-indigo-600 to-violet-600 text-white rounded-xl hover:from-indigo-700 hover:to-violet-700 transition shadow-lg shadow-indigo-600/30 text-sm font-bold hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-70 disabled:cursor-not-allowed cursor-pointer"
+          >
+            {isExporting ? (
+              <>
+                <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+                Đang tạo ảnh...
+              </>
+            ) : (
+              <>
+                <Download className="w-5 h-5" /> Tải Xuống Dạng Ảnh (.PNG)
+              </>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() =>
+              openShareModal({
+                defaultMode: 'screen',
+                targetSelector: '#social-poster',
+                filenamePrefix: `Financial_Wrapped_${selectedYear}`,
+                screenTitle: `Financial Wrapped ${selectedYear}`,
+                defaultNote: `Nhìn lại hành trình năm ${selectedYear} của hai vợ chồng mình nè ❤️`,
+              })
+            }
+            className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-sky-500 to-indigo-600 text-white rounded-xl hover:opacity-95 transition shadow-lg shadow-sky-500/25 text-sm font-bold hover:-translate-y-0.5 active:translate-y-0 cursor-pointer"
+          >
+            <Share2 className="w-5 h-5" /> Gửi Vợ/Chồng qua Messenger
+          </button>
+        </div>
         <div className="text-gray-400 text-xs text-center max-w-sm">
-          Nhấn nút để tải về bức ảnh Wrapped chất lượng cao và chia sẻ ngay với bạn bè nhé!
+          Tải ảnh hoặc gửi trực tiếp poster Wrapped chất lượng cao sang khung chat Messenger hai vợ chồng nhé!
         </div>
       </div>
     </div>

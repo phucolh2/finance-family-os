@@ -9,6 +9,7 @@ import {
   PieChart,
   ReceiptText,
   PiggyBank,
+  Camera,
 } from 'lucide-react';
 import { AuthStatusBar } from '../auth/AuthStatusBar';
 import { LoveCorner } from '../modules/LoveCorner';
@@ -17,8 +18,10 @@ import { SeasonalEffectsOverlay } from '../effects/SeasonalEffectsOverlay';
 import { SeasonSelectorButton } from '../effects/SeasonSelectorButton';
 import { OfflineAndSyncBanner } from './OfflineAndSyncBanner';
 import { useAnimatedPresence } from '../../hooks/useAnimatedPresence';
+import { ShareScreenshotProvider, useShareModal } from '../../context/ShareContext';
 
 const CopilotChat = React.lazy(() => import('../copilot/CopilotChat').then(m => ({ default: m.CopilotChat })));
+const ShareScreenshotModal = React.lazy(() => import('../share/ShareScreenshotModal').then(m => ({ default: m.ShareScreenshotModal })));
 
 interface LayoutProps {
   activeTab: string;
@@ -26,11 +29,18 @@ interface LayoutProps {
   children: React.ReactNode;
 }
 
-export const Layout: React.FC<LayoutProps> = ({ activeTab, setActiveTab, children }) => {
+const LayoutContent: React.FC<LayoutProps> = ({ activeTab, setActiveTab, children }) => {
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [isCopilotOpen, setIsCopilotOpen] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const { isRendered: isBackdropRendered, isClosing: isBackdropClosing } = useAnimatedPresence(isMobileOpen, 180);
+  const {
+    isOpen: isShareOpen,
+    sessionId: shareSessionId,
+    options: shareOptions,
+    openShareModal,
+    closeShareModal,
+  } = useShareModal();
 
   useEffect(() => {
     if (!isMobileOpen) return;
@@ -122,11 +132,28 @@ export const Layout: React.FC<LayoutProps> = ({ activeTab, setActiveTab, childre
               </div>
             </div>
 
-            {/* Right: Season + QuickNotes + LoveCorner + AI Copilot + Cloud Sync */}
+            {/* Right: Season + QuickNotes + LoveCorner + Screenshot/Share + AI Copilot + Cloud Sync */}
             <div className="flex items-center gap-1 sm:gap-2 shrink-0">
               <SeasonSelectorButton />
               <QuickNoteHeaderButton />
               <LoveCorner variant="header" isHidden={isCopilotOpen} />
+
+              <button
+                type="button"
+                data-capture-ignore="true"
+                onClick={() =>
+                  openShareModal({
+                    defaultMode: activeTab === 'dashboard' || activeTab === 'monthly_report' ? 'couple_card' : 'screen',
+                    screenTitle: currentNavItem?.name,
+                  })
+                }
+                className="group inline-flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-full bg-sky-50/90 hover:bg-sky-100/90 border border-sky-200/80 text-sky-900 btn-spring cursor-pointer active:scale-95 shadow-2xs"
+                title="Chụp ảnh màn hình hoặc gửi Thẻ Tóm Tắt qua Messenger"
+                aria-label="Chụp và gửi qua Messenger"
+              >
+                <Camera className="w-3.5 h-3.5 text-sky-600 shrink-0 group-hover:scale-110 transition-transform duration-150" />
+                <span className="hidden lg:inline text-[11px] font-bold">Chụp gửi</span>
+              </button>
 
               <button
                 type="button"
@@ -146,6 +173,7 @@ export const Layout: React.FC<LayoutProps> = ({ activeTab, setActiveTab, childre
           {/* Main Scrollable Viewport */}
           <main className="flex-1 overflow-y-auto overflow-x-hidden relative main-scroll-timeline print:overflow-visible print:p-0 print:m-0">
             <div
+              id="main-capture-area"
               style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 5.25rem)' }}
               className="max-w-6xl mx-auto px-3 pt-3 sm:px-5 sm:pt-4 md:px-8 md:pt-6 md:pb-12 print:pb-0 print:px-0 print:pt-0 print:max-w-none"
             >
@@ -198,8 +226,25 @@ export const Layout: React.FC<LayoutProps> = ({ activeTab, setActiveTab, childre
             onToggleOpen={setIsCopilotOpen}
           />
         </React.Suspense>
+        {shareSessionId > 0 && (
+          <React.Suspense fallback={null}>
+            <ShareScreenshotModal
+              isOpen={isShareOpen}
+              sessionId={shareSessionId}
+              onClose={closeShareModal}
+              options={shareOptions}
+              onOpenSettings={() => setActiveTab('settings')}
+            />
+          </React.Suspense>
+        )}
         <SeasonalEffectsOverlay />
       </div>
     </div>
   );
 };
+
+export const Layout: React.FC<LayoutProps> = (props) => (
+  <ShareScreenshotProvider>
+    <LayoutContent {...props} />
+  </ShareScreenshotProvider>
+);

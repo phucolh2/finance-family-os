@@ -74,10 +74,7 @@ export const TransferForm: React.FC<TransferFormProps> = ({ onSuccess, onCancel 
     const port = currentRow.portfolio;
     const savBal = currentRow.portfolio.savingsBalance || 0;
     const totalActiveCapital = state.assets.reduce((sum, asset) => sum + (currentRow ? currentRow.portfolio.assets[asset.type].endingBalance : 0), 0);
-    const totalEarmarkedCapital = (state.sinkingFunds || [])
-      .filter(f => f.fundType === 'investment' && f.status === 'active')
-      .reduce((sum, f) => sum + f.initialDeposit, 0);
-    const genericUnallocatedBalance = Math.max(0, currentRow.portfolio.totalEndingBalance - totalActiveCapital - totalEarmarkedCapital - savBal);
+    const genericUnallocatedBalance = Math.max(0, currentRow.portfolio.totalEndingBalance - totalActiveCapital - savBal);
     
     idleCashflow = port.unallocatedEndingBalance ?? genericUnallocatedBalance;
     unallocatedCashBalance = currentRow.unallocatedCashBalance || 0;

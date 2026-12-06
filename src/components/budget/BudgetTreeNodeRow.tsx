@@ -10,8 +10,6 @@ import {
   percentToAmount,
   roundMillion,
   roundRatio,
-  thousandToMillion,
-  millionToThousand,
   parseNonNegativeDecimal,
   isValidBase,
 } from '../../utils/budgetAmount';
@@ -37,7 +35,6 @@ export const BudgetTreeNodeRow: React.FC<BudgetTreeNodeRowProps> = ({
   isExpanded,
   onToggleExpand,
   inputMode = 'percent',
-  amountUnit = 'million',
   allocationBase,
 }) => {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: node.id });
@@ -45,18 +42,12 @@ export const BudgetTreeNodeRow: React.FC<BudgetTreeNodeRowProps> = ({
   const [editName, setEditName] = useState(node.name);
   const [editNote, setEditNote] = useState(node.note || '');
   const [editClassification, setEditClassification] = useState<BudgetTreeNode['classification']>(node.classification);
-  const [amountDraftState, setAmountDraftState] = useState<{ unit: MoneyInputUnit; value: string } | null>(null);
+  const [amountDraft, setAmountDraft] = useState<string | null>(null);
   const [percentDraft, setPercentDraft] = useState<string | null>(null);
-
-  const amountDraft = amountDraftState?.unit === amountUnit ? amountDraftState.value : null;
 
   const amountMode = inputMode === 'amount' && isValidBase(allocationBase);
   const rawMillionValue = amountMode && allocationBase !== undefined ? percentToAmount(node.ratioPercent, allocationBase) : 0;
-  const amountValue = amountMode
-    ? amountUnit === 'thousand'
-      ? millionToThousand(rawMillionValue)
-      : roundMillion(rawMillionValue)
-    : 0;
+  const amountValue = amountMode ? roundMillion(rawMillionValue) : 0;
   const percentDisplayValue = roundRatio(node.ratioPercent);
   const ratioBadgeText =
     node.ratioPercent > 0 && node.ratioPercent < 0.01
@@ -220,27 +211,22 @@ export const BudgetTreeNodeRow: React.FC<BudgetTreeNodeRowProps> = ({
                     value={amountDraft ?? amountValue}
                     onChange={(e) => {
                       const raw = e.target.value;
-                      setAmountDraftState({ unit: amountUnit, value: raw });
+                      setAmountDraft(raw);
                       const parsed = parseNonNegativeDecimal(raw);
-                      const amountMillion = amountUnit === 'thousand' ? thousandToMillion(parsed) : parsed;
                       if (allocationBase !== undefined) {
-                        onUpdate(node.id, { ratioPercent: amountToPercent(amountMillion, allocationBase) });
+                        onUpdate(node.id, { ratioPercent: amountToPercent(parsed, allocationBase) });
                       }
                     }}
-                    onBlur={() => { setAmountDraftState(null); }}
-                    className={`${amountUnit === 'thousand' ? 'w-20 sm:w-24' : 'w-16 sm:w-20'} text-right font-bold text-xs sm:text-sm bg-transparent text-family-accent focus:outline-none tabular-nums [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none`}
+                    onBlur={() => { setAmountDraft(null); }}
+                    className="w-16 sm:w-20 text-right font-bold text-xs sm:text-sm bg-transparent text-family-accent focus:outline-none tabular-nums [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                   />
                   <span className="text-[11px] font-bold text-family-textMuted ml-1">
-                    {amountUnit === 'thousand' ? 'ngàn' : 'triệu'}
+                    triệu
                   </span>
                 </div>
                 <span
                   className="text-[10px] text-family-textLight whitespace-nowrap"
-                  title={
-                    amountUnit === 'thousand'
-                      ? `≈ ${formatTableMoneyVNDMillion(rawMillionValue)} trên gốc phân bổ`
-                      : `= ${millionToThousand(rawMillionValue).toLocaleString('en-US')} ngàn đồng`
-                  }
+                  title={`≈ ${formatTableMoneyVNDMillion(rawMillionValue)} trên gốc phân bổ`}
                 >
                   {ratioBadgeText}
                 </span>

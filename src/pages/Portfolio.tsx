@@ -170,6 +170,9 @@ export const Portfolio: React.FC = () => {
 
   const globalObservedSinkingFunds = state.sinkingFunds?.filter((sf) => {
     if (!activeRow) return false;
+    const isInvestmentFund = !sf.fundType || sf.fundType === 'investment';
+    const source = sf.sourceOfFund || (sf.fundType === 'debt_prep' ? 'debt_reserve' : (sf.fundType === 'lifestyle_savings' ? 'expense_surplus' : 'unallocated'));
+    if (!isInvestmentFund || (source !== 'unallocated' && source !== 'investment')) return false;
     const isStarted = (sf.startYear < activeRow.period.year) || 
                       (sf.startYear === activeRow.period.year && sf.startMonth <= activeRow.period.month);
     const isNotDisbursed = sf.status === 'active' || 
@@ -188,7 +191,18 @@ export const Portfolio: React.FC = () => {
     return sum + (activeRow ? activeRow.portfolio.assets[asset.type].endingBalance : 0);
   }, 0);
 
-  const totalObservedBalance = Math.max(rawObservedBalance, totalActiveCapital);
+  const savBal = activeRow?.portfolio.savingsBalance || 0;
+
+  const totalEarmarkedCapital = activeRow 
+    ? (Object.values(activeRow.portfolio.assets) as any[]).reduce((sum, asset) => sum + (asset.earmarkedEndingBalance || 0), 0)
+    : 0;
+
+  // Quy mô toàn bộ danh mục đầu tư tại mốc quan sát gồm: vốn đang ĐT/nhàn rỗi/tiết kiệm ĐT + Quỹ tích lũy chờ phân bổ.
+  // Đảm bảo tổng tỷ trọng các lớp tài sản + (Chờ pb) luôn chuẩn xác trên cùng mẫu số (= 100%).
+  const totalObservedBalance = Math.max(
+    rawObservedBalance + totalEarmarkedCapital,
+    totalActiveCapital + totalEarmarkedCapital + savBal
+  );
 
   const chartData = state.assets.map((asset) => {
     const assetBalance = activeRow
@@ -203,12 +217,6 @@ export const Portfolio: React.FC = () => {
       balance: assetBalance,
     };
   });
-
-  const savBal = activeRow?.portfolio.savingsBalance || 0;
-
-  const totalEarmarkedCapital = activeRow 
-    ? (Object.values(activeRow.portfolio.assets) as any[]).reduce((sum, asset) => sum + (asset.earmarkedEndingBalance || 0), 0)
-    : 0;
 
   state.assets.forEach((asset) => {
     const earmarkedBalance = activeRow ? (activeRow.portfolio.assets[asset.type].earmarkedEndingBalance || 0) : 0;
@@ -229,7 +237,7 @@ export const Portfolio: React.FC = () => {
     });
   }
 
-  const genericUnallocatedBalance = Math.max(0, rawObservedBalance - totalActiveCapital - totalEarmarkedCapital - savBal);
+  const genericUnallocatedBalance = Math.max(0, rawObservedBalance - totalActiveCapital - savBal);
   /* const genericUnallocatedPercent = totalObservedBalance > 0
     ? (genericUnallocatedBalance / totalObservedBalance) * 100
     : 100; */
@@ -278,6 +286,7 @@ export const Portfolio: React.FC = () => {
           return sum + (activeRow ? activeRow.portfolio.assets[asset.type].endingBalance : 0);
         }, 0);
         const plannedCapital = totalEarmarkedCapital;
+        const totalPortfolioNav = totalInvestable + plannedCapital;
         const savBal = activeRow?.portfolio.savingsBalance || 0;
         // const savInterest = activeRow?.portfolio.savingsInterestAccrued || 0;
         const idleCash = activeRow ? (activeRow.portfolio.unallocatedEndingBalance || 0) : genericUnallocatedBalance;
@@ -298,13 +307,15 @@ export const Portfolio: React.FC = () => {
                         TỔNG NAV DANH MỤC
                       </h3>
                     </div>
-                    <p className="text-xs text-family-textMuted max-w-[200px]">
-                      Quy mô tài sản đầu tư tích lũy của gia đình.
+                    <p className="text-xs text-family-textMuted max-w-[230px]">
+                      {plannedCapital > 0
+                        ? `Đang ĐT & nhàn rỗi: ${formatKpiMoneyVNDMillion(totalInvestable)} · Quỹ tích lũy: ${formatKpiMoneyVNDMillion(plannedCapital)}`
+                        : 'Quy mô tài sản đầu tư tích lũy của gia đình.'}
                     </p>
                   </div>
                   <div className="text-right">
                     <span className="text-3xl font-extrabold text-family-accent block">
-                      {formatKpiMoneyVNDMillion(totalInvestable)}
+                      {formatKpiMoneyVNDMillion(totalPortfolioNav)}
                     </span>
                   </div>
                 </CardContent>
@@ -411,7 +422,11 @@ export const Portfolio: React.FC = () => {
                     <HelpTooltip text="Thống kê chi tiết vốn gốc và lãi lỗ dự kiến phân bổ cho từng loại tài sản." />
                   </CardTitle>
                   <CardDescription>
-                    Tổng số dư tích lũy tại mốc quan sát: <strong className="text-family-text">{formatKpiMoneyVNDMillion(totalObservedBalance)}</strong> (Vốn gốc khởi điểm: {formatKpiMoneyVNDMillion(totalStartingBalance)}).
+                    Tổng quy mô danh mục tại mốc quan sát:{' '}
+                    <strong className="text-family-text">{formatKpiMoneyVNDMillion(totalObservedBalance)}</strong>
+                    {totalEarmarkedCapital > 0
+                      ? ` (Đang đầu tư & nhàn rỗi: ${formatKpiMoneyVNDMillion(rawObservedBalance)} · Quỹ tích lũy chờ phân bổ: ${formatKpiMoneyVNDMillion(totalEarmarkedCapital)} · Vốn gốc khởi điểm: ${formatKpiMoneyVNDMillion(totalStartingBalance)}).`
+                      : ` (Vốn gốc khởi điểm: ${formatKpiMoneyVNDMillion(totalStartingBalance)}).`}
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="overflow-x-auto">
@@ -445,8 +460,7 @@ export const Portfolio: React.FC = () => {
                         const earmarkedPercent = totalObservedBalance > 0 ? (earmarkedBalance / totalObservedBalance) * 100 : 0;
                         
                         const assetObservedSinkingFunds = globalObservedSinkingFunds.filter(sf => sf.targetAssetType === asset.type);
-                        const earmarkedDealsCount = assetObservedSinkingFunds.length;
-                        const earmarkedDealsCapital = 0; // The actual accumulated balance is earmarkedBalance
+                        const earmarkedFundsCount = assetObservedSinkingFunds.length;
 
                         return (
                     <React.Fragment key={asset.type}>
@@ -459,11 +473,11 @@ export const Portfolio: React.FC = () => {
                       </tr>
                       {earmarkedBalance > 0 && (
                         <tr className="border-b border-family-accent/5 bg-slate-500/5 hover:bg-slate-500/10">
-                          <td className="p-3 font-semibold text-slate-500 pl-8">↳ {asset.name} (Chờ pb)</td>
-                          <td className="p-3 font-medium text-slate-500">{formatTableMoneyVNDMillion(earmarkedBalance)}</td>
-                          <td className="p-3 font-bold text-slate-500">{earmarkedPercent.toFixed(1)}%</td>
-                          <td className="p-3 text-slate-400 font-semibold">{earmarkedDealsCount} thương vụ</td>
-                          <td className="p-3 text-slate-400 font-medium">{formatTableMoneyVNDMillion(earmarkedDealsCapital)}</td>
+                          <td className="p-3 font-semibold text-slate-600 pl-8">↳ {asset.name} (Chờ pb · Quỹ tích lũy)</td>
+                          <td className="p-3 font-medium text-slate-600">{formatTableMoneyVNDMillion(earmarkedBalance)}</td>
+                          <td className="p-3 font-bold text-slate-600">{earmarkedPercent.toFixed(1)}%</td>
+                          <td className="p-3 text-slate-500 font-semibold">{earmarkedFundsCount} quỹ tích lũy</td>
+                          <td className="p-3 text-slate-400 font-medium">Chờ giải ngân</td>
                         </tr>
                       )}
                     </React.Fragment>

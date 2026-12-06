@@ -324,8 +324,7 @@ export const IncomeSchedule: React.FC = () => {
                 />
                 <AmountInput
                   label="Khoản thu tháng"
-                  placeholderMillion="VD: 25.5 hoặc 0.55"
-                  placeholderThousand="VD: 25500 hoặc 550"
+                  placeholderMillion="VD: 25.5 hoặc 0.055"
                   valueMillion={newIncome === 0 ? '' : newIncome}
                   onChangeMillion={(val) => { setNewIncome(val); }}
                   required
@@ -750,11 +749,10 @@ export const IncomeSchedule: React.FC = () => {
                     <AmountInput
                       label={
                         <span className="flex items-center gap-1">
-                          Khoản thu tháng <HelpTooltip text="Số tiền thu nhập mỗi tháng (hỗ trợ Triệu tới 3 số lẻ hoặc Ngàn đồng)" />
+                          Khoản thu tháng <HelpTooltip text="Số tiền thu nhập mỗi tháng theo Triệu VND (hỗ trợ tối đa 3 chữ số thập phân, VD: 0.055 triệu = 55 ngàn)" />
                         </span>
                       }
-                      placeholderMillion="VD: 25.5 hoặc 0.55"
-                      placeholderThousand="VD: 25500 hoặc 550"
+                      placeholderMillion="VD: 25.5 hoặc 0.055"
                       valueMillion={editIncome}
                       onChangeMillion={(val) => { setEditIncome(val); }}
                       required

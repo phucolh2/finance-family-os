@@ -12,6 +12,8 @@ const FamilyProfileSchema = z.object({
   planningEndYear: z.number().default(new Date().getFullYear() + 60),
   currency: z.literal('VND_MILLION').default('VND_MILLION'),
   lockedUntilPeriod: z.string().optional(), // Format 'YYYY-MM', prevents editing historical data
+  husbandMessenger: z.string().optional(),
+  wifeMessenger: z.string().optional(),
 }).passthrough();
 
 // Ensure these arrays exist and are arrays

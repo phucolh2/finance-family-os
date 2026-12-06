@@ -815,7 +815,8 @@ export function runProjection(input: ProjectionEngineInput): ProjectionOutput {
 
     sinkingFunds.forEach(sf => {
        const source = sf.sourceOfFund || (sf.fundType === 'debt_prep' ? 'debt_reserve' : (sf.fundType === 'lifestyle_savings' ? 'expense_surplus' : 'unallocated'));
-       if (source !== 'unallocated' && source !== 'investment') return;
+       const isInvestmentFund = !sf.fundType || sf.fundType === 'investment';
+       if (!isInvestmentFund || (source !== 'unallocated' && source !== 'investment')) return;
 
        const start = sf.startYear * 12 + sf.startMonth;
        const end = sf.status === 'disbursed' && sf.disbursedYear && sf.disbursedMonth
@@ -836,11 +837,12 @@ export function runProjection(input: ProjectionEngineInput): ProjectionOutput {
     });
 
     const totalActiveCapital = Object.values(assetBalances).reduce((sum, v) => sum + v, 0);
-    const unallocatedCash = Math.max(0, totalInvestable - totalActiveCapital - totalEarmarkedCapital);
-    // const _safeTotalEndingBalance = Math.max(totalInvestable, totalActiveCapital + totalEarmarkedCapital);
+    // totalInvestable đã trừ các khoản góp vào Sinking Funds ở bước trên (nếu nguồn từ đầu tư),
+    // nên không trừ trùng totalEarmarkedCapital khi tính tiền mặt đầu tư chưa có kế hoạch.
+    const unallocatedCash = Math.max(0, totalInvestable - totalActiveCapital);
 
-    if (totalActiveCapital + totalEarmarkedCapital > totalInvestable + 0.01) {
-      warnings.push(`[Đầu tư] Tháng ${String(period.month)}/${String(period.year)}: Tổng vốn thương vụ hoạt động và chờ phân bổ (${(totalActiveCapital + totalEarmarkedCapital).toFixed(1)}M) vượt quá tổng ngân sách đầu tư khả dụng (${totalInvestable.toFixed(1)}M).`);
+    if (totalActiveCapital > totalInvestable + 0.01) {
+      warnings.push(`[Đầu tư] Tháng ${String(period.month)}/${String(period.year)}: Tổng vốn thương vụ đang hoạt động (${totalActiveCapital.toFixed(1)}M) vượt quá tổng ngân sách đầu tư khả dụng (${totalInvestable.toFixed(1)}M).`);
     }
 
     // Calculate savings deposits at this period
@@ -990,6 +992,7 @@ export function runProjection(input: ProjectionEngineInput): ProjectionOutput {
       _activeSinkingFundsDebtReserve: activeSinkingFundsBalance_debtReserve,
       _activeSinkingFundsSaving: activeSinkingFundsBalance_saving,
       _activeSinkingFundsExpenseSurplus: activeSinkingFundsBalance_expenseSurplus,
+      _activeSinkingFundsUnallocated: activeSinkingFundsBalance_unallocated,
       _totalDebtPrincipalRemaining: totalDebtPrincipalRemaining,
       _totalDebtInterestPaidMonthly: totalDebtInterestPaidMonthly,
       _groupBalances: savedGroupBalances,

@@ -86,7 +86,7 @@ describe('BudgetHistory Page', () => {
     expect(screen.getAllByText(/Nhập theo/i).length).toBeGreaterThan(0);
   });
 
-  it('defaults editor to amount mode ("Số tiền (triệu)") when base income exists and toggles to Ngàn đồng', () => {
+  it('defaults editor to amount mode ("Số tiền (triệu)") without thousand toggle', () => {
     (useAppContext as any).mockReturnValue({
       state: baseState,
       addBudgetScheduleItem: mockAddBudgetScheduleItem,
@@ -99,12 +99,7 @@ describe('BudgetHistory Page', () => {
     fireEvent.click(screen.getByText(/2. Biên tập Cây tỷ lệ/i));
 
     expect(screen.getByText('Số tiền (triệu)')).toBeInTheDocument();
-    const thousandBtn = screen.getByRole('button', { name: 'Ngàn đồng' });
-    fireEvent.click(thousandBtn);
-    expect(screen.getAllByText('ngàn').length).toBeGreaterThan(0);
-
-    // Switch back to million so localStorage doesn't affect other tests
-    fireEvent.click(screen.getByRole('button', { name: 'Số tiền (triệu)' }));
+    expect(screen.queryByRole('button', { name: 'Ngàn đồng' })).not.toBeInTheDocument();
   });
 
   it('handles empty budgetSchedule without crashing', () => {

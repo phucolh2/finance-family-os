@@ -82,19 +82,11 @@ describe('BudgetTreeNodeRow input modes', () => {
   });
 
   it('amount mode keeps 3 decimal places in million unit (0.055 trieu stays 0.055)', () => {
-    const onUpdate = renderRow({ node: makeNode({ ratioPercent: (0.055 / 59) * 100 }), inputMode: 'amount', amountUnit: 'million', allocationBase: 59 });
+    const onUpdate = renderRow({ node: makeNode({ ratioPercent: (0.055 / 59) * 100 }), inputMode: 'amount', allocationBase: 59 });
     const input = screen.getByDisplayValue('0.055') as HTMLInputElement;
     expect(input).toBeTruthy();
+    expect(screen.getByText('triệu')).toBeInTheDocument();
     fireEvent.change(input, { target: { value: '0.125' } });
     expect(onUpdate).toHaveBeenCalledWith('n1', { ratioPercent: (0.125 / 59) * 100 });
-  });
-
-  it('thousand unit displays whole thousand VND and converts typed thousand back to million ratio', () => {
-    const onUpdate = renderRow({ node: makeNode({ ratioPercent: (0.055 / 59) * 100 }), inputMode: 'amount', amountUnit: 'thousand', allocationBase: 59 });
-    const input = screen.getByDisplayValue('55') as HTMLInputElement;
-    expect(input).toBeTruthy();
-    expect(screen.getByText('ngàn')).toBeInTheDocument();
-    fireEvent.change(input, { target: { value: '155' } });
-    expect(onUpdate).toHaveBeenCalledWith('n1', { ratioPercent: (0.155 / 59) * 100 });
   });
 });

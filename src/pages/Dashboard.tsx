@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useAppContext } from '../context/AppContext';
+import { useShareModal } from '../context/ShareContext';
 import { useLiquidityBreakdown } from '../hooks/useLiquidityBreakdown';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../components/ui/Card';
 import { runProjection } from '../engines/projectionEngine';
@@ -39,7 +40,8 @@ import {
   ShieldCheck,
   FileSpreadsheet,
   LayoutDashboard,
-  Heart
+  Heart,
+  Share2
 } from 'lucide-react';
 import { HelpTooltip } from '../components/ui/HelpTooltip';
 import { MoMDeltaBadge } from '../components/ui/MoMDeltaBadge';
@@ -63,6 +65,7 @@ interface DashboardProps {
 
 export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
   const { state, selectedPeriodKey } = useAppContext();
+  const { openShareModal } = useShareModal();
   const { totalRemainingSum } = useLiquidityBreakdown('cumulative');
 
   // State for explanation modal/box
@@ -307,7 +310,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
   const valSaving = (activeRow?.portfolio?.savingsBalance || 0) + (activeRow?.savingBalance || 0);
   const valLiving = totalRemainingSum;
   const valDebtRes = activeRow?.debtReserveBalance || 0;
-  const valSinking = (activeRow?.portfolio?.assets ? Object.values(activeRow.portfolio.assets).reduce((sum, a) => sum + (a.earmarkedEndingBalance || 0), 0) : 0) +
+  const valSinking = (activeRow?._activeSinkingFundsUnallocated ?? (activeRow?.portfolio?.assets ? Object.values(activeRow.portfolio.assets).reduce((sum, a) => sum + (a.earmarkedEndingBalance || 0), 0) : 0)) +
                      (activeRow?._activeSinkingFundsSaving || 0) +
                      (activeRow?._activeSinkingFundsExpenseSurplus || 0) +
                      (activeRow?._activeSinkingFundsDebtReserve || 0);
@@ -410,7 +413,22 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
             </div>
           </div>
 
-          <div className="flex items-center gap-2 self-end sm:self-center shrink-0">
+          <div data-capture-ignore="true" className="flex flex-wrap items-center gap-2 self-end sm:self-center shrink-0">
+            <button
+              type="button"
+              onClick={() =>
+                openShareModal({
+                  defaultMode: 'couple_card',
+                  filenamePrefix: `Tong_Quan_T${activeRow?.period.month ?? 1}_${activeRow?.period.year ?? 2026}`,
+                  screenTitle: 'Tổng quan tài chính gia đình',
+                })
+              }
+              className="btn-spring inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 text-white text-xs font-bold shadow-2xs hover:shadow-sm active:scale-95 cursor-pointer"
+              title="Chụp màn hình hoặc gửi Thẻ Tóm Tắt qua Messenger cho vợ/chồng"
+            >
+              <Share2 className="w-3.5 h-3.5" />
+              <span>Gửi tóm tắt</span>
+            </button>
             <button
               type="button"
               onClick={(e) => {

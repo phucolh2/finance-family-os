@@ -4,7 +4,7 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../co
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { WarningBox } from '../components/ui/WarningBox';
-import { Download, Upload, ShieldAlert, CheckCircle2, Plus, Trash2, Edit2, X, Save, Cloud } from 'lucide-react';
+import { Download, Upload, ShieldAlert, CheckCircle2, Plus, Trash2, Edit2, X, Save, Cloud, MessageCircle, ExternalLink } from 'lucide-react';
 import { validateAppState } from '../utils/migration';
 import type { NonTermInterestRatePeriod, IncomeCategory } from '../types/finance';
 import { Clock, History, Settings as SettingsIcon } from 'lucide-react';
@@ -18,6 +18,127 @@ import type { BackupHistoryEntry } from '../utils/backupHistory';
 import { exportProjectionCsv, exportSavingsAndDebtsCsv, printFinancialReport } from '../utils/exportReports';
 import { PwaInstallButton } from '../components/ui/PwaInstallButton';
 import { CloudSnapshotVault } from '../components/settings/CloudSnapshotVault';
+import { normalizeMessengerUrl } from '../utils/messengerShare';
+
+const CoupleMessengerSettings: React.FC = () => {
+  const { state, updateProfile, pushSystemLog } = useAppContext();
+  const [husbandName, setHusbandName] = useState(state.profile.husbandName || 'Chồng');
+  const [wifeName, setWifeName] = useState(state.profile.wifeName || 'Vợ');
+  const [husbandMessenger, setHusbandMessenger] = useState(state.profile.husbandMessenger || '');
+  const [wifeMessenger, setWifeMessenger] = useState(state.profile.wifeMessenger || '');
+  const [savedNotice, setSavedNotice] = useState(false);
+
+  const handleSaveCoupleProfile = () => {
+    updateProfile({
+      ...state.profile,
+      husbandName: husbandName.trim() || state.profile.husbandName,
+      wifeName: wifeName.trim() || state.profile.wifeName,
+      husbandMessenger: husbandMessenger.trim() || undefined,
+      wifeMessenger: wifeMessenger.trim() || undefined,
+    });
+    if (pushSystemLog) {
+      pushSystemLog('CẬP NHẬT', 'Hồ sơ', 'Đã cập nhật thông tin & link Messenger vợ chồng');
+    }
+    setSavedNotice(true);
+    window.setTimeout(() => setSavedNotice(false), 2500);
+  };
+
+  return (
+    <Card className="lg:col-span-3">
+      <CardHeader>
+        <CardTitle className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <MessageCircle className="w-5 h-5 text-blue-600" />
+            <span>Hồ Sơ Tổ Ấm &amp; Kết Nối Facebook Messenger</span>
+            <HelpTooltip text="Điền username hoặc link m.me của Chồng và Vợ để nút 'Chụp & Gửi Messenger' trên máy tính mở thẳng đúng khung chat của người nhận." />
+          </div>
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">
+            <Cloud className="w-3.5 h-3.5 text-emerald-600" /> Đồng bộ Cloud hai vợ chồng
+          </span>
+        </CardTitle>
+        <CardDescription>
+          Nhập username Facebook (VD: <code>lhoaiphuoc</code>) hoặc dán link <code>https://m.me/...</code> của hai vợ chồng để gửi ảnh chụp nhanh báo cáo chỉ bằng 1 chạm.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="p-4 rounded-2xl bg-indigo-50/45 border border-indigo-200/70 space-y-3">
+            <Input
+              label="Tên Chồng"
+              type="text"
+              value={husbandName}
+              onChange={(e) => setHusbandName(e.target.value)}
+              placeholder="VD: Hoài Phước"
+            />
+            <Input
+              label="Username / Link Messenger của Chồng"
+              type="text"
+              value={husbandMessenger}
+              onChange={(e) => setHusbandMessenger(e.target.value)}
+              placeholder="VD: lhoaiphuoc hoặc m.me/lhoaiphuoc"
+            />
+            {husbandMessenger.trim() && (
+              <div className="text-[11px] text-indigo-800 flex items-center gap-1.5">
+                <span className="font-semibold">Đích mở chat:</span>
+                <a
+                  href={normalizeMessengerUrl(husbandMessenger)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-blue-700 underline truncate"
+                >
+                  {normalizeMessengerUrl(husbandMessenger)}
+                  <ExternalLink className="w-3 h-3 shrink-0" />
+                </a>
+              </div>
+            )}
+          </div>
+
+          <div className="p-4 rounded-2xl bg-rose-50/45 border border-rose-200/70 space-y-3">
+            <Input
+              label="Tên Vợ"
+              type="text"
+              value={wifeName}
+              onChange={(e) => setWifeName(e.target.value)}
+              placeholder="VD: Diệu Hồng"
+            />
+            <Input
+              label="Username / Link Messenger của Vợ"
+              type="text"
+              value={wifeMessenger}
+              onChange={(e) => setWifeMessenger(e.target.value)}
+              placeholder="VD: dieuhong hoặc m.me/dieuhong"
+            />
+            {wifeMessenger.trim() && (
+              <div className="text-[11px] text-rose-900 flex items-center gap-1.5">
+                <span className="font-semibold">Đích mở chat:</span>
+                <a
+                  href={normalizeMessengerUrl(wifeMessenger)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-blue-700 underline truncate"
+                >
+                  {normalizeMessengerUrl(wifeMessenger)}
+                  <ExternalLink className="w-3 h-3 shrink-0" />
+                </a>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="flex items-center justify-end gap-3">
+          {savedNotice && (
+            <span className="text-xs font-bold text-emerald-700 flex items-center gap-1">
+              <CheckCircle2 className="w-4 h-4" /> Đã lưu kết nối Messenger!
+            </span>
+          )}
+          <Button type="button" onClick={handleSaveCoupleProfile} className="gap-1.5 text-xs">
+            <Save className="w-3.5 h-3.5" /> Lưu Hồ sơ &amp; Kết nối Messenger
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
+  );
+};
 
 const IncomeCategoriesSettings: React.FC = () => {
   const { state, addIncomeCategory, updateIncomeCategory, deleteIncomeCategory } = useAppContext();
@@ -615,6 +736,7 @@ export const Settings: React.FC = () => {
       <PwaInstallButton variant="card" />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <CoupleMessengerSettings />
         <AssetAllocationSettings />
         <IncomeCategoriesSettings />
         <AssumptionsSettings />
