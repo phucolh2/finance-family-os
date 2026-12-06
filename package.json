@@ -9,6 +9,7 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "vitest",
+    "test:ai": "vitest run src/services/aiService.test.ts src/services/decisionAiService.test.ts src/components/copilot src/components/ui/SmartAllocationAdvisorModal.test.tsx",
     "coverage": "vitest run --coverage"
   },
   "dependencies": {

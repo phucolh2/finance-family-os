@@ -87,4 +87,37 @@ describe('consultFamilyDecisionWithGemini', () => {
     expect(result.options[0].name).toBe('Mua xe lướt 500tr');
     expect(result.options[0].costEstimate).toBe(500);
   });
+
+  it('falls back cleanly when Gemini returns non-JSON prose or apiKey is empty', async () => {
+    vi.spyOn(aiService, 'generateGeminiContentWithFallback').mockResolvedValue('Xin lỗi, tôi viết văn xuôi không phải JSON');
+
+    const malformedRes = await consultFamilyDecisionWithGemini({
+      title: 'Đổi trường cho bé',
+      category: 'family',
+      contextType: 'complex',
+      husbandName: 'Hoài Phước',
+      wifeName: 'Diệu Hồng',
+      husbandPerspective: { wants: 'Trường gần nhà', concerns: 'Học phí', targetOutcome: 'Thuận tiện' },
+      wifePerspective: { wants: 'Song ngữ', concerns: 'Đưa đón', targetOutcome: 'Phát triển' },
+      facts: [],
+      apiKey: 'test-key',
+    });
+
+    expect(malformedRes.source).toBe('offline_fallback');
+    expect(malformedRes.options.length).toBeGreaterThanOrEqual(3);
+
+    const noKeyRes = await consultFamilyDecisionWithGemini({
+      title: 'Đổi trường cho bé',
+      category: 'family',
+      contextType: 'complex',
+      husbandName: 'Hoài Phước',
+      wifeName: 'Diệu Hồng',
+      husbandPerspective: { wants: 'Gần', concerns: '', targetOutcome: '' },
+      wifePerspective: { wants: 'Song ngữ', concerns: '', targetOutcome: '' },
+      facts: [],
+      apiKey: '',
+    });
+
+    expect(noKeyRes.source).toBe('offline_fallback');
+  });
 });
