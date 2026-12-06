@@ -22,15 +22,15 @@ function downloadCsv(filename: string, csvContent: string): void {
 export function exportProjectionCsv(monthlyRows: any[]): void {
   const headers = [
     'Ky (Thang/Nam)',
-    'Thu nhap chu dong (tr)',
-    'Thu nhap thu dong (tr)',
-    'Tong thu nhap (tr)',
-    'Chi phi sinh hoat (tr)',
-    'Tra no (tr)',
-    'Tiet kiem (tr)',
-    'Dau tu (tr)',
-    'Du phong & Thanh khoan (tr)',
-    'Tai san rong uoc tinh (tr)'
+    'Thu nhap chu dong (triệu)',
+    'Thu nhap thu dong (triệu)',
+    'Tong thu nhap (triệu)',
+    'Chi phi sinh hoat (triệu)',
+    'Tra no (triệu)',
+    'Tiet kiem (triệu)',
+    'Dau tu (triệu)',
+    'Du phong & Thanh khoan (triệu)',
+    'Tai san rong uoc tinh (triệu)'
   ];
 
   const rows = monthlyRows.map((r) => [
@@ -57,13 +57,13 @@ export function exportProjectionCsv(monthlyRows: any[]): void {
 export function exportSavingsAndDebtsCsv(state: AppState): void {
   const lines: string[] = [];
   lines.push('=== SO TIET KIEM GIA DINH ===');
-  lines.push('Ten so,Tien goc (tr),Lai suat (%/nam),Ky han (thang),Bat dau,Trang thai');
+  lines.push('Ten so,Tien goc (triệu),Lai suat (%/nam),Ky han (thang),Bat dau,Trang thai');
   (state.savingsDeposits || []).forEach(s => {
     lines.push(`"${s.name}",${s.principal},${s.interestRateAnnual},${s.termMonths},T${s.startMonth}/${s.startYear},${s.status}`);
   });
 
   lines.push('\n=== CONG NO & KHOAN VAY ===');
-  lines.push('Ten khoan no,Loai,Du no goc (tr),Lai suat (%/nam),Thoi gian (thang),Bat dau,Trang thai');
+  lines.push('Ten khoan no,Loai,Du no goc (triệu),Lai suat (%/nam),Thoi gian (thang),Bat dau,Trang thai');
   (state.debts || []).forEach(d => {
     lines.push(`"${d.name}",${d.type},${d.principal},${d.interestRateAnnual},${d.termMonths},T${d.startMonth}/${d.startYear},${d.status}`);
   });

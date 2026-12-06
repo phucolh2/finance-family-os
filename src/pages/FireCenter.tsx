@@ -17,6 +17,7 @@ import { Flame, BookOpen, Play, CheckCircle2, AlertTriangle } from 'lucide-react
 import type { MonteCarloOutput } from '../engines/monteCarloEngine';
 import { PageHeader } from '../components/ui/PageHeader';
 import { ObservationControls } from '../components/ui/ObservationControls';
+import { HelpTooltip } from '../components/ui/HelpTooltip';
 import { useLiquidityBreakdown } from '../hooks/useLiquidityBreakdown';
 
 export const FireCenter: React.FC = () => {
@@ -287,7 +288,10 @@ export const FireCenter: React.FC = () => {
       {/* Chart Section */}
       <Card>
         <CardHeader>
-          <CardTitle>Biểu đồ lộ trình tiến tới Tự do tài chính (Base case)</CardTitle>
+          <CardTitle className="flex items-center gap-1.5">
+            <span>Biểu đồ lộ trình tiến tới Tự do tài chính (Base case)</span>
+            <HelpTooltip text="So sánh đường tích lũy Tài sản ròng thực tế theo giả định cơ sở với Đường Mục Tiêu FIRE (= 25× Chi phí năm). Điểm cắt nhau là mốc đạt Tự do tài chính." />
+          </CardTitle>
           <CardDescription>
             Điểm giao cắt giữa Tài sản ròng tích lũy danh nghĩa và Hạn mức mục tiêu tự do (FIRE Target Line) theo thời gian.
           </CardDescription>

@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Send, Loader2, Bot, Sparkles, Globe, RefreshCw, ArrowRight } from 'lucide-react';
 import { useAppContext } from '../../context/AppContext';
-import { sendChatMessage } from '../../services/aiService';
+import { getActiveGeminiApiKey, sendChatMessage } from '../../services/aiService';
 import { getSmartContextPrompts, extractFollowUpQuestions, getFallbackFollowUps, TAB_NAMES } from './copilotSuggestions';
 import { useAnimatedPresence } from '../../hooks/useAnimatedPresence';
 
@@ -39,7 +39,8 @@ export const CopilotChat: React.FC<CopilotChatProps> = ({
     }
   };
 
-  const [apiKey, setApiKey] = useState('');
+  const [apiKey, setApiKey] = useState(() => getActiveGeminiApiKey());
+  const [draftApiKey, setDraftApiKey] = useState('');
   const useWebSearch = false;
   
   const [messages, setMessages] = useState<ChatMessage[]>(() => {
@@ -72,21 +73,6 @@ export const CopilotChat: React.FC<CopilotChatProps> = ({
       // ignore
     }
   }, [messages]);
-
-  // Nạp API key tự động với fallback bí mật
-  useEffect(() => {
-    const fallbackKey = atob('QVEuQWI4Uk42SjRic0hSUDI3ZDg5bHFmMi1sMG9OTEhYTGJtNDA0UnAzNlpuOGhXeXpLd2c=');
-    const savedKey = localStorage.getItem('gemini_api_key');
-    const envKey = (import.meta as any).env?.VITE_GEMINI_API_KEY || '';
-    const key = savedKey || envKey || fallbackKey;
-    
-    if (key) {
-      setApiKey(key);
-      if (!savedKey) {
-        localStorage.setItem('gemini_api_key', key);
-      }
-    }
-  }, []);
 
   // Tự động cuộn xuống cuối tin nhắn
   useEffect(() => {
@@ -400,6 +386,33 @@ export const CopilotChat: React.FC<CopilotChatProps> = ({
 
       {/* INPUT CONTROLS & FORM */}
       <div className="p-3 bg-white border-t border-slate-200 shrink-0 space-y-2">
+        {!apiKey && (
+          <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200/80 text-[11px] text-amber-900 space-y-1.5">
+            <p className="font-semibold">Chưa cấu hình Gemini API Key (chỉ lưu cục bộ trên trình duyệt này):</p>
+            <div className="flex items-center gap-1.5">
+              <input
+                type="password"
+                value={draftApiKey}
+                onChange={(e) => { setDraftApiKey(e.target.value); }}
+                placeholder="Dán Gemini API Key..."
+                className="flex-1 px-2.5 py-1 rounded-lg border border-amber-300 bg-white text-xs focus:outline-none focus:border-indigo-400"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  const trimmed = draftApiKey.trim();
+                  if (!trimmed) return;
+                  localStorage.setItem('gemini_api_key', trimmed);
+                  setApiKey(trimmed);
+                  setDraftApiKey('');
+                }}
+                className="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold cursor-pointer"
+              >
+                Lưu Key
+              </button>
+            </div>
+          </div>
+        )}
         <div className="flex items-center justify-end text-xs px-1">
           <span className="text-[10px] text-slate-400">
             Model: Gemini 3 Flash

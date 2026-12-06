@@ -6,6 +6,8 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip,
 import { runProjection } from '../engines/projectionEngine';
 import { useLiquidityBreakdown } from '../hooks/useLiquidityBreakdown';
 import { simulateSinkingFund } from '../engines/sinkingFundEngine';
+import { HelpTooltip } from '../components/ui/HelpTooltip';
+import { parsePeriodKey } from '../utils/date';
 
 const BACKGROUNDS = [
   'from-indigo-950 via-indigo-900 to-violet-900',
@@ -19,18 +21,20 @@ export const YearInReview: React.FC = () => {
   const { state, selectedPeriodKey } = useAppContext();
   const [isExporting, setIsExporting] = useState(false);
   
+  const observedYear = selectedPeriodKey ? parsePeriodKey(selectedPeriodKey).year : new Date().getFullYear();
+
   // Extract all available years from resolved db
   const availableYears = useMemo(() => {
-    const currentSystemYear = new Date().getFullYear();
-    if (!state.resolvedMonthlyDb || state.resolvedMonthlyDb.length === 0) return [currentSystemYear];
+    if (!state.resolvedMonthlyDb || state.resolvedMonthlyDb.length === 0) return [observedYear];
     const years = Array.from(new Set(state.resolvedMonthlyDb.map(db => db.year)));
-    if (!years.includes(currentSystemYear)) {
-      years.push(currentSystemYear);
+    if (!years.includes(observedYear)) {
+      years.push(observedYear);
     }
     return years.sort((a, b) => b - a); // descending
-  }, [state.resolvedMonthlyDb]);
+  }, [state.resolvedMonthlyDb, observedYear]);
 
-  const [selectedYear, setSelectedYear] = useState<number>(new Date().getFullYear());
+  const [manualYear, setManualYear] = useState<number | null>(null);
+  const selectedYear = manualYear ?? observedYear;
 
   // Wrapped is a yearly snapshot, always evaluated at December of the selected year.
   const endOfYearPeriodKey = `${selectedYear}-12`;
@@ -204,10 +208,13 @@ export const YearInReview: React.FC = () => {
     <div className="max-w-2xl mx-auto pb-12 print:max-w-none">
       {/* Year Selector */}
       <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-8 print:hidden">
-        <label className="text-sm font-semibold text-family-textMuted uppercase tracking-wider">Chọn năm tổng kết:</label>
+        <label className="text-sm font-semibold text-family-textMuted uppercase tracking-wider flex items-center gap-1">
+          <span>Chọn năm tổng kết:</span>
+          <HelpTooltip text="Tổng hợp kết quả Thu nhập, Chi tiêu, Tỷ lệ tiết kiệm và Tài sản cuối năm (mặc định theo năm của Tháng quan sát hiện tại)." />
+        </label>
         <select 
           value={selectedYear}
-          onChange={(e) => setSelectedYear(Number(e.target.value))}
+          onChange={(e) => { setManualYear(Number(e.target.value)); }}
           className="bg-white border-2 border-family-accent/30 rounded-xl px-6 py-2.5 font-bold text-lg text-family-text focus:outline-none focus:border-family-accent shadow-sm"
         >
           {availableYears.map(y => (
@@ -294,7 +301,10 @@ export const YearInReview: React.FC = () => {
 
           {/* Chart */}
           <div className="bg-white rounded-2xl p-4 shadow-xl text-gray-900">
-             <h3 className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-4 text-center">Diễn biến Thu - Chi</h3>
+             <h3 className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-4 flex items-center justify-center gap-1">
+               <span>Diễn biến Thu - Chi</span>
+               <HelpTooltip text="Biểu đồ cột so sánh Thu nhập và Chi tiêu thực tế qua 12 tháng trong năm tổng kết (đơn vị: triệu VND)." />
+             </h3>
              <div className="h-40 md:h-48">
                <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={yearData.chartData} margin={{ top: 0, right: 0, left: -25, bottom: 0 }}>

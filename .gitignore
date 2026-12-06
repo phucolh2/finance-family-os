@@ -10,6 +10,9 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+coverage
+.firebase
+*.bak
 *.local
 
 # Editor directories and files

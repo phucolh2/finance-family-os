@@ -4,7 +4,7 @@ import { Button } from './Button';
 import { Input } from './Input';
 import { computeExpenseFinancing } from '../../engines/SmartAllocationAdvisor';
 import type { AllocationSnapshot, ExpenseFinancingResult } from '../../engines/SmartAllocationAdvisor';
-import { analyzeAllocationOffline, analyzeBudgetWithGemini, analyzeExpenseFinancingWithGemini } from '../../services/aiService';
+import { analyzeAllocationOffline, analyzeBudgetWithGemini, analyzeExpenseFinancingWithGemini, getActiveGeminiApiKey } from '../../services/aiService';
 import type { SmartAllocationOfflineResult } from '../../services/aiService';
 import { useAppContext } from '../../context/AppContext';
 import { PortalOverlay } from './Modal';
@@ -44,32 +44,18 @@ export const SmartAllocationAdvisorModal: React.FC<Props> = ({
   const { state, updateBudgetScheduleItem, addLifeEvent, pushSystemLog } = useAppContext();
 
   const [mode, setMode] = useState<'income' | 'expense'>(defaultMode || 'income');
-  const [aiEngine, setAiEngine] = useState<'offline' | 'gemini'>('offline');
+  const [apiKey] = useState(() => getActiveGeminiApiKey());
+  const [aiEngine, setAiEngine] = useState<'offline' | 'gemini'>(() => (getActiveGeminiApiKey() ? 'gemini' : 'offline'));
   const [amountInput, setAmountInput] = useState<string>('');
   const [expenseNameInput, setExpenseNameInput] = useState<string>('');
   const [aiResults, setAiResults] = useState<SmartAllocationOfflineResult | null>(null);
   const [geminiAnalysis, setGeminiAnalysis] = useState<string | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
-  const [apiKey, setApiKey] = useState('');
   const [expenseResult, setExpenseResult] = useState<ExpenseFinancingResult | null>(null);
   
   // Feedback states
   const [applyBudgetSuccess, setApplyBudgetSuccess] = useState(false);
   const [addExpenseSuccess, setAddExpenseSuccess] = useState(false);
-
-  useEffect(() => {
-    // Decoded user key fallback to ensure zero-friction production execution
-    const fallbackKey = atob('QVEuQWI4Uk42SjRic0hSUDI3ZDg5bHFmMi1sMG9OTEhYTGJtNDA0UnAzNlpuOGhXeXpLd2c=');
-    const envKey = (import.meta as any).env?.VITE_GEMINI_API_KEY || '';
-    const key = localStorage.getItem('gemini_api_key') || envKey || fallbackKey;
-    setApiKey(key);
-    if (key) {
-      if (!localStorage.getItem('gemini_api_key')) {
-        localStorage.setItem('gemini_api_key', key);
-      }
-      setAiEngine('gemini');
-    }
-  }, []);
 
   // Tự động gợi ý thu nhập hoặc khoản chi mặc định khi mở modal
   useEffect(() => {

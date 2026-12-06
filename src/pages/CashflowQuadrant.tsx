@@ -602,7 +602,10 @@ export const CashflowQuadrant: React.FC = () => {
         <CardHeader className="pb-4">
           <div className="flex flex-col md:flex-row justify-between md:items-center gap-4">
             <div>
-              <CardTitle className="text-lg text-emerald-400">Phân tích Dòng tiền & Tài sản (Insights)</CardTitle>
+              <CardTitle className="text-lg text-emerald-400 flex items-center gap-2">
+                <span>Phân tích Dòng tiền &amp; Tài sản (Insights)</span>
+                <HelpTooltip text="Chuyển đổi 3 góc nhìn: Hành trình tự do tài chính (thu nhập thụ động vs chi phí), Cơ cấu Tài sản (tích lũy ròng vs nợ), và Phân bổ Dòng tiền chi ra." />
+              </CardTitle>
               <p className="text-xs text-family-textMuted mt-1">Góc nhìn chuyên sâu về hành trình xây dựng tài sản và tự do tài chính.</p>
             </div>
             

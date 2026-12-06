@@ -239,13 +239,12 @@ QUY TẮC PHẢN HỒI & TƯ VẤN (BẮT BUỘC TUÂN THỦ):
 };
 
 /**
- * Lấy Gemini API key từ localStorage, env variable hoặc fallback key
+ * Lấy Gemini API key từ localStorage hoặc biến môi trường VITE_GEMINI_API_KEY
  */
 export function getActiveGeminiApiKey(): string {
-  const fallbackKey = atob('QVEuQWI4Uk42SjRic0hSUDI3ZDg5bHFmMi1sMG9OTEhYTGJtNDA0UnAzNlpuOGhXeXpLd2c=');
-  const envKey = (typeof import.meta !== 'undefined' && (import.meta as any).env?.VITE_GEMINI_API_KEY) || '';
+  const envKey = (import.meta.env?.VITE_GEMINI_API_KEY as string | undefined) || '';
   const stored = typeof localStorage !== 'undefined' ? localStorage.getItem('gemini_api_key') : '';
-  return stored || envKey || fallbackKey || '';
+  return stored || envKey || '';
 }
 
 // Hàm gửi tin nhắn tới Gemini API

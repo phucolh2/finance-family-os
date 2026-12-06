@@ -803,7 +803,10 @@ export const BudgetHistory: React.FC = () => {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
               <Card className="border border-family-accent/10 bg-family-bgDark/5">
                 <CardHeader className="pb-2 border-b border-family-accent/5">
-                  <CardTitle className="text-sm uppercase tracking-wide">Cơ Cấu Phân Bổ</CardTitle>
+                  <CardTitle className="text-sm uppercase tracking-wide flex items-center gap-1.5">
+                    <span>Cơ Cấu Phân Bổ</span>
+                    <HelpTooltip text="Phân bổ tỷ trọng và giá trị dự kiến giữa 4 trụ cột: Chi phí, Đầu tư, Tiết kiệm và Dự phòng dựa trên thu nhập tháng quan sát." />
+                  </CardTitle>
                   <CardDescription className="text-xs">Tỷ trọng Chi phí vs Đầu tư vs Tiết kiệm</CardDescription>
                 </CardHeader>
                 <CardContent className="min-h-[256px] pt-3">
@@ -813,7 +816,10 @@ export const BudgetHistory: React.FC = () => {
               
               <Card className="border border-family-accent/10 bg-family-bgDark/5">
                 <CardHeader className="pb-2 border-b border-family-accent/5">
-                  <CardTitle className="text-sm uppercase tracking-wide">Sức Khỏe Ngân Sách</CardTitle>
+                  <CardTitle className="text-sm uppercase tracking-wide flex items-center gap-1.5">
+                    <span>Sức Khỏe Ngân Sách</span>
+                    <HelpTooltip text="Biểu đồ Radar đối chiếu cấu trúc ngân sách gia đình hiện tại với quy tắc tham chiếu 50/30/20 để nhận diện nhóm cần cân đối." />
+                  </CardTitle>
                   <CardDescription className="text-xs">Thực tế so với Chuẩn 50/30/20</CardDescription>
                 </CardHeader>
                 <CardContent className="h-64 pt-4">
@@ -843,8 +849,9 @@ export const BudgetHistory: React.FC = () => {
             {/* Card 2: Historical Compare Stacked Bar (%) */}
             <Card className="border border-family-accent/10 p-4 bg-family-bgDark/5 flex flex-col">
               <div className="border-b border-family-accent/5 pb-3 mb-4">
-                <h4 className="font-bold text-sm text-family-text uppercase tracking-wider">
-                  Biến động tỷ trọng qua các mốc (%)
+                <h4 className="font-bold text-sm text-family-text uppercase tracking-wider flex items-center gap-1.5">
+                  <span>Biến động tỷ trọng qua các mốc (%)</span>
+                  <HelpTooltip text="So sánh sự dịch chuyển tỷ lệ phân bổ (%) qua từng phiên bản ngân sách khi gia đình thay đổi mục tiêu theo thời gian." />
                 </h4>
                 <p className="text-xs text-family-textMuted mt-0.5">So sánh dịch chuyển cơ cấu tỷ trọng giữa các phiên bản</p>
               </div>
@@ -859,8 +866,9 @@ export const BudgetHistory: React.FC = () => {
             {/* Card 3: Historical Cost Trend Bar Chart */}
             <Card className="border border-family-accent/10 p-4 bg-family-bgDark/5 flex flex-col w-full">
               <div className="border-b border-family-accent/5 pb-3 mb-4">
-                <h4 className="font-bold text-sm text-family-text uppercase tracking-wider">
-                  Xu hướng chi phí theo thời gian
+                <h4 className="font-bold text-sm text-family-text uppercase tracking-wider flex items-center gap-1.5">
+                  <span>Xu hướng chi phí theo thời gian</span>
+                  <HelpTooltip text="Theo dõi biến động quy mô tiền mặt thực chi hàng tháng (đơn vị: triệu VND) theo từng nhóm ngân sách xuyên suốt lịch sử." />
                 </h4>
                 <p className="text-xs text-family-textMuted mt-0.5">Số tiền mặt hàng tháng (Triệu VND) phân phối qua các mốc</p>
               </div>

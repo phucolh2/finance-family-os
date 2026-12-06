@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { SimpleMarkdown } from '../components/ui/SimpleMarkdown';
 import { RELATIONSHIP_GUIDE_MD } from '../data/relationshipGuide';
+import { HelpTooltip } from '../components/ui/HelpTooltip';
 
 export const KnowledgeCenter: React.FC = () => {
   const [activeSubTab, setActiveSubTab] = useState<'economics' | 'relationship'>('economics');
@@ -37,7 +38,9 @@ export const KnowledgeCenter: React.FC = () => {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-serif font-bold text-family-text flex items-center gap-3">
-            <BookOpen className="w-8 h-8 text-family-accent" /> Trung tâm Kiến thức
+            <BookOpen className="w-8 h-8 text-family-accent" />
+            <span>Trung tâm Kiến thức</span>
+            <HelpTooltip text="Tổng hợp nguyên lý kinh tế học, quản trị dòng tiền gia đình và cẩm nang gắn kết hôn nhân áp dụng trực tiếp vào các quyết định hàng ngày." />
           </h1>
           <p className="text-sm text-family-textMuted mt-1">
             Hệ sinh thái tri thức gia đình gồm kinh tế học Nobel và cẩm nang xây dựng tổ ấm hạnh phúc.

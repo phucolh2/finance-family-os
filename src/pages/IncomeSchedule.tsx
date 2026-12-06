@@ -511,7 +511,7 @@ export const IncomeSchedule: React.FC = () => {
                     stroke="#6b7280" 
                     fontSize={11} 
                   />
-                  <YAxis stroke="#6b7280" fontSize={11} unit=" tr" />
+                  <YAxis stroke="#6b7280" fontSize={11} width={74} unit=" triệu" />
                   <Tooltip
                     content={<CustomChartTooltip />}
                   />

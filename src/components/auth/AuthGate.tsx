@@ -11,22 +11,22 @@ export const AuthGate: React.FC<{ children: React.ReactNode }> = ({ children }) 
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   // Check if logged in user is allowed
-  const isAllowedUser = user && user.email && isAllowedEmail(user.email);
+  const isAllowedUser = Boolean(user?.email && isAllowedEmail(user.email));
+  const unauthorizedMsg =
+    user?.email && !isAllowedUser
+      ? `Tài khoản ${user.email} không có quyền truy cập vào hệ thống nội bộ của gia đình.`
+      : null;
+  const displayError = unauthorizedMsg || errorMsg;
 
-  // Show error if user is logged in but not allowed
+  // Ép vai trò dựa trên email (tránh side-effect trong lúc render)
   useEffect(() => {
-    if (user && user.email && !isAllowedUser) {
-      setErrorMsg(`Tài khoản ${user.email} không có quyền truy cập vào hệ thống nội bộ của gia đình.`);
+    if (isAllowedUser && user?.email) {
+      const role = getRoleByEmail(user.email);
+      if (role) {
+        localStorage.setItem('family_active_actor', role);
+      }
     }
-  }, [user, isAllowedUser]);
-
-  // Ép vai trò dựa trên email
-  if (isAllowedUser) {
-    const role = getRoleByEmail(user.email);
-    if (role) {
-      localStorage.setItem('family_active_actor', role);
-    }
-  }
+  }, [isAllowedUser, user?.email]);
 
   // Nếu Firebase chưa được cấu hình hoặc người dùng hợp lệ đã đăng nhập -> Cho vào app
   if (!isFirebaseEnabled || isAllowedUser) {
@@ -123,9 +123,9 @@ export const AuthGate: React.FC<{ children: React.ReactNode }> = ({ children }) 
           </div>
         </div>
 
-        {errorMsg && (
+        {displayError && (
           <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-600 text-center font-medium">
-            {errorMsg}
+            {displayError}
           </div>
         )}
 
