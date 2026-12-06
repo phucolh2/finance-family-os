@@ -4,7 +4,17 @@ import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import type { BudgetTreeNode } from '../../types/budget';
 import { BUDGET_PILLARS } from '../../constants/pillars';
-import { amountToPercent, percentToAmount, roundAmount, roundRatio, isValidBase } from '../../utils/budgetAmount';
+import {
+  type MoneyInputUnit,
+  amountToPercent,
+  percentToAmount,
+  roundMillion,
+  roundRatio,
+  thousandToMillion,
+  millionToThousand,
+  parseNonNegativeDecimal,
+  isValidBase,
+} from '../../utils/budgetAmount';
 import { formatTableMoneyVNDMillion } from '../../utils/format';
 
 interface BudgetTreeNodeRowProps {
@@ -15,6 +25,7 @@ interface BudgetTreeNodeRowProps {
   isExpanded: boolean;
   onToggleExpand: () => void;
   inputMode?: 'percent' | 'amount';
+  amountUnit?: MoneyInputUnit;
   allocationBase?: number;
 }
 
@@ -26,6 +37,7 @@ export const BudgetTreeNodeRow: React.FC<BudgetTreeNodeRowProps> = ({
   isExpanded,
   onToggleExpand,
   inputMode = 'percent',
+  amountUnit = 'million',
   allocationBase,
 }) => {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: node.id });
@@ -33,12 +45,23 @@ export const BudgetTreeNodeRow: React.FC<BudgetTreeNodeRowProps> = ({
   const [editName, setEditName] = useState(node.name);
   const [editNote, setEditNote] = useState(node.note || '');
   const [editClassification, setEditClassification] = useState<BudgetTreeNode['classification']>(node.classification);
-  const [amountDraft, setAmountDraft] = useState<string | null>(null);
+  const [amountDraftState, setAmountDraftState] = useState<{ unit: MoneyInputUnit; value: string } | null>(null);
   const [percentDraft, setPercentDraft] = useState<string | null>(null);
 
+  const amountDraft = amountDraftState?.unit === amountUnit ? amountDraftState.value : null;
+
   const amountMode = inputMode === 'amount' && isValidBase(allocationBase);
-  const amountValue = amountMode ? roundAmount(percentToAmount(node.ratioPercent, allocationBase as number), 2) : 0;
+  const rawMillionValue = amountMode && allocationBase !== undefined ? percentToAmount(node.ratioPercent, allocationBase) : 0;
+  const amountValue = amountMode
+    ? amountUnit === 'thousand'
+      ? millionToThousand(rawMillionValue)
+      : roundMillion(rawMillionValue)
+    : 0;
   const percentDisplayValue = roundRatio(node.ratioPercent);
+  const ratioBadgeText =
+    node.ratioPercent > 0 && node.ratioPercent < 0.01
+      ? `≈ ${Number(node.ratioPercent.toFixed(4))}%`
+      : `≈ ${roundRatio(node.ratioPercent)}%`;
 
   const isGroup = node.nodeType === 'group';
 
@@ -191,23 +214,35 @@ export const BudgetTreeNodeRow: React.FC<BudgetTreeNodeRowProps> = ({
                 <div className="inline-flex items-center rounded-lg border border-family-accent/25 bg-white focus-within:border-family-accent focus-within:ring-2 focus-within:ring-family-accent/20 px-2 py-1">
                   <input
                     type="number"
+                    inputMode="decimal"
                     min={0}
                     step="any"
                     value={amountDraft ?? amountValue}
                     onChange={(e) => {
                       const raw = e.target.value;
-                      setAmountDraft(raw);
-                      const val = Number(raw);
-                      const amount = raw === '' || isNaN(val) ? 0 : Math.max(0, val);
-                      onUpdate(node.id, { ratioPercent: amountToPercent(amount, allocationBase as number) });
+                      setAmountDraftState({ unit: amountUnit, value: raw });
+                      const parsed = parseNonNegativeDecimal(raw);
+                      const amountMillion = amountUnit === 'thousand' ? thousandToMillion(parsed) : parsed;
+                      if (allocationBase !== undefined) {
+                        onUpdate(node.id, { ratioPercent: amountToPercent(amountMillion, allocationBase) });
+                      }
                     }}
-                    onBlur={() => { setAmountDraft(null); }}
-                    className="w-16 sm:w-20 text-right font-bold text-xs sm:text-sm bg-transparent text-family-accent focus:outline-none"
+                    onBlur={() => { setAmountDraftState(null); }}
+                    className={`${amountUnit === 'thousand' ? 'w-20 sm:w-24' : 'w-16 sm:w-20'} text-right font-bold text-xs sm:text-sm bg-transparent text-family-accent focus:outline-none tabular-nums [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none`}
                   />
-                  <span className="text-[11px] font-bold text-family-textMuted ml-1">triệu</span>
+                  <span className="text-[11px] font-bold text-family-textMuted ml-1">
+                    {amountUnit === 'thousand' ? 'ngàn' : 'triệu'}
+                  </span>
                 </div>
-                <span className="text-[10px] text-family-textLight whitespace-nowrap" title="Tỷ lệ tương đương trên gốc phân bổ">
-                  ≈ {roundRatio(node.ratioPercent)}%
+                <span
+                  className="text-[10px] text-family-textLight whitespace-nowrap"
+                  title={
+                    amountUnit === 'thousand'
+                      ? `≈ ${formatTableMoneyVNDMillion(rawMillionValue)} trên gốc phân bổ`
+                      : `= ${millionToThousand(rawMillionValue).toLocaleString('en-US')} ngàn đồng`
+                  }
+                >
+                  {ratioBadgeText}
                 </span>
               </>
             ) : (

@@ -3,6 +3,7 @@ import { useAppContext } from '../context/AppContext';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
+import { AmountInput } from '../components/ui/AmountInput';
 import { WarningBox } from '../components/ui/WarningBox';
 import { CustomChartTooltip } from '../components/ui/CustomChartTooltip';
 import { generateTimeline } from '../engines/timelineEngine';
@@ -321,13 +322,12 @@ export const IncomeSchedule: React.FC = () => {
                   onChange={(e) => { setNewYear(Number(e.target.value)); }}
                   required
                 />
-                <Input
+                <AmountInput
                   label="Khoản thu tháng"
-                  placeholder="VD: 25.5"
-                  type="number"
-                  suffix="triệu VND"
-                  value={newIncome}
-                  onChange={(e) => { setNewIncome(Number(e.target.value)); }}
+                  placeholderMillion="VD: 25.5 hoặc 0.55"
+                  placeholderThousand="VD: 25500 hoặc 550"
+                  valueMillion={newIncome === 0 ? '' : newIncome}
+                  onChangeMillion={(val) => { setNewIncome(val); }}
                   required
                 />
                 <div>
@@ -747,17 +747,16 @@ export const IncomeSchedule: React.FC = () => {
                       value={editYear}
                       onChange={(e) => { setEditYear(safeNumber(Number(e.target.value))); }}
                     />
-                    <Input
+                    <AmountInput
                       label={
                         <span className="flex items-center gap-1">
-                          Khoản thu tháng <HelpTooltip text="Số tiền thu nhập mỗi tháng (đơn vị triệu đồng)" />
+                          Khoản thu tháng <HelpTooltip text="Số tiền thu nhập mỗi tháng (hỗ trợ Triệu tới 3 số lẻ hoặc Ngàn đồng)" />
                         </span>
                       }
-                      placeholder="VD: 25.5"
-                      type="number"
-                      suffix="triệu VND"
-                      value={editIncome}
-                      onChange={(e) => { setEditIncome(Number(e.target.value)); }}
+                      placeholderMillion="VD: 25.5 hoặc 0.55"
+                      placeholderThousand="VD: 25500 hoặc 550"
+                      valueMillion={editIncome}
+                      onChangeMillion={(val) => { setEditIncome(val); }}
                       required
                     />
                     <div>

@@ -21,7 +21,7 @@ import { MoMDeltaBadge } from '../components/ui/MoMDeltaBadge';
 import { SmartAllocationAdvisorModal } from '../components/ui/SmartAllocationAdvisorModal';
 import { createAdvisorSnapshot } from '../engines/SmartAllocationAdvisor';
 import { runProjection } from '../engines/projectionEngine';
-import { isValidBase, roundRatio } from '../utils/budgetAmount';
+import { isValidBase, roundRatio, millionToThousand, type MoneyInputUnit } from '../utils/budgetAmount';
 import { formatTableMoneyVNDMillion } from '../utils/format';
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
 import type { DragEndEvent } from '@dnd-kit/core';
@@ -99,6 +99,22 @@ export const BudgetHistory: React.FC = () => {
 
   // Mặc định luôn nhập theo Số tiền (triệu) khi có gốc phân bổ hợp lệ;
   // dữ liệu bên dưới vẫn giữ nguyên cấu trúc ratioPercent trong engine.
+  const [amountUnit, setAmountUnitState] = useState<MoneyInputUnit>(() => {
+    try {
+      return localStorage.getItem('budget_amount_unit') === 'thousand' ? 'thousand' : 'million';
+    } catch {
+      return 'million';
+    }
+  });
+  const setAmountUnit = (unit: MoneyInputUnit) => {
+    setAmountUnitState(unit);
+    try {
+      localStorage.setItem('budget_amount_unit', unit);
+    } catch {
+      /* ignore */
+    }
+  };
+
   const liveBase = typeof editBaseAmount === 'number' && editBaseAmount > 0 ? editBaseAmount : actualIncome;
   const canUseAmountMode = isValidBase(liveBase);
   const effectiveInputMode: 'percent' | 'amount' = canUseAmountMode ? 'amount' : 'percent';
@@ -600,10 +616,12 @@ export const BudgetHistory: React.FC = () => {
                 <Input
                   label={
                     <span className="flex items-center gap-1">
-                      Số tiền phân bổ <HelpTooltip text="Bỏ trống để dùng Toàn bộ thu nhập tháng" />
+                      Số tiền phân bổ <HelpTooltip text="Bỏ trống để dùng Toàn bộ thu nhập tháng (triệu VND, tối đa 3 số lẻ)" />
                     </span>
                   }
                   type="number"
+                  step="any"
+                  inputMode="decimal"
                   placeholder="Triệu VND"
                   value={newBaseAmount}
                   onChange={(e) => { setNewBaseAmount(e.target.value === '' ? '' : Number(e.target.value)); }}
@@ -1074,11 +1092,13 @@ export const BudgetHistory: React.FC = () => {
                     <Input
                       label={
                         <span className="flex items-center gap-1">
-                          Số tiền phân bổ <HelpTooltip text="Bỏ trống để dùng Toàn bộ thu nhập tháng" />
+                          Số tiền phân bổ <HelpTooltip text="Bỏ trống để dùng Toàn bộ thu nhập tháng (triệu VND, tối đa 3 số lẻ)" />
                         </span>
                       }
                       placeholder="Triệu VND"
                       type="number"
+                      step="any"
+                      inputMode="decimal"
                       value={editBaseAmount}
                       onChange={(e) => { setEditBaseAmount(e.target.value === '' ? '' : Number(e.target.value)); }}
                     />
@@ -1089,26 +1109,70 @@ export const BudgetHistory: React.FC = () => {
                   {/* Ultra-Compact Sticky Allocation & Mode Bar */}
                   <div className="sticky top-0 z-20 bg-white/96 backdrop-blur-xl border border-family-accent/20 rounded-xl px-3 py-2 shadow-family-sm space-y-1.5 tabular-nums">
                     <div className="flex items-center justify-between gap-2 flex-wrap">
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex items-center gap-1.5 flex-wrap">
                         <span className="text-[11px] sm:text-xs font-bold text-family-text flex items-center gap-1">
                           Nhập theo:
-                          <HelpTooltip text="Nhập trực tiếp số tiền (triệu VND). Hệ thống tự quy đổi sang tỷ lệ % để giữ nguyên cấu trúc dữ liệu engine." />
+                          <HelpTooltip text="Chọn nhập bằng Triệu (hỗ trợ tối đa 3 chữ số thập phân, VD: 0.055 triệu = 55 ngàn) hoặc Ngàn đồng (VD: 55). Hệ thống tự quy đổi sang tỷ lệ % để giữ nguyên cấu trúc dữ liệu engine." />
                         </span>
-                        <span className="px-2.5 py-1 rounded-lg bg-family-accent text-white text-[11px] font-bold shadow-2xs">
-                          {effectiveInputMode === 'amount' ? 'Số tiền (triệu)' : 'Tỷ lệ (%)'}
-                        </span>
+                        {canUseAmountMode ? (
+                          <div className="inline-flex items-center rounded-lg bg-family-bgDark/65 p-0.5 border border-family-accent/15">
+                            <button
+                              type="button"
+                              onClick={() => { setAmountUnit('million'); }}
+                              className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition cursor-pointer ${
+                                amountUnit === 'million'
+                                  ? 'bg-family-accent text-white shadow-2xs'
+                                  : 'text-family-textMuted hover:text-family-text'
+                              }`}
+                              title="Nhập theo triệu VND (tối đa 3 chữ số thập phân)"
+                            >
+                              Số tiền (triệu)
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => { setAmountUnit('thousand'); }}
+                              className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition cursor-pointer ${
+                                amountUnit === 'thousand'
+                                  ? 'bg-family-accent text-white shadow-2xs'
+                                  : 'text-family-textMuted hover:text-family-text'
+                              }`}
+                              title="Nhập trực tiếp theo ngàn đồng (1 triệu = 1,000 ngàn)"
+                            >
+                              Ngàn đồng
+                            </button>
+                          </div>
+                        ) : (
+                          <span className="px-2.5 py-1 rounded-lg bg-family-accent text-white text-[11px] font-bold shadow-2xs">
+                            Tỷ lệ (%)
+                          </span>
+                        )}
                       </div>
 
                       <div className="flex items-center gap-2 ml-auto">
                         {canUseAmountMode ? (
                           <div className="text-[11px] sm:text-xs text-family-textMuted text-right leading-tight">
                             <span className="hidden md:inline">
-                              Gốc {isBaseFromIncome ? `T${editMonth}/${editYear}` : 'nhập'}: <strong className="text-family-text">{formatTableMoneyVNDMillion(liveBase)}</strong> •{' '}
+                              Gốc {isBaseFromIncome ? `T${editMonth}/${editYear}` : 'nhập'}:{' '}
+                              <strong className="text-family-text">
+                                {amountUnit === 'thousand'
+                                  ? `${millionToThousand(liveBase).toLocaleString('en-US')} ngàn`
+                                  : formatTableMoneyVNDMillion(liveBase)}
+                              </strong>{' '}
+                              •{' '}
                             </span>
                             <span className={`font-bold ${Math.abs(totalRatio - 100) <= 0.05 ? 'text-emerald-700' : 'text-amber-700'}`}>
-                              {formatTableMoneyVNDMillion((liveBase * totalRatio) / 100)}
+                              {amountUnit === 'thousand'
+                                ? `${millionToThousand((liveBase * totalRatio) / 100).toLocaleString('en-US')} ngàn`
+                                : formatTableMoneyVNDMillion((liveBase * totalRatio) / 100)}
                             </span>
-                            <span className="text-family-textMuted"> / {formatTableMoneyVNDMillion(liveBase)} ({roundRatio(totalRatio)}%)</span>
+                            <span className="text-family-textMuted">
+                              {' '}
+                              /{' '}
+                              {amountUnit === 'thousand'
+                                ? `${millionToThousand(liveBase).toLocaleString('en-US')} ngàn`
+                                : formatTableMoneyVNDMillion(liveBase)}{' '}
+                              ({roundRatio(totalRatio)}%)
+                            </span>
                           </div>
                         ) : (
                           <div className="text-[11px] text-amber-600 font-medium">
@@ -1168,6 +1232,7 @@ export const BudgetHistory: React.FC = () => {
                                 isExpanded={isExpanded}
                                 onToggleExpand={() => { handleToggleExpand(group.id); }}
                                 inputMode={effectiveInputMode}
+                                amountUnit={amountUnit}
                                 allocationBase={liveBase}
                               />
                               {isExpanded && group.children && group.children.length > 0 && (
@@ -1182,6 +1247,7 @@ export const BudgetHistory: React.FC = () => {
                                       isExpanded={false}
                                       onToggleExpand={() => {}}
                                       inputMode={effectiveInputMode}
+                                      amountUnit={amountUnit}
                                       allocationBase={liveBase}
                                     />
                                   ))}

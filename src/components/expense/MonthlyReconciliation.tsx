@@ -161,10 +161,11 @@ export const MonthlyReconciliation: React.FC = () => {
                     <td className="px-4 py-3 flex justify-end">
                       <input 
                         type="number" 
-                        className="w-24 px-2 py-1 text-right border border-gray-300 rounded text-sm focus:outline-none focus:ring-1 focus:ring-family-accent focus:border-family-accent"
-                        defaultValue={row.actualAmount.toFixed(1)}
+                        inputMode="decimal"
+                        className="w-24 px-2 py-1 text-right border border-gray-300 rounded text-sm focus:outline-none focus:ring-1 focus:ring-family-accent focus:border-family-accent tabular-nums"
+                        defaultValue={Number(row.actualAmount.toFixed(3))}
                         onBlur={(e) => { handleActualChange(row, e.target.value); }}
-                        step="0.1"
+                        step="any"
                         min="0"
                       />
                     </td>

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Card, CardHeader, CardTitle, CardContent } from '../ui/Card';
 import { Input } from '../ui/Input';
+import { AmountInput } from '../ui/AmountInput';
 import { Button } from '../ui/Button';
 import { useAppContext } from '../../context/AppContext';
 import { HelpTooltip } from '../ui/HelpTooltip';
@@ -306,7 +307,14 @@ export const TransferForm: React.FC<TransferFormProps> = ({ onSuccess, onCancel 
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4">
-              <Input label="Số tiền điều chuyển (triệu VND)" type="number" value={amount} onChange={e => { setAmount(e.target.value); }} placeholder="VD: 50" required />
+              <AmountInput
+                label="Số tiền điều chuyển"
+                valueMillion={amount === '' ? '' : Number(amount)}
+                onChangeMillion={(_val, rawText) => { setAmount(rawText); }}
+                placeholderMillion="VD: 50 hoặc 0.55"
+                placeholderThousand="VD: 550 hoặc 1500"
+                required
+              />
               <Input label="Ghi chú chia sẻ (tùy chọn)" value={note} onChange={e => { setNote(e.target.value); }} placeholder="VD: Chuyển tiền dư tháng này sang tiết kiệm" />
            </div>
 

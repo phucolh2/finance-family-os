@@ -753,6 +753,9 @@ export const Portfolio: React.FC = () => {
                   </label>
                   <input
                     type="number"
+                    inputMode="decimal"
+                    step="any"
+                    min="0"
                     value={dealForm.capital === 0 ? '' : dealForm.capital}
                     placeholder="VD: 500"
                     onChange={(e) => { 

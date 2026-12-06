@@ -9,6 +9,13 @@ import { safeNumber } from '../../utils/math';
 import { formatTableMoneyVNDMillion } from '../../utils/format';
 import { rebuildTreeFromFlatRatios, collectLeafNodes } from '../../engines/budgetEngine';
 import { isWithinObservationPeriod, getPeriodGuardMessage } from '../../utils/periodGuard';
+import {
+  type MoneyInputUnit,
+  roundMillion,
+  thousandToMillion,
+  millionToThousand,
+  parseNonNegativeDecimal,
+} from '../../utils/budgetAmount';
 
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip as RechartsTooltip } from 'recharts';
 
@@ -119,6 +126,24 @@ export const ExpenseScheduleView: React.FC = () => {
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
   const [highlightedCatId, setHighlightedCatId] = useState<string | null>(null);
   const [justFilledMissingNames, setJustFilledMissingNames] = useState<string[]>([]);
+  const [amountUnit, setAmountUnitState] = useState<MoneyInputUnit>(() => {
+    try {
+      return localStorage.getItem('expense_amount_unit') === 'thousand' ? 'thousand' : 'million';
+    } catch {
+      return 'million';
+    }
+  });
+  const [expenseDrafts, setExpenseDrafts] = useState<Record<string, string>>({});
+
+  const setAmountUnit = (unit: MoneyInputUnit) => {
+    setAmountUnitState(unit);
+    setExpenseDrafts({});
+    try {
+      localStorage.setItem('expense_amount_unit', unit);
+    } catch {
+      /* ignore */
+    }
+  };
 
   const toggleGroup = (groupId: string) => {
     setExpandedGroups(prev => ({
@@ -166,6 +191,7 @@ export const ExpenseScheduleView: React.FC = () => {
     }
     setHighlightedCatId(null);
     setJustFilledMissingNames([]);
+    setExpenseDrafts({});
   }, [activeVersion?.id, activeVersion?.status]);
 
   React.useEffect(() => {
@@ -480,6 +506,34 @@ export const ExpenseScheduleView: React.FC = () => {
                         <div className={`bg-white w-4 h-4 rounded-full shadow-sm transform duration-200 ${
                           isSettled ? 'translate-x-4' : 'translate-x-0'
                         }`} />
+                      </button>
+                    </div>
+
+                    {/* Chọn đơn vị nhập liệu: Triệu (3 số lẻ) | Ngàn đồng */}
+                    <div className="inline-flex items-center rounded-lg bg-white p-0.5 border border-stone-200/90 shadow-2xs shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => setAmountUnit('million')}
+                        className={`px-2 py-1 rounded-md text-[11px] font-bold transition cursor-pointer ${
+                          amountUnit === 'million'
+                            ? 'bg-family-accent text-white shadow-2xs'
+                            : 'text-family-textMuted hover:text-family-text'
+                        }`}
+                        title="Nhập theo triệu VND (hỗ trợ 3 chữ số thập phân)"
+                      >
+                        Triệu
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setAmountUnit('thousand')}
+                        className={`px-2 py-1 rounded-md text-[11px] font-bold transition cursor-pointer ${
+                          amountUnit === 'thousand'
+                            ? 'bg-family-accent text-white shadow-2xs'
+                            : 'text-family-textMuted hover:text-family-text'
+                        }`}
+                        title="Nhập theo ngàn đồng (1 triệu = 1,000 ngàn)"
+                      >
+                        Ngàn
                       </button>
                     </div>
                   </div>
@@ -819,7 +873,8 @@ export const ExpenseScheduleView: React.FC = () => {
                         <div className="space-y-3">
                           {leaves.map(cat => {
                             const budget = (activeIncome * cat.ratioPercent) / 100;
-                            const roundedBudget = Math.round(budget * 100) / 100;
+                            const roundedBudget = roundMillion(budget);
+                            const roundedBudgetThousand = millionToThousand(budget);
                             
                             const isCatFilled = categories[cat.id] === -1;
                             const actualRaw = safeNumber(categories[cat.id], 0);
@@ -960,9 +1015,9 @@ export const ExpenseScheduleView: React.FC = () => {
                                     <span className="text-[9px] uppercase font-bold text-family-textMuted tracking-wider">Phân bổ</span>
                                     <span className="text-xs sm:text-sm font-bold text-family-textMuted">{formatTableMoneyVNDMillion(budget)}</span>
                                   </div>
-                                  <div className="min-w-[125px] flex flex-col items-end">
+                                  <div className="min-w-[132px] flex flex-col items-end">
                                     <span className="text-[9px] uppercase font-bold text-family-textMuted tracking-wider mb-1">
-                                      Thực tế (triệu)
+                                      Thực tế ({amountUnit === 'thousand' ? 'ngàn' : 'triệu'})
                                     </span>
                                     <div className="relative w-full flex flex-col gap-1 items-end">
                                       <div className="flex items-center gap-1.5 w-full justify-end">
@@ -974,14 +1029,43 @@ export const ExpenseScheduleView: React.FC = () => {
                                         >
                                           <CheckCircle2 className="w-4 h-4" />
                                         </button>
-                                        <div className="relative w-[84px]">
+                                        <div className="relative w-[94px]">
                                           <Input 
                                             id={`expense-input-${cat.id}`}
                                             type="number"
+                                            inputMode="decimal"
                                             min="0"
-                                            step="0.1"
-                                            value={isCatFilled ? roundedBudget : (categories[cat.id] === undefined ? '' : categories[cat.id])}
-                                            onChange={(e) => { handleCategoryChange(cat.id, e.target.value); }}
+                                            step="any"
+                                            value={
+                                              isCatFilled
+                                                ? (amountUnit === 'thousand' ? roundedBudgetThousand : roundedBudget)
+                                                : expenseDrafts[cat.id] !== undefined
+                                                  ? expenseDrafts[cat.id]
+                                                  : categories[cat.id] === undefined
+                                                    ? ''
+                                                    : amountUnit === 'thousand'
+                                                      ? millionToThousand(categories[cat.id])
+                                                      : roundMillion(categories[cat.id])
+                                            }
+                                            onChange={(e) => {
+                                              const raw = e.target.value;
+                                              setExpenseDrafts(prev => ({ ...prev, [cat.id]: raw }));
+                                              if (raw.trim() === '') {
+                                                handleCategoryChange(cat.id, '0');
+                                                return;
+                                              }
+                                              const parsed = parseNonNegativeDecimal(raw);
+                                              const millionVal = amountUnit === 'thousand' ? thousandToMillion(parsed) : parsed;
+                                              handleCategoryChange(cat.id, String(millionVal));
+                                            }}
+                                            onBlur={() => {
+                                              setExpenseDrafts(prev => {
+                                                if (prev[cat.id] === undefined) return prev;
+                                                const next = { ...prev };
+                                                delete next[cat.id];
+                                                return next;
+                                              });
+                                            }}
                                             placeholder="0"
                                             className={`text-right font-bold w-full h-8 px-2 text-xs sm:text-sm ${isOver ? 'border-red-500 text-red-600 focus-visible:ring-red-500' : (isCatFilled ? 'text-emerald-600 bg-emerald-50/50' : 'text-family-accent')}`}
                                             disabled={isSettled || isCatFilled}

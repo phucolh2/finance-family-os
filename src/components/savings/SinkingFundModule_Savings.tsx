@@ -898,7 +898,7 @@ export const SinkingFundModule_Savings: React.FC<SinkingFundModule_SavingsProps>
                                                           )}
                                                           <span className="text-gray-300 font-light">+</span>
                                                           <div className={`flex items-center gap-1 bg-white px-1.5 py-0.5 rounded border shadow-sm ${blinkingField === `${fund.id}-${pKey}` ? 'animate-pulse bg-red-100 border-red-500 ring-2 ring-red-400' : 'border-slate-200'}`}>
-                                                             <input type="number" step="0.1" min="0" disabled={isPast}
+                                                             <input type="number" inputMode="decimal" step="any" min="0" disabled={isPast}
                                                                 value={fund.periodConfigs?.[pKey]?.contribution !== undefined ? fund.periodConfigs[pKey].contribution : fund.monthlyContribution}
                                                                 onChange={(e) => {
                                                                    const newContrib = Math.max(0, safeNumber(Number(e.target.value), 0));
@@ -922,7 +922,7 @@ export const SinkingFundModule_Savings: React.FC<SinkingFundModule_SavingsProps>
                                                        </div>
                                                     ) : (
                                                        <div className={`flex items-center gap-1.5 px-2 py-1 rounded-md border ${blinkingField === `${fund.id}-${pKey}` ? 'animate-pulse bg-red-100 border-red-500 ring-2 ring-red-400' : 'bg-slate-50 border-slate-100'}`}>
-                                                          <input type="number" step="0.1" min="0" disabled={isPast}
+                                                          <input type="number" inputMode="decimal" step="any" min="0" disabled={isPast}
                                                              value={fund.periodConfigs?.[pKey]?.contribution !== undefined ? fund.periodConfigs[pKey].contribution : fund.monthlyContribution}
                                                              onChange={(e) => {
                                                                 const newContrib = Math.max(0, safeNumber(Number(e.target.value), 0));
@@ -1091,7 +1091,7 @@ export const SinkingFundModule_Savings: React.FC<SinkingFundModule_SavingsProps>
                               <option value="amount">Số tiền (triệu)</option>
                               <option value="percentage">% quỹ</option>
                             </select>
-                            <input type="number" step="0.1" min="0" max={partialWithdrawType === 'percentage' ? 100 : balance}
+                            <input type="number" inputMode="decimal" step="any" min="0" max={partialWithdrawType === 'percentage' ? 100 : balance}
                               value={partialWithdrawValue}
                               onChange={(e) => { setPartialWithdrawValue(safeNumber(Number(e.target.value), 0)); }}
                               className="w-16 text-center text-xs bg-white rounded-md border border-green-200 p-1 font-bold text-green-700"

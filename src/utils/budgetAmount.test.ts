@@ -5,6 +5,10 @@ import {
   percentToAmount,
   amountToPercent,
   roundAmount,
+  roundMillion,
+  thousandToMillion,
+  millionToThousand,
+  parseNonNegativeDecimal,
 } from './budgetAmount';
 
 describe('budgetAmount', () => {
@@ -56,5 +60,19 @@ describe('budgetAmount', () => {
     expect(roundRatio(NaN)).toBe(0);
     expect(roundAmount(1.756)).toBe(1.76);
     expect(roundAmount(Infinity)).toBe(0);
+  });
+
+  it('supports 3 decimal places in million and lossless thousand <-> million conversion', () => {
+    expect(roundMillion(0.055)).toBe(0.055);
+    expect(roundMillion(12.4654)).toBe(12.465);
+    expect(roundMillion(0.001)).toBe(0.001);
+    expect(thousandToMillion(55)).toBe(0.055);
+    expect(thousandToMillion(12465)).toBe(12.465);
+    expect(millionToThousand(0.055)).toBe(55);
+    // Floating-point edge: 0.057 * 1000 === 56.99999999999999 in JS
+    expect(millionToThousand(0.057)).toBe(57);
+    expect(parseNonNegativeDecimal('0,055')).toBe(0.055);
+    expect(parseNonNegativeDecimal('-5')).toBe(0);
+    expect(parseNonNegativeDecimal('')).toBe(0);
   });
 });

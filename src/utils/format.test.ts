@@ -113,6 +113,8 @@ describe('format utilities', () => {
 
     it('formatTableMoneyVNDMillion & formatKpiMoneyVNDMillion', () => {
       expect(formatTableMoneyVNDMillion(80)).toBe('80 triệu');
+      expect(formatTableMoneyVNDMillion(0.055)).toBe('0.055 triệu');
+      expect(formatTableMoneyVNDMillion(12.465)).toBe('12.465 triệu');
       expect(formatKpiMoneyVNDMillion(1500)).toBe('1.5 tỷ');
     });
 

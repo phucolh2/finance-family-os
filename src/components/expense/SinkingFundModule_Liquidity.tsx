@@ -924,7 +924,7 @@ export const SinkingFundModule_Liquidity: React.FC<SinkingFundModule_LiquidityPr
                                                           )}
                                                           <span className="text-gray-300 font-light">+</span>
                                                           <div className={`flex items-center gap-1 bg-white px-1.5 py-0.5 rounded border shadow-sm ${blinkingField === `${fund.id}-${pKey}` ? 'animate-pulse bg-red-100 border-red-500 ring-2 ring-red-400' : 'border-slate-200'}`}>
-                                                             <input type="number" step="0.1" min="0" disabled={isPast}
+                                                             <input type="number" inputMode="decimal" step="any" min="0" disabled={isPast}
                                                                 value={fund.periodConfigs?.[pKey]?.contribution !== undefined ? fund.periodConfigs[pKey].contribution : fund.monthlyContribution}
                                                                 onChange={(e) => { handlePeriodicContributionChange(fund, pKey, Number(e.target.value)); }}
                                                                 className={`w-10 text-right text-[11px] font-bold text-family-accent bg-transparent focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed ${blinkingField === `${fund.id}-${pKey}` ? 'text-red-700' : ''}`}
@@ -934,7 +934,7 @@ export const SinkingFundModule_Liquidity: React.FC<SinkingFundModule_LiquidityPr
                                                        </div>
                                                     ) : (
                                                        <div className={`flex items-center gap-1.5 px-2 py-1 rounded-md border ${blinkingField === `${fund.id}-${pKey}` ? 'animate-pulse bg-red-100 border-red-500 ring-2 ring-red-400' : 'bg-slate-50 border-slate-100'}`}>
-                                                          <input type="number" step="0.1" min="0" disabled={isPast}
+                                                          <input type="number" inputMode="decimal" step="any" min="0" disabled={isPast}
                                                              value={fund.periodConfigs?.[pKey]?.contribution !== undefined ? fund.periodConfigs[pKey].contribution : fund.monthlyContribution}
                                                              onChange={(e) => { handlePeriodicContributionChange(fund, pKey, Number(e.target.value)); }}
                                                              className={`w-14 text-right text-[11px] border border-family-accent/30 rounded px-1.5 py-0.5 font-bold focus:outline-none focus:ring-1 focus:ring-family-accent disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-gray-50 ${blinkingField === `${fund.id}-${pKey}` ? 'bg-red-50 text-red-700 border-red-500' : 'bg-white text-family-accent'}`}
@@ -1089,7 +1089,7 @@ export const SinkingFundModule_Liquidity: React.FC<SinkingFundModule_LiquidityPr
                               <option value="amount">Số tiền (triệu)</option>
                               <option value="percentage">% quỹ</option>
                             </select>
-                            <input type="number" step="0.1" min="0" max={partialWithdrawType === 'percentage' ? 100 : balance}
+                            <input type="number" inputMode="decimal" step="any" min="0" max={partialWithdrawType === 'percentage' ? 100 : balance}
                               value={partialWithdrawValue}
                               onChange={(e) => { setPartialWithdrawValue(safeNumber(Number(e.target.value), 0)); }}
                               className="w-16 text-center text-xs bg-white rounded-md border border-green-200 p-1 font-bold text-green-700"

@@ -4,6 +4,7 @@ import { useLiquidityBreakdown } from '../hooks/useLiquidityBreakdown';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
+import { AmountInput } from '../components/ui/AmountInput';
 import { Select } from '../components/ui/Select';
 import { FundingSourceSelect } from '../components/ui/FundingSourceSelect';
 import { WarningBox } from '../components/ui/WarningBox';
@@ -872,12 +873,12 @@ export const LifeStages: React.FC = () => {
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="relative">
-                    <Input
-                      label="Số tiền tác động một lần (triệu VND) - CHI PHÍ"
-                      type="number"
-                      placeholder="Ví dụ: 800 (Mua xe ô tô)"
-                      value={formData.amount === 0 ? 0 : (Math.abs(safeNumber(formData.amount)) || '')}
-                      onChange={(e) => { setFormData({ ...formData, amount: Number(e.target.value) }); }}
+                    <AmountInput
+                      label="Số tiền tác động một lần (Chi phí)"
+                      placeholderMillion="VD: 800 hoặc 0.35"
+                      placeholderThousand="VD: 350 hoặc 1500"
+                      valueMillion={formData.amount === 0 ? 0 : (Math.abs(safeNumber(formData.amount)) || '')}
+                      onChangeMillion={(val) => { setFormData({ ...formData, amount: val }); }}
                     />
                   </div>
                   <FundingSourceSelect
@@ -915,12 +916,12 @@ export const LifeStages: React.FC = () => {
                     </h4>
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <Input
-                      label="Số tiền (triệu/tháng)"
-                      type="number"
-                      placeholder="VD: 4 (Tăng chi)"
-                      value={Math.abs(safeNumber(formData.recurringMonthlyImpact)) || ''}
-                      onChange={(e) => { setFormData({ ...formData, recurringMonthlyImpact: Number(e.target.value) }); }}
+                    <AmountInput
+                      label="Số tiền hàng tháng"
+                      placeholderMillion="VD: 4 hoặc 0.155"
+                      placeholderThousand="VD: 4000 hoặc 155"
+                      valueMillion={Math.abs(safeNumber(formData.recurringMonthlyImpact)) || ''}
+                      onChangeMillion={(val) => { setFormData({ ...formData, recurringMonthlyImpact: val }); }}
                     />
                     <Input
                       label="Số kỳ tác động *"
@@ -1108,12 +1109,12 @@ export const LifeStages: React.FC = () => {
                     </h4>
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <Input
-                      label="Số tiền (triệu/tháng)"
-                      type="number"
-                      placeholder="VD: 10 (Trả góp)"
-                      value={Math.abs(safeNumber(formData.recurringMonthlyImpactFund)) || ''}
-                      onChange={(e) => { setFormData({ ...formData, recurringMonthlyImpactFund: Number(e.target.value) }); }}
+                    <AmountInput
+                      label="Số tiền hàng tháng"
+                      placeholderMillion="VD: 10 hoặc 0.25"
+                      placeholderThousand="VD: 10000 hoặc 250"
+                      valueMillion={Math.abs(safeNumber(formData.recurringMonthlyImpactFund)) || ''}
+                      onChangeMillion={(val) => { setFormData({ ...formData, recurringMonthlyImpactFund: val }); }}
                     />
                     <Input
                       label="Số kỳ tác động *"

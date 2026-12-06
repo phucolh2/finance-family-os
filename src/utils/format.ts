@@ -130,21 +130,29 @@ export function formatAxisMoneyVNDMillion(value: unknown): string {
 
 /**
  * Tooltip Money Formatter: Explicit long descriptions.
+ * Hỗ trợ tới 3 chữ số thập phân cho phần triệu (< 1,000 triệu) để khớp đơn vị ngàn đồng.
  * 80 -> 80 triệu đồng
+ * 0.055 -> 0.055 triệu đồng
  * 1500 -> 1.5 tỷ đồng
  */
 export function formatTooltipMoneyVNDMillion(value: unknown): string {
   if (value === null || value === undefined || (typeof value === 'number' && isNaN(value))) return '—';
-  return formatMoneyVNDMillion(value, { mode: 'auto', isTooltip: true, decimals: 2 });
+  const num = safeNumber(value, 0);
+  const decimals = Math.abs(num) < 1000 ? 3 : 2;
+  return formatMoneyVNDMillion(value, { mode: 'auto', isTooltip: true, decimals });
 }
 
 /**
  * Table Cell Money Formatter.
+ * Hỗ trợ tới 3 chữ số thập phân cho phần triệu (< 1,000 triệu) để hiển thị chuẩn xác tới từng ngàn đồng.
  * 80 -> 80 triệu
+ * 0.055 -> 0.055 triệu
  * 1500 -> 1.5 tỷ
  */
 export function formatTableMoneyVNDMillion(value: unknown): string {
-  return formatMoneyVNDMillion(value, { mode: 'auto', decimals: 2 });
+  const num = safeNumber(value, 0);
+  const decimals = Math.abs(num) < 1000 ? 3 : 2;
+  return formatMoneyVNDMillion(value, { mode: 'auto', decimals });
 }
 
 /**
@@ -153,7 +161,9 @@ export function formatTableMoneyVNDMillion(value: unknown): string {
  * 1500 -> 1.5 tỷ
  */
 export function formatKpiMoneyVNDMillion(value: unknown): string {
-  return formatMoneyVNDMillion(value, { mode: 'auto', decimals: 2 });
+  const num = safeNumber(value, 0);
+  const decimals = Math.abs(num) < 1000 ? 3 : 2;
+  return formatMoneyVNDMillion(value, { mode: 'auto', decimals });
 }
 
 /**
