@@ -24,7 +24,7 @@ export const CopilotChat: React.FC<CopilotChatProps> = ({
   isOpen: propIsOpen, 
   onToggleOpen 
 }) => {
-  const { state } = useAppContext();
+  const { state, selectedPeriodKey } = useAppContext();
   const [internalOpen, setInternalOpen] = useState(false);
   
   const isControlled = propIsOpen !== undefined;
@@ -101,7 +101,14 @@ export const CopilotChat: React.FC<CopilotChatProps> = ({
           parts: [{ text: m.content }]
         }));
 
-      const rawResponseText = await sendChatMessage(apiKey, promptText, chatHistory, state, shouldSearch);
+      const rawResponseText = await sendChatMessage(
+        apiKey,
+        promptText,
+        chatHistory,
+        state,
+        shouldSearch,
+        selectedPeriodKey
+      );
       
       // Bóc tách câu hỏi gợi mở tiếp theo
       const { cleanText, followUps } = extractFollowUpQuestions(rawResponseText);
@@ -266,7 +273,9 @@ export const CopilotChat: React.FC<CopilotChatProps> = ({
             </div>
             <p className="text-[11px] text-indigo-100 mt-1 flex items-center gap-1">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-              Đã nạp toàn bộ dữ liệu tài chính gia đình
+              {selectedPeriodKey
+                ? `Đã đồng bộ số liệu kỳ ${selectedPeriodKey.split('-').reverse().join('/')}`
+                : 'Đã nạp toàn bộ dữ liệu tài chính gia đình'}
             </p>
           </div>
         </div>

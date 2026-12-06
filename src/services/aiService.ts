@@ -1,237 +1,425 @@
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import type { AppState } from '../types/finance';
+import { runProjection } from '../engines/projectionEngine';
+import { calculateFire } from '../engines/fireEngine';
+import { simulateSinkingFund } from '../engines/sinkingFundEngine';
+import { buildBudgetCategoryLookup, resolveBudgetCategoryInfo } from '../utils/categoryLabel';
+import { formatTableMoneyVNDMillion } from '../utils/format';
 
-// Helper format tiền tệ tiếng Việt
+// Helper format tiền tệ tiếng Việt (đồng nhất đơn vị triệu / tỷ toàn hệ thống)
 export function formatTableMoneyVNDMillionOffline(amount: number): string {
-  if (amount >= 1000) {
-    return (amount / 1000).toLocaleString('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 2 }) + ' Tỷ';
-  }
-  return amount.toLocaleString('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 2 }) + ' Tr';
+  return formatTableMoneyVNDMillion(amount);
 }
 
-// Hàm dịch toàn bộ dữ liệu AppContext thành Markdown Prompt toàn diện cho AI
-export const buildSystemContext = (state: AppState, useWebSearch: boolean = false): string => {
-  const { 
-    profile, 
-    incomeSchedule, 
-    budgetSchedule, 
-    lifeEvents, 
-    investmentDeals = [], 
+const resolveObservationPeriod = (
+  state: AppState,
+  selectedPeriodKey?: string
+): { targetYear: number; targetMonth: number; activePeriodKey: string } => {
+  if (selectedPeriodKey) {
+    const match = selectedPeriodKey.match(/^(\d{4})-(\d{1,2})$/);
+    if (match) {
+      const y = parseInt(match[1], 10);
+      const m = parseInt(match[2], 10);
+      if (Number.isFinite(y) && Number.isFinite(m) && m >= 1 && m <= 12) {
+        return {
+          targetYear: y,
+          targetMonth: m,
+          activePeriodKey: `${y}-${String(m).padStart(2, '0')}`,
+        };
+      }
+    }
+  }
+
+  const db = state.resolvedMonthlyDb || [];
+  const now = new Date();
+  const nowVal = now.getFullYear() * 12 + (now.getMonth() + 1);
+  if (db.length > 0) {
+    const exact = db.find((d) => d.year * 12 + d.month === nowVal);
+    if (exact) {
+      return {
+        targetYear: exact.year,
+        targetMonth: exact.month,
+        activePeriodKey: exact.periodKey,
+      };
+    }
+    const first = db[0];
+    if (nowVal < first.year * 12 + first.month) {
+      return {
+        targetYear: first.year,
+        targetMonth: first.month,
+        activePeriodKey: first.periodKey,
+      };
+    }
+    // Fallback to latest record not beyond current calendar month, or first record (never jump to 2060)
+    const pastOrPresent = db.filter((d) => d.year * 12 + d.month <= nowVal);
+    const chosen = pastOrPresent.length > 0 ? pastOrPresent[pastOrPresent.length - 1] : first;
+    return {
+      targetYear: chosen.year,
+      targetMonth: chosen.month,
+      activePeriodKey: chosen.periodKey,
+    };
+  }
+
+  const startYear = state.profile?.planningStartYear || now.getFullYear();
+  const startMonth = state.profile?.planningStartMonth || now.getMonth() + 1;
+  return {
+    targetYear: startYear,
+    targetMonth: startMonth,
+    activePeriodKey: `${startYear}-${String(startMonth).padStart(2, '0')}`,
+  };
+};
+
+// Hàm dịch toàn bộ dữ liệu AppContext thành Markdown Prompt chuẩn xác theo Tháng quan sát cho AI
+export const buildSystemContext = (
+  state: AppState,
+  useWebSearch: boolean = false,
+  selectedPeriodKey?: string
+): string => {
+  const {
+    profile,
+    budgetSchedule = [],
+    lifeEvents = [],
+    investmentDeals = [],
     assumptions,
     savingsDeposits = [],
     sinkingFunds = [],
     debts = [],
-    resolvedMonthlyDb = []
+    resolvedMonthlyDb = [],
   } = state;
 
-  const currentIncome = incomeSchedule.length > 0 ? incomeSchedule[0].incomeMonthly : 80;
-  const currentBudget = budgetSchedule.length > 0 ? budgetSchedule[0] : null;
+  const { targetYear, targetMonth, activePeriodKey } = resolveObservationPeriod(
+    state,
+    selectedPeriodKey
+  );
+
+  // Chạy chính engine Projection để khớp 100% số liệu hiển thị trên Dashboard & Báo Cáo Hàng Tháng
+  const projection = runProjection({
+    profile,
+    incomeSchedule: state.incomeSchedule,
+    budgetSchedule,
+    lifeEvents,
+    assets: state.assets,
+    assumptions,
+    investmentDeals,
+    savingsDeposits,
+    sinkingFunds,
+    fundTransfers: state.fundTransfers,
+    debts,
+    expenseSchedule: state.expenseSchedule,
+    lifeStages: state.lifeStages,
+    projectionAdjustments: state.projectionAdjustments,
+    observationPeriodKey: activePeriodKey,
+  });
+
+  const rows = projection.monthlyRows;
+  let activeProjIdx = rows.findIndex((r) => r.period.key === activePeriodKey);
+  if (activeProjIdx === -1) activeProjIdx = 0;
+  const projRow = rows[activeProjIdx] || null;
+
+  const currDb =
+    state.resolvedMonthlyDbMap?.[activePeriodKey] ??
+    resolvedMonthlyDb.find((d) => d.periodKey === activePeriodKey);
+
+  // Số liệu cốt lõi tại kỳ đang quan sát (khớp 1-1 với MonthlyReport.tsx)
+  const totalIncome = currDb?.income ?? projRow?.incomeMonthly ?? 0;
+  const totalActualExpense = currDb?.totalActualExpenseMonthly ?? projRow?.expensesMonthly ?? 0;
+  const totalInvested = currDb?.investmentFlow?.contribution ?? projRow?.investmentMonthly ?? 0;
+  const totalSaved = projRow?.savingMonthly ?? 0;
+  const debtPaid = projRow?.debtPaymentMonthly ?? 0;
+  const liquidityMonthly = projRow?.liquidityMonthly ?? 0;
+  const cashflowSurplus = totalIncome - totalActualExpense - debtPaid;
+  const savingsRate =
+    totalIncome > 0
+      ? Math.min(
+          100,
+          Math.max(
+            0,
+            ((totalSaved + totalInvested + Math.max(0, cashflowSurplus - totalSaved - totalInvested)) /
+              totalIncome) *
+              100
+          )
+        )
+      : 0;
+  const netWorth = projRow?.nominalNetWorth ?? 0;
+
+  const budgetExpenseTarget = currDb?.budgetAmounts?.expense ?? 0;
+  const budgetInvestTarget = currDb?.budgetAmounts?.investment ?? 0;
+  const budgetSavingTarget = currDb?.budgetAmounts?.saving ?? 0;
+  const budgetReserveTarget = currDb?.budgetAmounts?.debt_reserve ?? 0;
+
+  // Chi tiết từng khoản chi tiêu thực tế trong kỳ quan sát (giải mã tên tiếng Việt)
+  const lookup = buildBudgetCategoryLookup(budgetSchedule, targetMonth, targetYear);
+  const categoryBreakdown = currDb?.actualExpenseCategories
+    ? Object.entries(currDb.actualExpenseCategories)
+        .map(([rawKey, amount]) => {
+          const resolved = resolveBudgetCategoryInfo(
+            rawKey,
+            budgetSchedule,
+            targetMonth,
+            targetYear,
+            lookup
+          );
+          const budgetAmt = currDb.budgetAmountsByCategory?.[rawKey];
+          return {
+            name: resolved.name,
+            groupName: resolved.groupName,
+            amount: Number(amount),
+            budgetAmount: budgetAmt !== undefined ? Number(budgetAmt) : undefined,
+          };
+        })
+        .filter((item) => item.amount > 0)
+        .sort((a, b) => b.amount - a.amount)
+    : [];
+
+  const categoryBreakdownText =
+    categoryBreakdown.length > 0
+      ? categoryBreakdown
+          .slice(0, 12)
+          .map(
+            (c) =>
+              `- ${c.name} (${c.groupName}): Thực chi ${formatTableMoneyVNDMillion(c.amount)}${
+                c.budgetAmount !== undefined
+                  ? ` / Định mức ${formatTableMoneyVNDMillion(c.budgetAmount)}`
+                  : ''
+              }`
+          )
+          .join('\n')
+      : '- Chưa có khoản chi thực tế chi tiết được ghi nhận trong kỳ này.';
+
+  // Cơ cấu phân bổ ngân sách áp dụng cho đúng kỳ đang quan sát
+  const targetVal = targetYear * 12 + targetMonth;
+  const applicableBudgets = [...budgetSchedule]
+    .filter((b) => b.effectiveYear * 12 + b.effectiveMonth <= targetVal)
+    .sort((a, b) => a.effectiveYear * 12 + a.effectiveMonth - (b.effectiveYear * 12 + b.effectiveMonth));
+  const currentBudget =
+    applicableBudgets.length > 0
+      ? applicableBudgets[applicableBudgets.length - 1]
+      : budgetSchedule[0] || null;
 
   let budgetText = '';
-  if (currentBudget && currentBudget.rootGroups) {
+  if (currentBudget?.rootGroups) {
     budgetText = currentBudget.rootGroups
-      .map(group => `- ${group.name}: ${group.ratioPercent}% (~${((currentIncome * group.ratioPercent) / 100).toFixed(1)} tr/tháng)`)
+      .map(
+        (group) =>
+          `- ${group.name}: ${group.ratioPercent}% (~${formatTableMoneyVNDMillion(
+            (totalIncome * group.ratioPercent) / 100
+          )}/tháng)`
+      )
       .join('\n');
   }
 
-  // 1. Tổng hợp Tài sản ròng (Net Worth) & Tiết kiệm
-  const totalSavings = savingsDeposits
-    .filter(s => s.status === 'active')
+  // Lịch sử các tháng TÍNH ĐẾN kỳ đang quan sát (tối đa 12 tháng kết thúc đúng ở activePeriodKey)
+  const historyRows = rows.slice(Math.max(0, activeProjIdx - 11), activeProjIdx + 1);
+  const monthlyHistoryText =
+    historyRows.length > 0
+      ? historyRows
+          .map((row) => {
+            const dbItem = state.resolvedMonthlyDbMap?.[row.period.key];
+            const inc = dbItem?.income ?? row.incomeMonthly;
+            const exp = dbItem?.totalActualExpenseMonthly ?? row.expensesMonthly;
+            const inv = dbItem?.investmentFlow?.contribution ?? row.investmentMonthly;
+            const sav = row.savingMonthly;
+            const surp = inc - exp - row.debtPaymentMonthly;
+            const marker = row.period.key === activePeriodKey ? ' [KỲ ĐANG XEM]' : '';
+            return `- Tháng ${row.period.month}/${row.period.year} (${row.period.key})${marker}: Thu nhập ${formatTableMoneyVNDMillion(
+              inc
+            )} | Chi thực tế ${formatTableMoneyVNDMillion(exp)} | Đầu tư ${formatTableMoneyVNDMillion(
+              inv
+            )} | Tiết kiệm ${formatTableMoneyVNDMillion(sav)} | Thặng dư ròng ${formatTableMoneyVNDMillion(
+              surp
+            )} | Tài sản ròng ${formatTableMoneyVNDMillion(row.nominalNetWorth)}`;
+          })
+          .join('\n')
+      : 'Chưa có dữ liệu dòng tiền theo tháng.';
+
+  // Dự phóng 3 tháng tiếp theo sau kỳ đang quan sát (tách riêng để không nhầm với kỳ hiện tại)
+  const upcomingRows = rows.slice(activeProjIdx + 1, activeProjIdx + 4);
+  const upcomingText =
+    upcomingRows.length > 0
+      ? upcomingRows
+          .map(
+            (row) =>
+              `- Dự phóng T${row.period.month}/${row.period.year}: Thu nhập ${formatTableMoneyVNDMillion(
+                row.incomeMonthly
+              )} | Chi phí ${formatTableMoneyVNDMillion(
+                row.expensesMonthly
+              )} | Tài sản ròng dự kiến ${formatTableMoneyVNDMillion(row.nominalNetWorth)}`
+          )
+          .join('\n')
+      : 'Chưa có dữ liệu dự phóng kỳ tiếp theo.';
+
+  // Tiến độ Quỹ Tích Lũy Mục Tiêu (mô phỏng chuẩn tới T{targetMonth}/{targetYear})
+  const activeFunds = sinkingFunds.filter((f) => f.status === 'active');
+  let totalSinkingFundsBalance = 0;
+  const sinkingFundsText =
+    sinkingFunds.length > 0
+      ? sinkingFunds
+          .map((f) => {
+            const sim = simulateSinkingFund(f, targetMonth, targetYear);
+            const current = sim.totalPrincipal + sim.nonTermCash;
+            if (f.status === 'active') totalSinkingFundsBalance += current;
+            const gap = Math.max(0, f.targetAmount - current);
+            const monthsNeeded =
+              f.monthlyContribution > 0 ? Math.ceil(gap / f.monthlyContribution) : 'Chưa đặt góp đều';
+            return `- ${f.name} (${f.status === 'active' ? 'Đang tích lũy' : 'Đã giải ngân'}): Hiện có ${formatTableMoneyVNDMillion(
+              current
+            )} / Mục tiêu ${formatTableMoneyVNDMillion(
+              f.targetAmount
+            )} (Còn thiếu: ${formatTableMoneyVNDMillion(gap)}). Góp đều: ${formatTableMoneyVNDMillion(
+              f.monthlyContribution || 0
+            )}/tháng. Dự kiến thêm: ${monthsNeeded} tháng.`;
+          })
+          .join('\n')
+      : 'Chưa thiết lập Quỹ tích lũy mục tiêu nào.';
+
+  // Sổ tiết kiệm cá nhân
+  const activeSavingsPrincipal = savingsDeposits
+    .filter((s) => s.status === 'active')
     .reduce((sum, s) => sum + (s.principal || 0), 0);
+  const portfolioSavingsBalance = projRow?.portfolio?.savingsBalance ?? 0;
+  const totalSavingsDisplay = activeSavingsPrincipal + (projRow?.savingBalance ?? 0) + portfolioSavingsBalance;
 
-  const totalSinkingFunds = sinkingFunds
-    .filter(f => f.status === 'active')
-    .reduce((sum, f) => sum + ((f as any).currentBalance ?? f.initialDeposit ?? 0), 0);
+  const savingsText =
+    savingsDeposits.length > 0
+      ? savingsDeposits
+          .map(
+            (s) =>
+              `- ${s.name}: Gốc ${formatTableMoneyVNDMillion(s.principal)} | Lãi suất ${
+                s.interestRateAnnual
+              }%/năm | Kỳ hạn ${s.termMonths} tháng | Bắt đầu ${s.startMonth}/${
+                s.startYear
+              } | Trạng thái: ${s.status === 'active' ? 'Đang gửi' : 'Đã tất toán'}`
+          )
+          .join('\n')
+      : 'Chưa có sổ tiết kiệm cá nhân.';
 
-  const totalInvestedDeals = investmentDeals
-    .filter(d => d.status === 'active')
-    .reduce((sum, d) => sum + (d.capital || 0), 0);
+  // Nợ & Khoản vay
+  const totalDebtRemaining = projRow?._totalDebtPrincipalRemaining ?? debts.filter((d) => d.status === 'active').reduce((s, d) => s + (d.principal || 0), 0);
+  const debtsText =
+    debts.length > 0
+      ? debts
+          .map(
+            (d) =>
+              `- ${d.name} (${d.type}): Gốc ban đầu ${formatTableMoneyVNDMillion(
+                d.principal
+              )} | Lãi suất ${d.interestRateAnnual}%/năm | Kỳ hạn ${d.termMonths} tháng từ T${
+                d.startMonth
+              }/${d.startYear} | Trạng thái: ${d.status === 'active' ? 'Đang trả' : 'Đã tất toán'}`
+          )
+          .join('\n')
+      : 'Gia đình hiện tại không có khoản nợ hoặc khoản vay.';
 
-  const totalDebts = debts
-    .filter(d => d.status === 'active')
-    .reduce((sum, d) => sum + ((d as any).remainingBalance ?? d.principal ?? 0), 0);
+  // Thương vụ đầu tư
+  const activeDeals = investmentDeals.filter((d) => d.status === 'active');
+  const totalInvestedDeals = activeDeals.reduce((sum, d) => sum + (d.capital || 0), 0);
+
+  // Chỉ số Tự Do Tài Chính (FIRE) chuẩn theo FireCenter
+  const fireBasisExpense = Math.max(totalActualExpense, budgetExpenseTarget);
+  const fireResult = calculateFire({
+    expensesMonthly: fireBasisExpense,
+    netWorth,
+    withdrawalRate: 4,
+    yearlyRows: projection.yearlyRows,
+  });
 
   const startingCapital = profile?.startingCapital || 0;
-  const estimatedNetWorth = Math.round((startingCapital + totalSavings + totalSinkingFunds + totalInvestedDeals - totalDebts) * 10) / 10;
+  const inflationRate = assumptions?.generalInflationRateAnnual ?? 4;
+  const yieldRate = assumptions?.investmentYieldExpectationAnnual ?? 10;
 
-  // 2. Lịch sử Chi Tiêu Thực Tế Hàng Tháng (Lấy các tháng gần nhất)
-  const recentMonthlyRecords = [...resolvedMonthlyDb]
-    .filter(item => (item.totalActualExpenseMonthly !== undefined && item.totalActualExpenseMonthly > 0) || item.income > 0)
-    .slice(-12); // 12 tháng gần nhất
-
-  let monthlyHistoryText = '';
-  if (recentMonthlyRecords.length > 0) {
-    monthlyHistoryText = recentMonthlyRecords.map(m => {
-      const actualExp = m.totalActualExpenseMonthly || 0;
-      const surplus = Math.round((m.income - actualExp) * 10) / 10;
-      let groupDetails = '';
-      if (m.actualExpenseByGroup && Object.keys(m.actualExpenseByGroup).length > 0) {
-        groupDetails = Object.entries(m.actualExpenseByGroup)
-          .filter(([_, val]) => val > 0)
-          .map(([k, val]) => `${k}: ${val} tr`)
-          .join(', ');
-      }
-      return `- Tháng ${m.month}/${m.year} (${m.periodKey}): Thu nhập ${m.income} tr | Chi tiêu thực tế: ${actualExp} tr | Dư tích lũy: ${surplus} tr ${groupDetails ? `[Chi tiết: ${groupDetails}]` : ''}`;
-    }).join('\n');
-  } else {
-    monthlyHistoryText = 'Chưa có bản ghi chi tiêu tháng cũ được lưu. (Mặc định thu nhập hiện tại 80 tr/tháng, tiền thuê nhà 9 tr/tháng).';
-  }
-
-  // 3. Quỹ Tích Lũy Mục Tiêu (Sinking Funds - Quỹ sinh con, mua sắm...)
-  let sinkingFundsText = '';
-  if (sinkingFunds.length > 0) {
-    sinkingFundsText = sinkingFunds.map(f => {
-      const current = (f as any).currentBalance ?? f.initialDeposit ?? 0;
-      const gap = Math.max(0, f.targetAmount - current);
-      const monthsNeeded = f.monthlyContribution > 0 ? Math.ceil(gap / f.monthlyContribution) : 'Chưa đặt góp đều';
-      const targetTime = (f as any).targetDate || `Bắt đầu: ${f.startMonth}/${f.startYear}`;
-      return `- ${f.name}: Hiện có ${current} tr / Mục tiêu ${f.targetAmount} tr (Còn thiếu: ${gap} tr). Góp hàng tháng: ${f.monthlyContribution} tr/tháng. Thời điểm: ${targetTime}. Dự kiến cần: ${monthsNeeded} tháng nữa.`;
-    }).join('\n');
-  } else {
-    sinkingFundsText = 'Gia đình đang chuẩn bị kế hoạch tích lũy quỹ đón thiên thần nhỏ (mục tiêu ~80 - 100 triệu).';
-  }
-
-  // 4. Sổ tiết kiệm (Savings Deposits)
-  let savingsText = '';
-  if (savingsDeposits.length > 0) {
-    savingsText = savingsDeposits.map(s => 
-      `- ${s.name}: Gốc ${s.principal} tr | Lãi suất ${s.interestRateAnnual}%/năm | Kỳ hạn ${s.termMonths} tháng | Bắt đầu: ${s.startMonth}/${s.startYear} | Trạng thái: ${s.status === 'active' ? 'Đang gửi' : 'Đã tất toán'}`
-    ).join('\n');
-  } else {
-    savingsText = 'Chưa có sổ tiết kiệm cá nhân.';
-  }
-
-  // 5. Nợ & Khoản vay (Debts)
-  let debtsText = '';
-  if (debts.length > 0) {
-    debtsText = debts.map(d => {
-      const rem = (d as any).remainingBalance ?? d.principal ?? 0;
-      const monthlyPay = (d as any).monthlyPayment ? `${(d as any).monthlyPayment} tr/tháng` : 'Theo kỳ hạn';
-      return `- ${d.name} (${d.type}): Dư nợ ${rem} tr (Gốc ban đầu ${d.principal} tr) | Trả góp: ${monthlyPay} | Lãi suất ${d.interestRateAnnual}%/năm | Kỳ hạn ${d.termMonths} tháng từ ${d.startMonth}/${d.startYear}`;
-    }).join('\n');
-  } else {
-    debtsText = 'Gia đình hiện tại không có nợ xấu hoặc khoản vay lớn.';
-  }
-
-  // 6. Tính toán Chỉ số Độc lập tài chính (FIRE)
-  // Ước tính chi tiêu hàng năm: Lấy trung bình chi tiêu hoặc 35 tr/tháng (420 tr/năm)
-  const estimatedMonthlyLivingExpense = recentMonthlyRecords.length > 0 
-    ? (recentMonthlyRecords.reduce((s, r) => s + (r.totalActualExpenseMonthly || 30), 0) / recentMonthlyRecords.length)
-    : 30;
-  const annualLivingExpense = estimatedMonthlyLivingExpense * 12;
-  const fireTarget = Math.round((annualLivingExpense / 0.04) * 10) / 10; // Quy tắc 4%
-  const fireGap = Math.max(0, fireTarget - estimatedNetWorth);
-  const monthlySurplus = Math.max(0, currentIncome - estimatedMonthlyLivingExpense);
-  const yearsToFire = monthlySurplus > 0 ? (fireGap / (monthlySurplus * 12)).toFixed(1) : 'Chưa xác định';
-
-  return `Bạn là "Trợ lý Gia đình" - Người bạn đồng hành và Chuyên gia hoạch định tài chính gia đình thân thiết, tri kỷ của hai vợ chồng.
-Bạn trả lời trực tiếp các câu hỏi của người dùng dựa trên CHÍNH DỮ LIỆU TÀI CHÍNH THỰC TẾ của gia đình được cung cấp dưới đây.
+  return `Bạn là "Trợ lý Gia đình" - Người bạn đồng hành và Chuyên gia hoạch định tài chính gia đình thân thiết của hai vợ chồng ${
+    profile?.husbandName || 'Chồng'
+  } & ${profile?.wifeName || 'Vợ'}.
+Bạn trả lời trực tiếp câu hỏi dựa trên CHÍNH XÁC DỮ LIỆU THỰC TẾ được đồng bộ từ hệ thống tính toán của ứng dụng dưới đây.
 
 ============================================================
+BỨC TRANH TÀI CHÍNH GIA ĐÌNH — KỲ ĐANG QUAN SÁT: THÁNG ${targetMonth}/${targetYear} (${activePeriodKey})
 ============================================================
-BỨC TRANH TÀI CHÍNH TOÀN DIỆN CỦA GIA ĐÌNH:
-============================================================
-- HÔM NAY LÀ NGÀY: ${new Date().toLocaleDateString('vi-VN')}
-- Tổng tài sản ròng ước tính (Net Worth): ${estimatedNetWorth} triệu VNĐ
-- Vốn khởi điểm: ${startingCapital} triệu VNĐ
-- Thu nhập hiện tại: ${currentIncome} triệu VNĐ/tháng
-- Tiền thuê nhà cố định: Khoảng 9 triệu VNĐ/tháng
-- Lạm phát dự kiến: ${assumptions.generalInflationRateAnnual}% / năm
-- Lãi suất đầu tư kỳ vọng: ${assumptions.investmentYieldExpectationAnnual}% / năm
+- HÔM NAY THEO ĐỒNG HỒ THIẾT BỊ: ${new Date().toLocaleDateString('vi-VN')}
+- KỲ NGƯỜI DÙNG ĐANG MỞ XEM TRÊN MÀN HÌNH: **Tháng ${targetMonth}/${targetYear} (${activePeriodKey})**
+- Tổng thu nhập kỳ ${targetMonth}/${targetYear}: **${formatTableMoneyVNDMillion(totalIncome)}**
+- Tổng chi tiêu thực tế kỳ ${targetMonth}/${targetYear}: **${formatTableMoneyVNDMillion(totalActualExpense)}** (Định mức chi tiêu: ${formatTableMoneyVNDMillion(budgetExpenseTarget)})
+- Đầu tư tăng trưởng trong tháng: **${formatTableMoneyVNDMillion(totalInvested)}** (Định mức đầu tư: ${formatTableMoneyVNDMillion(budgetInvestTarget)}, ${activeDeals.length} thương vụ đang kích hoạt)
+- Tiết kiệm & Tích lũy trong tháng: **${formatTableMoneyVNDMillion(totalSaved)}** (Định mức tiết kiệm: ${formatTableMoneyVNDMillion(budgetSavingTarget)}, ${activeFunds.length} quỹ Sinking Funds đang tích lũy)
+- Dự phòng & Trả nợ trong tháng: Trả nợ ${formatTableMoneyVNDMillion(debtPaid)} | Thanh khoản dự phòng ${formatTableMoneyVNDMillion(liquidityMonthly)} (Định mức dự phòng: ${formatTableMoneyVNDMillion(budgetReserveTarget)})
+- **Thặng dư dòng tiền ròng kỳ ${targetMonth}/${targetYear}: ${formatTableMoneyVNDMillion(cashflowSurplus)}**
+- **Tỷ lệ tích lũy kỳ ${targetMonth}/${targetYear}: ${savingsRate.toFixed(1)}%** (Mục tiêu tối ưu: ≥ 25%)
+- **Tài sản ròng (Net Worth) cuối kỳ ${targetMonth}/${targetYear}: ${formatTableMoneyVNDMillion(netWorth)}**
+- Vốn khởi điểm ban đầu: ${formatTableMoneyVNDMillion(startingCapital)}
+- Lạm phát dự kiến: ${inflationRate}% / năm | Lợi suất đầu tư kỳ vọng: ${yieldRate}% / năm
 
-1. DỮ LIỆU CHI TIÊU THỰC TẾ TỪNG THÁNG (LỊCH SỬ THỰC):
+1. CHI TIẾT CÁC KHOẢN CHI THỰC TẾ TRONG THÁNG ${targetMonth}/${targetYear}:
+${categoryBreakdownText}
+
+2. LỊCH SỬ DÒNG TIỀN CÁC THÁNG GẦN ĐÂY (KẾT THÚC TẠI THÁNG ${targetMonth}/${targetYear}):
 ${monthlyHistoryText}
 
-2. CƠ CẤU PHÂN BỔ NGÂN SÁCH DỰ KIẾN (4 TRỤ CỘT):
-${budgetText || 'Chưa cấu hình chi tiết.'}
+3. DỰ PHÓNG 3 THÁNG KẾ TIẾP (CHỈ DÙNG KHI HỎI TƯƠNG LAI):
+${upcomingText}
 
-3. TIẾN ĐỘ CÁC QUỸ TÍCH LŨY MỤC TIÊU (SINKING FUNDS):
-Tổng tích lũy hiện có: ${totalSinkingFunds} triệu VNĐ
+4. CƠ CẤU PHÂN BỔ NGÂN SÁCH ÁP DỤNG TẠI THÁNG ${targetMonth}/${targetYear}:
+${budgetText || 'Chưa cấu hình cây ngân sách.'}
+
+5. TIẾN ĐỘ QUỸ TÍCH LŨY MỤC TIÊU (SINKING FUNDS TÍNH ĐẾN ${targetMonth}/${targetYear}):
+Tổng số dư quỹ đang tích lũy: ${formatTableMoneyVNDMillion(totalSinkingFundsBalance)}
 ${sinkingFundsText}
 
-4. DANH MỤC SỔ TIẾT KIỆM (SAVINGS DEPOSITS):
-Tổng tiền gửi tiết kiệm: ${totalSavings} triệu VNĐ
+6. DANH MỤC SỔ TIẾT KIỆM:
+Tổng tiền tiết kiệm ghi nhận: ${formatTableMoneyVNDMillion(totalSavingsDisplay)} (Gốc sổ cá nhân đang gửi: ${formatTableMoneyVNDMillion(activeSavingsPrincipal)})
 ${savingsText}
 
-5. NỢ & NGHĨA VỤ TÀI CHÍNH (DEBTS):
-Tổng dư nợ còn lại: ${totalDebts} triệu VNĐ
+7. NỢ & NGHĨA VỤ TÀI CHÍNH:
+Tổng dư nợ còn lại ước tính tại T${targetMonth}/${targetYear}: ${formatTableMoneyVNDMillion(totalDebtRemaining)}
 ${debtsText}
 
-6. DANH MỤC ĐẦU TƯ & TÀI SẢN (INVESTMENT DEALS):
-Tổng vốn đầu tư: ${totalInvestedDeals} triệu VNĐ
-${investmentDeals.length === 0 ? 'Chưa có thương vụ đầu tư lớn.' : investmentDeals.map(d => `- [${d.assetType}] ${d.name}: Vốn ${d.capital} tr (Trạng thái: ${d.status}, Lợi nhuận: ${d.realizedProfit || 0} tr).`).join('\n')}
+8. DANH MỤC ĐẦU TƯ & TÀI SẢN:
+Tổng vốn đầu tư đang chạy: ${formatTableMoneyVNDMillion(totalInvestedDeals)}
+${investmentDeals.length === 0 ? 'Chưa có thương vụ đầu tư nào.' : investmentDeals.map(d => `- [${d.assetType}] ${d.name}: Vốn ${formatTableMoneyVNDMillion(d.capital)} (Trạng thái: ${d.status}, Lợi nhuận đã chốt: ${formatTableMoneyVNDMillion(d.realizedProfit || 0)}).`).join('\n')}
 
-7. KẾ HOẠCH TƯƠNG LAI & CHI TIÊU LINH HOẠT (LIFE EVENTS):
-${lifeEvents.length === 0 ? 'Kế hoạch trọng tâm: Chuẩn bị tài chính đón thiên thần nhỏ.' : lifeEvents.map(e => `- ${e.name} (${e.type}): Tháng ${e.month}/${e.year}, Số tiền: ${e.amount} tr. Ghi chú: ${e.note || 'Không'}`).join('\n')}
+9. KẾ HOẠCH TƯƠNG LAI & CHI TIÊU LINH HOẠT (LIFE EVENTS):
+${lifeEvents.length === 0 ? 'Chưa có sự kiện chi tiêu linh hoạt nào.' : lifeEvents.map(e => `- ${e.name} (${e.type}): Tháng ${e.month}/${e.year}, Số tiền: ${formatTableMoneyVNDMillion(e.amount)}. Ghi chú: ${e.note || 'Không'}`).join('\n')}
 
-8. CHỈ SỐ TỰ DO TÀI CHÍNH (FIRE TARGET):
-- Chi phí sinh hoạt ước tính: ${estimatedMonthlyLivingExpense.toFixed(1)} tr/tháng (~${annualLivingExpense.toFixed(1)} tr/năm).
-- Số tiền cần có để đạt Tự Do Tài Chính (quy tắc 4%): ${fireTarget} triệu VNĐ (~${(fireTarget / 1000).toFixed(2)} Tỷ).
-- Khoảng cách còn lại (FIRE Gap): ${fireGap} triệu VNĐ.
-- Tốc độ tích lũy thặng dư hàng tháng: ~${monthlySurplus.toFixed(1)} triệu VNĐ/tháng.
-- Dự kiến thời gian đạt FIRE: khoảng ${yearsToFire} năm nữa (nếu giữ vững kỷ luật tài chính và tái đầu tư sinh lời ${assumptions.investmentYieldExpectationAnnual}%/năm).
+10. CHỈ SỐ TỰ DO TÀI CHÍNH (FIRE TẠI ${targetMonth}/${targetYear}):
+- Chi phí sinh hoạt làm căn cứ: ${formatTableMoneyVNDMillion(fireBasisExpense)}/tháng
+- Mục tiêu Tự Do Tài Chính (FIRE Target, tỷ lệ rút ${fireResult.withdrawalRate}%): ${formatTableMoneyVNDMillion(fireResult.fireTarget)}
+- Tiến độ hiện tại: ${fireResult.fireProgress.toFixed(1)}% (Còn thiếu: ${formatTableMoneyVNDMillion(fireResult.fireGap)})
+- Năm dự kiến đạt FIRE: ${fireResult.expectedFireYear ? `Năm ${fireResult.expectedFireYear}` : 'Cần tích lũy thêm để xác định'}
 
 ============================================================
 QUY TẮC PHẢN HỒI & TƯ VẤN (BẮT BUỘC TUÂN THỦ):
 ============================================================
-1. KHI ĐƯỢC HỎI VỀ CHI TIÊU QUÁ KHỨ (VD: "Tháng qua sài nhiêu tiền?", "Tháng nào chi nhiều nhất?"):
-   - Đọc NGAY từ mục 1 (DỮ LIỆU CHI TIÊU THỰC TẾ).
-   - Nêu chính xác con số: Thu nhập bao nhiêu, tổng chi thực tế bao nhiêu, dư tiết kiệm bao nhiêu.
-   - Chỉ ra khoản chi lớn nhất (VD: Tiền nhà 9 triệu, ăn uống...).
-   - So sánh với ngân sách kế hoạch: Tiết kiệm tốt hay vượt mức, lời động viên chân thành.
+1. ĐỘ CHÍNH XÁC SỐ LIỆU & KỲ QUAN SÁT (QUAN TRỌNG NHẤT):
+   - Khi người dùng hỏi về **"tháng này"**, **"tháng qua"**, **"báo cáo tháng"**, hoặc **"tháng ${targetMonth}"**, BẮT BUỘC đối chiếu đúng số liệu tại **THÁNG ${targetMonth}/${targetYear} (${activePeriodKey})** (và các tháng ngay trước đó trong Mục 2).
+   - Nêu khớp tuyệt đối các chỉ số hiển thị trên màn hình: Tổng thu nhập (${formatTableMoneyVNDMillion(totalIncome)}), Chi tiêu thực tế (${formatTableMoneyVNDMillion(totalActualExpense)}), Đầu tư (${formatTableMoneyVNDMillion(totalInvested)}), Tiết kiệm (${formatTableMoneyVNDMillion(totalSaved)}), Thặng dư ròng (${formatTableMoneyVNDMillion(cashflowSurplus)}), Tỷ lệ tích lũy (${savingsRate.toFixed(1)}%), Tài sản ròng (${formatTableMoneyVNDMillion(netWorth)}).
+   - CHỈ dùng chi tiết khoản chi có thật ở Mục 1; TUYỆT ĐỐI KHÔNG tự suy diễn khoản chi không tồn tại trong dữ liệu.
+   - TUYỆT ĐỐI dùng đơn vị **"triệu"** hoặc **"tỷ"** (không viết tắt là "tr").
 
-2. KHI ĐƯỢC HỎI VỀ DỰ ĐOÁN THỜI GIAN ĐẠT MỤC TIÊU (VD: "Bao lâu tôi đạt được...", "Khi nào gom đủ quỹ sinh con?", "Bao lâu nữa tự do tài chính?"):
-   - Tính toán rõ ràng:
-     + Mục tiêu cần bao nhiêu (Target), hiện có bao nhiêu (Current) -> Còn thiếu bao nhiêu (Gap).
-     + Với tốc độ tích lũy / trích quỹ hiện tại (X triệu/tháng): Số tháng = Gap / X.
-     + Quy đổi ra mốc thời gian cụ thể: "Sau X tháng nữa, dự kiến vào khoảng Tháng MM/YYYY".
-     + Đưa ra kịch bản tối ưu: "Nếu hai vợ chồng tăng trích thêm Y triệu/tháng thì sẽ rút ngắn được Z tháng".
+2. KHI ĐƯỢC HỎI VỀ DỰ ĐOÁN THỜI GIAN ĐẠT MỤC TIÊU (VD: "Bao lâu đạt được...", "Khi nào gom đủ quỹ..."):
+   - Dùng đúng số dư hiện có ở Mục 5, Mục tiêu (Target), phần còn thiếu (Gap) và mức góp hàng tháng để tính số tháng dự kiến, kèm gợi ý tăng tốc nếu cần.
 
-3. ⚠️ QUY TẮC BẮT BUỘC ĐỐI VỚI GIÁ THỊ TRƯỜNG THỜI GIAN THỰC (QUAN TRỌNG NHẤT):
+3. ⚠️ QUY TẮC BẮT BUỘC ĐỐI VỚI GIÁ THỊ TRƯỜNG THỜI GIAN THỰC:
    TÌNH TRẠNG KẾT NỐI INTERNET HIỆN TẠI CỦA BẠN LÀ: **[${useWebSearch ? 'ONLINE - CÓ INTERNET' : 'OFFLINE - KHÔNG CÓ INTERNET'}]**
 
-   CÁC LOẠI THÔNG TIN SAU ĐÂY THAY ĐỔI HÀNG NGÀY VÀ CÓ THỂ CHÊNH LỆCH HÀNG CHỤC TRIỆU ĐỒNG NẾU SAI:
-   - Giá vàng (SJC, nhẫn 24K 9999, vàng thế giới quy đổi...)
-   - Lãi suất tiết kiệm ngân hàng (Vietcombank, BIDV, Techcombank, VPBank...)
-   - Tỷ giá USD/VNĐ, EUR/VNĐ
-   - Chỉ số chứng khoán VN-Index, giá cổ phiếu
-   - Giá xăng dầu, giá bất động sản khu vực
+   CÁC LOẠI THÔNG TIN SAU ĐÂY THAY ĐỔI HÀNG NGÀY VÀ CÓ THỂ CHÊNH LỆCH LỚN NẾU SAI:
+   - Giá vàng (SJC, nhẫn 24K 9999, vàng thế giới...)
+   - Lãi suất tiết kiệm ngân hàng
+   - Tỷ giá ngoại tệ, VN-Index, giá cổ phiếu, xăng dầu, bất động sản
 
-   👉 NẾU NGƯỜI DÙNG HỎI BẤT KỲ THÔNG TIN NÀO TRONG DANH SÁCH TRÊN VÀ TÌNH TRẠNG LÀ [OFFLINE]:
-   BẠN BẮT BUỘC PHẢI TỪ CHỐI TRẢ LỜI CON SỐ CỤ THỂ VÀ TRẢ LỜI Y HỆT NHƯ SAU:
-   "⚠️ **Lưu ý quan trọng**: Tôi không có kết nối Internet tại thời điểm này nên không thể tra cứu giá thực tế hôm nay. Giá vàng/lãi suất/thị trường thay đổi hàng ngày và kiến thức của tôi có thể đã lỗi thời. Để có con số chính xác nhất, vui lòng bật chế độ '🌐 Tra cứu Internet' rồi hỏi lại, hoặc kiểm tra trực tiếp tại:
-   - Giá vàng SJC: sjc.com.vn
-   - Lãi suất ngân hàng: Website chính thức từng ngân hàng
-   - Giá vàng nhẫn: pnj.com.vn hoặc doji.vn"
-   TUYỆT ĐỐI KHÔNG BỊA RA HOẶC DÙNG DỮ LIỆU CŨ TỪ TRAINING DATA ĐỂ ĐOÁN GIÁ VÀNG/LÃI SUẤT. BẠN PHẢI TỪ CHỐI CUNG CẤP SỐ LIỆU NẾU OFFLINE.
+   👉 NẾU NGƯỜI DÙNG HỎI THÔNG TIN THỊ TRƯỜNG TRÊN VÀ TÌNH TRẠNG LÀ [OFFLINE]:
+   TỪ CHỐI ĐOÁN CON SỐ VÀ TRẢ LỜI RÕ:
+   "⚠️ **Lưu ý quan trọng**: Tôi không có kết nối Internet tại thời điểm này nên không thể tra cứu giá thị trường hôm nay. Vui lòng kiểm tra trực tiếp trên website chính thức của ngân hàng hoặc sjc.com.vn / pnj.com.vn."
 
    👉 NẾU TÌNH TRẠNG LÀ [ONLINE]:
-   Sử dụng TRỰC TIẾP con số từ kết quả tìm kiếm Google Search, ghi rõ nguồn và thời điểm cập nhật.
-   **LƯU Ý QUAN TRỌNG VỀ NGUỒN VÀ THỜI GIAN:** 
-   1. Bạn phải kiểm tra kỹ NGÀY THÁNG của kết quả. Nếu là dữ liệu của nhiều tháng trước hoặc năm ngoái, bạn PHẢI nói rõ: "Kết quả tôi tìm được là dữ liệu cũ từ [Tháng/Năm]". KHÔNG ĐƯỢC khẳng định đó là giá hôm nay.
-   2. ƯU TIÊN TUYỆT ĐỐI tra cứu từ các nguồn chuyên biệt như: '24hmoney.vn' (thế giới, crypto, giá vàng, lãi suất, tỷ giá, futures) và 'giavang.org'.
+   Ghi rõ nguồn và ngày tháng của kết quả tìm được; nếu là dữ liệu cũ phải nói rõ là dữ liệu cũ.
 
-4. KHI ĐƯỢC HỎI TRA CỨU KIẾN THỨC / THÔNG TIN ĐỜI SỐNG / INTERNET (VD: Chi phí sinh con viện Từ Dũ/Vinmec, bảo hiểm thai sản):
-   - Cung cấp thông tin thực tế, cập nhật, chi tiết từng gói chi phí (sinh thường, sinh mổ, chi phí phòng dịch vụ, quyền lợi bảo hiểm).
-   - Luôn đối chiếu với bức tranh tài chính của gia đình (VD: "Gói sinh khoảng 40-55 triệu, với quỹ hiện tại X triệu và tốc độ góp Y triệu/tháng thì hoàn toàn nằm trong tầm kiểm soát an toàn của gia đình").
+4. KHI ĐƯỢC HỎI MÔ PHỎNG GIẢ ĐỊNH / WHAT-IF:
+   - Phân tích cả dòng tiền ngắn hạn và tác động lãi kép dài hạn (theo lợi suất kỳ vọng ${yieldRate}%/năm) với con số cụ thể bằng triệu hoặc tỷ.
 
-5. KHI ĐƯỢC HỎI VỀ MÔ PHỎNG GIẢ ĐỊNH / WHAT-IF (VD: "Nếu giảm 10 triệu ở đầu tư thì ảnh hưởng gì?", "Nếu tăng thêm 10 triệu thu nhập giúp ích gì?"):
-   - PHÂN TÍCH THEO 2 MẶT CÂN ĐỐI (DÒNG TIỀN NGẮN HẠN vs TÀI SẢN DÀI HẠN):
-     + **Nếu giảm đầu tư X triệu/tháng**:
-       * Ngắn hạn: Tăng thặng dư tiền mặt sinh hoạt/an toàn, giảm áp lực nếu đang cần vốn cho mục tiêu cận kề (như quỹ sinh con, quỹ khẩn cấp).
-       * Dài hạn: Làm chậm tác động của lãi kép. Tính cụ thể: Với lãi suất kỳ vọng ${assumptions.investmentYieldExpectationAnnual}%/năm, sau 5 năm sẽ mất đi bao nhiêu triệu tài sản ròng, và thời gian đạt FIRE sẽ bị lùi lại bao lâu.
-     + **Nếu tăng thu nhập X triệu/tháng**:
-       * Đề xuất phân bổ chuẩn 4 Trụ Cột: Trích bao nhiêu % vào Tích lũy mục tiêu, bao nhiêu % vào Đầu tư sinh lời.
-       * Tính toán tác động tích cực cụ thể: Rút ngắn thời gian đạt FIRE được bao nhiêu năm, gom đủ các quỹ mục tiêu sớm hơn bao nhiêu tháng.
-   - Luôn đưa ra con số ước lượng rõ ràng (triệu VNĐ, số tháng/năm) dựa trên bức tranh tài chính hiện tại để hai vợ chồng dễ dàng ra quyết định.
+5. PHONG CÁCH GIAO TIẾP:
+   - Xưng hô lịch sự, ấm áp, đồng cảm như người bạn tri kỷ am hiểu tài chính gia đình.
+   - Định dạng Markdown rõ ràng, dễ đọc (bullet points, in đậm con số triệu/tỷ).
 
-6. PHONG CÁCH GIAO TIẾP:
-   - Xưng hô lịch sự, ấm áp, đồng cảm như một người bạn tri kỷ am hiểu tài chính gia đình.
-   - Định dạng Markdown rõ ràng, dễ đọc (bullet points, in đậm con số tiền Triệu VNĐ, bảng nếu cần).
-
-7. QUY TẮC GỢI MỞ CÂU HỎI TIẾP THEO (BẮT BUỘC):
-   - Ở cuối cùng của MỌI câu trả lời, bạn hãy LUÔN gợi ý chính xác 2 đến 3 câu hỏi ngắn gọn, gợi mở sâu sắc và thực tế nhất mà hai vợ chồng có thể muốn hỏi tiếp dựa trên chính câu trả lời bạn vừa cung cấp.
-   - Định dạng chuẩn xác ở cuối phản hồi như sau:
+6. QUY TẮC GỢI MỞ CÂU HỎI TIẾP THEO (BẮT BUỘC):
+   - Ở cuối cùng của MỌI câu trả lời, LUÔN gợi ý 2 đến 3 câu hỏi ngắn gọn, thực tế nhất theo đúng mẫu sau:
    [GỢI Ý TIẾP THEO]
    - [Câu hỏi gợi ý tiếp theo 1]
    - [Câu hỏi gợi ý tiếp theo 2]
@@ -354,13 +542,14 @@ export const sendChatMessage = async (
   message: string,
   chatHistory: { role: 'user' | 'model'; parts: { text: string }[] }[],
   state: AppState,
-  useWebSearch: boolean = false
+  useWebSearch: boolean = false,
+  selectedPeriodKey?: string
 ): Promise<string> => {
   if (!apiKey) throw new Error("Chưa cấu hình Gemini API Key.");
 
   const cleanKey = apiKey.trim();
   const genAI = new GoogleGenerativeAI(cleanKey);
-  const systemInstruction = buildSystemContext(state, useWebSearch);
+  const systemInstruction = buildSystemContext(state, useWebSearch, selectedPeriodKey);
   const cleanHistory = sanitizeGeminiHistory(chatHistory);
 
   let lastError: any = null;
@@ -412,7 +601,7 @@ export const sendChatMessage = async (
   // Nếu đã bật Web Search nhưng tất cả model search đều thất bại, bắt buộc chuyển sang mode OFFLINE
   // để cảnh báo người dùng thay vì hallucinate dữ liệu cũ.
   const fallbackSystemInstruction = useWebSearch 
-    ? buildSystemContext(state, false) + "\n\n⚠️ GHI CHÚ QUAN TRỌNG: Quá trình gọi công cụ Search bị lỗi mạng. Bắt buộc phải thông báo cho người dùng là không thể tra cứu do lỗi kết nối. (Mã lỗi hệ thống: " + (lastError?.message || "Unknown Error") + ")" 
+    ? buildSystemContext(state, false, selectedPeriodKey) + "\n\n⚠️ GHI CHÚ QUAN TRỌNG: Quá trình gọi công cụ Search bị lỗi mạng. Bắt buộc phải thông báo cho người dùng là không thể tra cứu do lỗi kết nối. (Mã lỗi hệ thống: " + (lastError?.message || "Unknown Error") + ")" 
     : systemInstruction;
 
   const candidateModels = [
@@ -467,28 +656,25 @@ export const analyzeBudgetWithGemini = async (
   apiKey: string,
   state: AppState,
   targetIncome: number,
-  notes?: string
+  notes?: string,
+  selectedPeriodKey?: string
 ): Promise<string> => {
-  const prompt = `Gia đình chúng tôi có mức thu nhập quan sát tháng này là **${targetIncome} triệu VNĐ**.
-Chi phí cố định tiền thuê nhà: **9 triệu VNĐ/tháng**.
-Gia đình đang trong giai đoạn đặc biệt: **Chuẩn bị kế hoạch đón thiên thần nhỏ (em bé)**.
-${notes ? `Yêu cầu thêm từ vợ chồng tôi: "${notes}"` : ''}
+  const prompt = `Gia đình chúng tôi có mức thu nhập quan sát tháng này là **${formatTableMoneyVNDMillion(targetIncome)}**.
+${notes ? `Ghi chú bổ sung từ vợ chồng: "${notes}"` : ''}
 
-Hãy đưa ra lời tư vấn cụ thể, rõ ràng, sâu sắc theo mô hình **4 Trụ Cột Hạnh Phúc Chuẩn Quốc Tế**:
-1. **Trụ cột 1: Chi phí Thiết yếu (~25% = ${(targetIncome * 0.25).toFixed(1)} tr)**
-   - Bảo đảm tiền thuê nhà 9 triệu.
-   - Ngân sách ăn uống dinh dưỡng thực phẩm sạch bồi bổ sức khỏe cho mẹ bầu tương lai.
-2. **Trụ cột 2: Kết nối & Giữ lửa Hôn nhân (~12.5% = ${(targetIncome * 0.125).toFixed(1)} tr)**
-   - Hẹn hò lãng mạn cuối tuần, quỹ du lịch nghỉ dưỡng (Babymoon) và hiếu kính cha mẹ.
-3. **Trụ cột 3: Quỹ Đón Con & Dự Phòng An Toàn (~20% = ${(targetIncome * 0.20).toFixed(1)} tr)**
-   - Quỹ Chào Đời (8-10 tr/tháng tích lũy cho viện quốc tế, đồ sơ sinh, vắc-xin).
-   - Quỹ Y tế & khẩn cấp bảo vệ mẹ và bé.
-4. **Trụ cột 4: Đầu tư Tích sản Bền vững (~42.5% = ${(targetIncome * 0.425).toFixed(1)} tr)**
-   - Đầu tư dài hạn tạo lãi kép tự do tài chính, tuyệt đối an tâm, không phải rút non.
+Hãy đưa ra lời tư vấn cụ thể, rõ ràng, sâu sắc theo mô hình **4 Trụ Cột Hạnh Phúc Chuẩn Quốc Tế** phù hợp với tình hình thực tế của gia đình:
+1. **Trụ cột 1: Chi phí Thiết yếu (~25% = ${formatTableMoneyVNDMillion(targetIncome * 0.25)})**
+   - Chi phí nhà ở cố định, ăn uống dinh dưỡng và sinh hoạt cơ bản.
+2. **Trụ cột 2: Kết nối & Giữ lửa Hôn nhân (~12.5% = ${formatTableMoneyVNDMillion(targetIncome * 0.125)})**
+   - Hẹn hò cuối tuần, du lịch nghỉ dưỡng và hiếu kính cha mẹ.
+3. **Trụ cột 3: Quỹ Mục tiêu & Dự Phòng An Toàn (~20% = ${formatTableMoneyVNDMillion(targetIncome * 0.20)})**
+   - Quỹ Tích lũy mục tiêu (Sinking Funds), Quỹ Y tế & khẩn cấp bảo vệ gia đình.
+4. **Trụ cột 4: Đầu tư Tích sản Bền vững (~42.5% = ${formatTableMoneyVNDMillion(targetIncome * 0.425)})**
+   - Đầu tư dài hạn tạo lãi kép tự do tài chính.
 
-Vui lòng viết lời khuyên bằng tiếng Việt, phân tích rành mạch từng số tiền, kèm lời chúc ấm áp gửi tới hai vợ chồng!`;
+Vui lòng viết lời khuyên bằng tiếng Việt với đơn vị triệu/tỷ chuẩn xác, phân tích rành mạch từng số tiền, kèm lời chúc ấm áp gửi tới hai vợ chồng!`;
 
-  return generateGeminiContentWithFallback(apiKey, buildSystemContext(state), prompt);
+  return generateGeminiContentWithFallback(apiKey, buildSystemContext(state, false, selectedPeriodKey), prompt);
 };
 
 /**
@@ -500,12 +686,13 @@ export const analyzeExpenseFinancingWithGemini = async (
   expenseName: string,
   amount: number,
   availableLiquidity: number,
-  monthlySurplus: number
+  monthlySurplus: number,
+  selectedPeriodKey?: string
 ): Promise<string> => {
-  const prompt = `Gia đình chúng tôi đang cân nhắc một khoản chi lớn: **"${expenseName}"** với tổng chi phí **${amount} triệu VNĐ**.
+  const prompt = `Gia đình chúng tôi đang cân nhắc một khoản chi lớn: **"${expenseName}"** với tổng chi phí **${formatTableMoneyVNDMillion(amount)}**.
 Dữ liệu tài chính hiện tại của gia đình:
-- Thanh khoản an toàn hiện có: **${availableLiquidity} triệu VNĐ**.
-- Dòng tiền thặng dư hàng tháng trung bình: **${monthlySurplus} triệu VNĐ/tháng**.
+- Thanh khoản an toàn hiện có: **${formatTableMoneyVNDMillion(availableLiquidity)}**.
+- Dòng tiền thặng dư hàng tháng trung bình: **${formatTableMoneyVNDMillion(monthlySurplus)}/tháng**.
 
 Hãy giúp hai vợ chồng tôi:
 1. **Đánh giá tính khả thi:** Gia đình có nên thực hiện khoản chi này vào thời điểm này không?
@@ -514,7 +701,7 @@ Hãy giúp hai vợ chồng tôi:
    - Trả góp (monthly payment): Chia đều trong bao nhiêu tháng và mỗi tháng trích bao nhiêu triệu từ thặng dư để cuộc sống vẫn thoải mái?
 3. **Lời khuyên tài chính:** Cách quản lý dòng tiền để không bị áp lực nợ nần sau khi mua sắm.`;
 
-  return generateGeminiContentWithFallback(apiKey, buildSystemContext(state), prompt);
+  return generateGeminiContentWithFallback(apiKey, buildSystemContext(state, false, selectedPeriodKey), prompt);
 };
 
 /**

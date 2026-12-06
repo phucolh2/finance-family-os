@@ -83,8 +83,8 @@ export function getSmartContextPrompts(activeTab: string = 'dashboard', state: A
         },
         {
           id: 'tab_rent_ratio',
-          label: '🏠 Tiền thuê nhà chiếm bao nhiêu %?',
-          prompt: 'Chi phí tiền thuê nhà (khoảng 9 triệu/tháng) hiện đang chiếm bao nhiêu % tổng chi tiêu và tổng thu nhập của gia đình?',
+          label: '🏠 Chi phí nhà ở chiếm bao nhiêu %?',
+          prompt: 'Chi phí nhà ở & sinh hoạt cố định hiện đang chiếm bao nhiêu % tổng chi tiêu và tổng thu nhập của gia đình?',
           tag: tabName,
         }
       );

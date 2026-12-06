@@ -138,7 +138,13 @@ export const SmartAllocationAdvisorModal: React.FC<Props> = ({
         // 2. Nếu chọn Gemini và có key -> Gọi thêm Gemini API
         if (aiEngine === 'gemini' && apiKey) {
           try {
-            const geminiText = await analyzeBudgetWithGemini(apiKey, state, val, "Gia đình đang thuê nhà 9 triệu, chuẩn bị đón em bé.");
+            const geminiText = await analyzeBudgetWithGemini(
+              apiKey,
+              state,
+              val,
+              `Chi phí sinh hoạt cố định bình quân ${formatTableMoneyVNDMillion(chi_phi_hang_thang)}/tháng.`,
+              snapshot.currentPeriodKey
+            );
             setGeminiAnalysis(geminiText);
           } catch (err) {
             console.warn("Gemini API call failed, fallback to offline engine:", err);
@@ -157,7 +163,8 @@ export const SmartAllocationAdvisorModal: React.FC<Props> = ({
               expenseNameInput || 'Khoản chi lớn',
               val,
               res.availableLiquidity,
-              res.surplusMonthly
+              res.surplusMonthly,
+              snapshot.currentPeriodKey
             );
             setGeminiAnalysis(geminiText);
           } catch (err) {
