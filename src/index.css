@@ -796,41 +796,113 @@ select:focus-visible {
   }
 }
 
+:root {
+  --in-oklab: ;
+}
+
+@supports (background: linear-gradient(in oklab, white, black)) {
+  :root {
+    --in-oklab: in oklab;
+  }
+}
+
 /* ─── Seasonal Ambiance Tokens (Hiệu ứng Mùa) ────────── */
 :root[data-season="spring"] body {
   background:
-    radial-gradient(ellipse 72% 50% at 0% 0%, rgba(251, 113, 133, 0.11), transparent 60%),
-    radial-gradient(ellipse 62% 45% at 100% 0%, rgba(251, 191, 36, 0.11), transparent 56%),
-    radial-gradient(ellipse 65% 50% at 100% 100%, rgba(16, 185, 129, 0.06), transparent 55%),
-    linear-gradient(160deg, #fff9fa 0%, #fffdf8 52%, #f7fbf8 100%);
+    radial-gradient(ellipse 72% 52% at 0% 0%, rgba(251, 113, 133, 0.13), transparent 62%),
+    radial-gradient(ellipse 62% 48% at 100% 0%, rgba(251, 191, 36, 0.13), transparent 58%),
+    radial-gradient(ellipse 68% 52% at 100% 100%, rgba(16, 185, 129, 0.075), transparent 56%),
+    linear-gradient(160deg var(--in-oklab), #fff8fa 0%, #fffdf8 52%, #f5fbf7 100%);
 }
 
 :root[data-season="summer"] body {
   background:
-    radial-gradient(ellipse 72% 50% at 0% 0%, rgba(251, 191, 36, 0.13), transparent 60%),
-    radial-gradient(ellipse 62% 45% at 100% 0%, rgba(20, 184, 166, 0.085), transparent 56%),
-    radial-gradient(ellipse 65% 50% at 100% 100%, rgba(56, 189, 248, 0.065), transparent 55%),
-    linear-gradient(160deg, #fffcf2 0%, #fffefb 52%, #f5fbfb 100%);
+    radial-gradient(ellipse 72% 52% at 0% 0%, rgba(251, 191, 36, 0.15), transparent 62%),
+    radial-gradient(ellipse 62% 48% at 100% 0%, rgba(20, 184, 166, 0.10), transparent 58%),
+    radial-gradient(ellipse 68% 52% at 100% 100%, rgba(56, 189, 248, 0.08), transparent 56%),
+    linear-gradient(160deg var(--in-oklab), #fffbf0 0%, #fffefb 52%, #f2fbfb 100%);
 }
 
 :root[data-season="autumn"] body {
   background:
-    radial-gradient(ellipse 72% 50% at 0% 0%, rgba(245, 158, 11, 0.13), transparent 60%),
-    radial-gradient(ellipse 62% 45% at 100% 0%, rgba(234, 88, 12, 0.085), transparent 56%),
-    radial-gradient(ellipse 65% 50% at 100% 100%, rgba(217, 119, 6, 0.06), transparent 55%),
-    linear-gradient(160deg, #fff9f0 0%, #fffdf8 52%, #faf7f2 100%);
+    radial-gradient(ellipse 72% 52% at 0% 0%, rgba(245, 158, 11, 0.15), transparent 62%),
+    radial-gradient(ellipse 62% 48% at 100% 0%, rgba(234, 88, 12, 0.10), transparent 58%),
+    radial-gradient(ellipse 68% 52% at 100% 100%, rgba(225, 29, 72, 0.06), transparent 56%),
+    linear-gradient(160deg var(--in-oklab), #fff8ee 0%, #fffdf8 52%, #faf5ee 100%);
 }
 
 :root[data-season="winter"] body {
   background:
-    radial-gradient(ellipse 72% 50% at 0% 0%, rgba(125, 211, 252, 0.11), transparent 60%),
-    radial-gradient(ellipse 62% 45% at 100% 0%, rgba(99, 102, 241, 0.075), transparent 56%),
-    radial-gradient(ellipse 65% 50% at 100% 100%, rgba(251, 191, 36, 0.065), transparent 55%),
-    linear-gradient(160deg, #f8fbff 0%, #fdfdff 52%, #faf7f2 100%);
+    radial-gradient(ellipse 74% 52% at 0% 0%, rgba(125, 211, 252, 0.15), transparent 62%),
+    radial-gradient(ellipse 66% 48% at 100% 0%, rgba(99, 102, 241, 0.10), transparent 58%),
+    radial-gradient(ellipse 68% 52% at 100% 100%, rgba(251, 191, 36, 0.075), transparent 56%),
+    linear-gradient(160deg var(--in-oklab), #f4f9ff 0%, #fcfdff 54%, #faf7f2 100%);
+}
+
+@keyframes seasonalAuroraDrift {
+  0% {
+    transform: translate3d(-3%, -2%, 0) scale(1);
+    opacity: 0.55;
+  }
+  50% {
+    transform: translate3d(3%, 2%, 0) scale(1.04);
+    opacity: 0.78;
+  }
+  100% {
+    transform: translate3d(-3%, -2%, 0) scale(1);
+    opacity: 0.55;
+  }
+}
+
+@keyframes seasonalSwayGentle {
+  0%, 100% {
+    transform: rotate(-1.5deg) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: rotate(1.8deg) translate3d(2px, 2px, 0);
+  }
+}
+
+@keyframes seasonalTwinkleCalm {
+  0%, 100% {
+    opacity: 0.42;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.1);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .seasonal-aurora-drift {
+    animation: seasonalAuroraDrift 18s ease-in-out infinite;
+  }
+  .seasonal-sway-gentle {
+    transform-origin: top center;
+    animation: seasonalSwayGentle 9s ease-in-out infinite;
+  }
+  .seasonal-twinkle-calm {
+    transform-origin: center;
+    animation: seasonalTwinkleCalm 4.8s ease-in-out infinite;
+  }
+  [data-season-paused="true"] .seasonal-aurora-drift,
+  [data-season-paused="true"] .seasonal-sway-gentle,
+  [data-season-paused="true"] .seasonal-twinkle-calm {
+    animation-play-state: paused;
+  }
+}
+
+@media (forced-colors: active) {
+  [data-seasonal-overlay],
+  [data-seasonal-decor] {
+    display: none !important;
+  }
 }
 
 @media print {
-  [data-seasonal-overlay] {
+  [data-seasonal-overlay],
+  [data-seasonal-decor] {
     display: none !important;
   }
 }

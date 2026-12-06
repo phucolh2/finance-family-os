@@ -2,7 +2,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { SeasonSelectorButton } from './SeasonSelectorButton';
 import { SeasonalEffectsOverlay } from './SeasonalEffectsOverlay';
-import { SEASONAL_STORAGE_KEY } from '../../utils/seasonalTheme';
+import { SEASONAL_STORAGE_KEY, triggerSeasonalShower } from '../../utils/seasonalTheme';
 
 const createMock2dContext = (clearRectSpy = vi.fn()) =>
   ({
@@ -18,6 +18,8 @@ const createMock2dContext = (clearRectSpy = vi.fn()) =>
     lineTo: vi.fn(),
     bezierCurveTo: vi.fn(),
     quadraticCurveTo: vi.fn(),
+    ellipse: vi.fn(),
+    closePath: vi.fn(),
     arc: vi.fn(),
     fill: vi.fn(),
     stroke: vi.fn(),
@@ -36,7 +38,7 @@ describe('SeasonSelectorButton and SeasonalEffectsOverlay', () => {
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(createMock2dContext());
   });
 
-  it('renders trigger pill, opens popover, switches seasons, and syncs data-season', () => {
+  it('opens Studio Mùa popover, switches seasons/intensities/pointerMagic, and cleans up on Off', () => {
     render(
       <>
         <SeasonSelectorButton />
@@ -58,6 +60,14 @@ describe('SeasonSelectorButton and SeasonalEffectsOverlay', () => {
       'spring'
     );
 
+    fireEvent.click(screen.getByRole('button', { name: /^Lễ hội$/i }));
+    expect(screen.getByRole('button', { name: /^Lễ hội$/i }).className).toContain('bg-white');
+
+    const pointerBtn = screen.getByRole('button', { name: /Chạm sáng:/i });
+    expect(pointerBtn.textContent).toContain('Bật');
+    fireEvent.click(pointerBtn);
+    expect(pointerBtn.textContent).toContain('Tắt');
+
     fireEvent.click(screen.getByRole('button', { name: /^Tạm dừng$/i }));
     expect(screen.getByRole('button', { name: /^Tiếp tục$/i })).toBeInTheDocument();
 
@@ -66,7 +76,7 @@ describe('SeasonSelectorButton and SeasonalEffectsOverlay', () => {
     expect(screen.queryByTestId('seasonal-effects-canvas')).not.toBeInTheDocument();
   });
 
-  it('draws a calm static frame and skips animation loop when paused', () => {
+  it('triggers seasonal burst shower safely and draws static paused frame cleanly', () => {
     const clearRectSpy = vi.fn();
     const mockCtx = createMock2dContext(clearRectSpy);
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(mockCtx);
@@ -74,10 +84,13 @@ describe('SeasonSelectorButton and SeasonalEffectsOverlay', () => {
 
     window.localStorage.setItem(
       SEASONAL_STORAGE_KEY,
-      JSON.stringify({ mode: 'winter', intensity: 'subtle', paused: true })
+      JSON.stringify({ mode: 'winter', intensity: 'subtle', paused: true, pointerMagic: true })
     );
 
     render(<SeasonalEffectsOverlay />);
+    expect(() => {
+      triggerSeasonalShower({ x: 120, y: 120 });
+    }).not.toThrow();
 
     expect(screen.getByTestId('seasonal-effects-canvas')).toHaveAttribute(
       'data-seasonal-overlay',

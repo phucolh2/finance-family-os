@@ -3,6 +3,7 @@ import {
   DEFAULT_SEASONAL_PREFS,
   SEASONAL_STORAGE_KEY,
   getSeasonForMonth,
+  getSeasonalHolidayMoment,
   readSeasonalPreferences,
   resolveActiveSeason,
   writeSeasonalPreferences,
@@ -25,20 +26,33 @@ describe('seasonalTheme utilities', () => {
   });
 
   it('resolves auto mode using reference date and handles explicit / off modes', () => {
-    expect(resolveActiveSeason('auto', new Date(2026, 11, 5))).toBe('winter');
+    expect(resolveActiveSeason('auto', new Date(2026, 11, 6))).toBe('winter');
     expect(resolveActiveSeason('auto', new Date(2026, 1, 14))).toBe('spring');
-    expect(resolveActiveSeason('autumn', new Date(2026, 11, 5))).toBe('autumn');
-    expect(resolveActiveSeason('off', new Date(2026, 11, 5))).toBeNull();
+    expect(resolveActiveSeason('autumn', new Date(2026, 11, 6))).toBe('autumn');
+    expect(resolveActiveSeason('off', new Date(2026, 11, 6))).toBeNull();
   });
 
-  it('persists valid preferences safely and ignores corrupt storage', () => {
+  it('computes meaningful seasonal family milestone captions', () => {
+    expect(getSeasonalHolidayMoment('winter', new Date(2026, 11, 6))).toContain('19 ngày tới Giáng Sinh');
+    expect(getSeasonalHolidayMoment('winter', new Date(2026, 11, 25))).toContain('Giáng Sinh An Lành');
+    expect(getSeasonalHolidayMoment('spring', new Date(2026, 2, 8))).toContain('8/3');
+    expect(getSeasonalHolidayMoment('summer', new Date(2026, 5, 28))).toContain('Ngày Gia Đình Việt Nam');
+  });
+
+  it('persists valid preferences safely including festive tier and pointerMagic', () => {
     expect(readSeasonalPreferences()).toEqual(DEFAULT_SEASONAL_PREFS);
 
-    writeSeasonalPreferences({ mode: 'spring', intensity: 'lively', paused: true });
+    writeSeasonalPreferences({
+      mode: 'spring',
+      intensity: 'festive',
+      paused: true,
+      pointerMagic: false,
+    });
     expect(readSeasonalPreferences()).toEqual({
       mode: 'spring',
-      intensity: 'lively',
+      intensity: 'festive',
       paused: true,
+      pointerMagic: false,
     });
 
     window.localStorage.setItem(SEASONAL_STORAGE_KEY, '{invalid-json');

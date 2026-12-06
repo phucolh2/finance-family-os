@@ -1,6 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useFrequentTabs } from '../../hooks/useFrequentTabs';
 import { useAppContext } from '../../context/AppContext';
+import { useSeasonalTheme } from '../../hooks/useSeasonalTheme';
+import { SEASON_METADATA } from '../../utils/seasonalTheme';
 import {
   LayoutDashboard,
   BookOpenText,
@@ -104,6 +106,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const { activeSeason } = useSeasonalTheme();
+  const seasonMeta = activeSeason ? SEASON_METADATA[activeSeason] : null;
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -193,8 +197,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <h2 className="text-lg font-serif font-bold text-family-text leading-tight tracking-tight">
                 Family OS
               </h2>
-              <p className="text-[10px] font-semibold text-family-textLight uppercase tracking-wider mt-0.5 flex items-center gap-1">
+              <p className="text-[10px] font-semibold text-family-textLight uppercase tracking-wider mt-0.5 flex items-center gap-1.5 flex-wrap">
                 <span>Tổ Ấm · 2027</span>
+                {seasonMeta && (
+                  <span className={`normal-case tracking-normal px-1.5 py-0.2 rounded-full border text-[9px] font-bold ${seasonMeta.badgeClassName}`}>
+                    {seasonMeta.emoji} {seasonMeta.shortLabel}
+                  </span>
+                )}
               </p>
             </div>
           )}

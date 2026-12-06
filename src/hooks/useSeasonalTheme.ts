@@ -19,6 +19,7 @@ export interface UseSeasonalThemeResult {
   setMode: (mode: SeasonMode) => void;
   setIntensity: (intensity: SeasonIntensity) => void;
   togglePaused: () => void;
+  togglePointerMagic: () => void;
 }
 
 const getReducedMotionPreference = (): boolean =>
@@ -92,6 +93,12 @@ export function useSeasonalTheme(): UseSeasonalThemeResult {
     setPrefs(next);
   }, []);
 
+  const togglePointerMagic = useCallback(() => {
+    const current = readSeasonalPreferences();
+    const next = writeSeasonalPreferences({ pointerMagic: !current.pointerMagic });
+    setPrefs(next);
+  }, []);
+
   return {
     prefs,
     autoSeason,
@@ -100,5 +107,6 @@ export function useSeasonalTheme(): UseSeasonalThemeResult {
     setMode,
     setIntensity,
     togglePaused,
+    togglePointerMagic,
   };
 }

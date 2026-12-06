@@ -50,6 +50,12 @@ import { DailyQuote } from '../components/ui/DailyQuote';
 import { ReminderWidget } from '../components/ui/ReminderWidget';
 import { usePointerSpotlight } from '../hooks/usePointerSpotlight';
 import { LoveBurstOverlay, useLoveBurst } from '../components/ui/LoveBurstOverlay';
+import { useSeasonalTheme } from '../hooks/useSeasonalTheme';
+import {
+  SEASON_METADATA,
+  getSeasonalHolidayMoment,
+  triggerSeasonalShower,
+} from '../utils/seasonalTheme';
 
 interface DashboardProps {
   onNavigate?: (tab: string) => void;
@@ -66,6 +72,9 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
   const heroSpotlight = usePointerSpotlight<HTMLDivElement>();
   const advisorSpotlight = usePointerSpotlight<HTMLDivElement>();
   const { particles: loveParticles, triggerBurst } = useLoveBurst();
+  const { activeSeason } = useSeasonalTheme();
+  const activeSeasonMeta = activeSeason ? SEASON_METADATA[activeSeason] : null;
+  const seasonalMoment = activeSeason ? getSeasonalHolidayMoment(activeSeason) : null;
 
   React.useEffect(() => {
     if (!loveSent) return;
@@ -331,7 +340,11 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
       {/* Tổ Ấm Song Sinh · 2027 Atmospheric Family × Spatial Tech Card */}
       <div
         {...heroSpotlight}
-        className="group spot-surface rounded-2xl border border-rose-200/60 bg-gradient-to-r from-rose-50/75 via-amber-50/55 to-indigo-50/70 p-3.5 sm:p-4 shadow-sm hover:shadow-md hover:border-rose-300/75 transition print:hidden"
+        className={`group spot-surface rounded-2xl border bg-gradient-to-r p-3.5 sm:p-4 shadow-sm hover:shadow-md transition print:hidden ${
+          activeSeasonMeta
+            ? activeSeasonMeta.heroSurfaceClass
+            : 'border-rose-200/60 from-rose-50/75 via-amber-50/55 to-indigo-50/70 hover:border-rose-300/75'
+        }`}
       >
         <div aria-hidden="true" className="tech-dot-grid absolute inset-0 rounded-2xl pointer-events-none opacity-80" />
         <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -378,6 +391,21 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
                 <span className="font-semibold text-emerald-700">
                   Sức khỏe {healthScore}/100 ({healthMeta.label})
                 </span>
+                {activeSeasonMeta && seasonalMoment && (
+                  <>
+                    <span className="text-family-accent/50">•</span>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        triggerSeasonalShower({ x: e.clientX, y: e.clientY });
+                      }}
+                      title="Chạm để tung phép màu mùa hiện tại"
+                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border transition hover:scale-[1.03] active:scale-95 cursor-pointer ${activeSeasonMeta.badgeClassName}`}
+                    >
+                      <span>{seasonalMoment}</span>
+                    </button>
+                  </>
+                )}
               </div>
             </div>
           </div>
@@ -388,11 +416,14 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
               onClick={(e) => {
                 setLovePulseTick((t) => t + 1);
                 setLoveSent(true);
-                triggerBurst(
-                  e.clientX || e.clientY
-                    ? { x: e.clientX, y: e.clientY }
-                    : e.currentTarget
-                );
+                const origin =
+                  e.clientX || e.clientY ? { x: e.clientX, y: e.clientY } : e.currentTarget;
+                triggerBurst(origin);
+                if ('x' in origin) {
+                  triggerSeasonalShower(origin);
+                } else {
+                  triggerSeasonalShower();
+                }
               }}
               className="btn-spring inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/90 hover:bg-white border border-rose-200/90 hover:border-rose-300 text-rose-600 text-xs font-bold shadow-2xs hover:shadow-sm active:scale-95 cursor-pointer"
               title="Gửi nhịp tim & năng lượng tích cực cho tổ ấm"
