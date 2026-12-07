@@ -14,6 +14,7 @@ import {
 import { AuthStatusBar } from '../auth/AuthStatusBar';
 import { LoveCorner } from '../modules/LoveCorner';
 import { QuickNoteHeaderButton } from '../modules/QuickNoteDrawer';
+import { QuickCalculatorHeaderButton } from '../modules/QuickCalculatorDrawer';
 import { SeasonalEffectsOverlay } from '../effects/SeasonalEffectsOverlay';
 import { SeasonSelectorButton } from '../effects/SeasonSelectorButton';
 import { OfflineAndSyncBanner } from './OfflineAndSyncBanner';
@@ -132,9 +133,10 @@ const LayoutContent: React.FC<LayoutProps> = ({ activeTab, setActiveTab, childre
               </div>
             </div>
 
-            {/* Right: Season + QuickNotes + LoveCorner + Screenshot/Share + AI Copilot + Cloud Sync */}
+            {/* Right: Season + QuickCalculator + QuickNotes + LoveCorner + Screenshot/Share + AI Copilot + Cloud Sync */}
             <div className="flex items-center gap-1 sm:gap-2 shrink-0">
               <SeasonSelectorButton />
+              <QuickCalculatorHeaderButton />
               <QuickNoteHeaderButton />
               <LoveCorner variant="header" isHidden={isCopilotOpen} />
 

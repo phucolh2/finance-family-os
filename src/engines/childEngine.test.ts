@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { calculateChildCost } from './childEngine';
+import { calculateChildCost, simulateMultiChildTimeline, calculateEarlyFundPlan } from './childEngine';
 import type { ChildEngineInput } from './childEngine';
 
 describe('childEngine', () => {
@@ -148,5 +148,48 @@ describe('childEngine', () => {
     expect(result.education).toBe(12.5);
     expect(result.englishSkills).toBe(4.5);
     expect(result.food).toBe(3); // preserved from basic preset
+  });
+
+  it('simulateMultiChildTimeline aggregates twins/multiple children with sibling discount and net maternity shock', () => {
+    const timeline = simulateMultiChildTimeline({
+      children: [
+        { id: 'c1', name: 'Bé 1', birthMonth: 1, birthYear: 2027 },
+        { id: 'c2', name: 'Bé 2', birthMonth: 1, birthYear: 2027 },
+      ],
+      lifestyle: 'comfortable',
+      budgetCapMonthly: 100,
+      secondChildDiscountPercent: 20,
+      maternityShock: {
+        enabled: true,
+        prenatalAndDeliveryCost: 45,
+        newbornSetupCost: 25,
+        insuranceAndSocialBenefit: 30,
+      },
+      educationInflationAnnual: 0,
+      healthInflationAnnual: 0,
+      generalInflationAnnual: 0,
+      planningStartYear: 2026,
+      husbandAgeAtStart: 30,
+      wifeAgeAtStart: 28,
+      maxAge: 22,
+    });
+
+    expect(timeline.length).toBe(23);
+    const birthYearRow = timeline.find((r) => r.year === 2027)!;
+    expect(birthYearRow.activeChildrenCount).toBe(2);
+    // 1 infant comfortable = 10/month -> 2 infants with 20% sibling discount = 18/month = 216/year
+    expect(birthYearRow.peakMonthlyInYear).toBeCloseTo(18, 4);
+    expect(birthYearRow.recurringYearly).toBeCloseTo(216, 4);
+    // Maternity shock for 2 babies: 45*2 + 25*(1+0.8) - 30*2 = 90 + 45 - 60 = 75
+    expect(birthYearRow.maternityNetShock).toBeCloseTo(75, 4);
+    expect(birthYearRow.totalYearlyWithShock).toBeCloseTo(291, 4);
+  });
+
+  it('calculateEarlyFundPlan computes exact compounding monthly contribution to reach target', () => {
+    const plan = calculateEarlyFundPlan(1000, 10, 6);
+    // FV of 6.10205/month over 120 months at 0.5%/mo == 1000
+    expect(plan.monthsUntilTarget).toBe(120);
+    expect(plan.monthlyRequired).toBeCloseTo(6.102, 2);
+    expect(plan.totalPrincipalContributed + plan.projectedInterestEarned).toBeCloseTo(1000, 3);
   });
 });

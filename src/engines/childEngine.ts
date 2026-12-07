@@ -1,5 +1,12 @@
 import type { TimelinePeriod } from '../types/finance';
-import type { ChildCostOutput, ChildLifestyle } from '../types/child';
+import type {
+  ChildCostOutput,
+  ChildLifestyle,
+  ChildProfileConfig,
+  EarlyFundPlanOutput,
+  MaternityShockConfig,
+  MultiChildYearlyPoint,
+} from '../types/child';
 import { monthsBetween } from '../utils/date';
 import { safeNumber } from '../utils/math';
 
@@ -252,5 +259,198 @@ export function calculateChildCost(input: ChildEngineInput): ChildCostOutput {
     totalMonthly,
     totalYearly: totalMonthly * 12,
     notes,
+  };
+}
+
+export interface MultiChildTimelineInput {
+  children: ChildProfileConfig[];
+  lifestyle: ChildLifestyle;
+  budgetCapMonthly: number;
+  secondChildDiscountPercent: number;
+  maternityShock: MaternityShockConfig;
+  educationInflationAnnual: number;
+  healthInflationAnnual: number;
+  generalInflationAnnual: number;
+  planningStartYear: number;
+  husbandAgeAtStart: number;
+  wifeAgeAtStart: number;
+  stageOverrides?: Partial<Record<ChildStageKey, Partial<ChildStageBaseCosts>>>;
+  maxAge?: number;
+}
+
+/**
+ * Pure multi-child calendar simulation.
+ * Aggregates recurring monthly costs across multiple children (with sibling discount for child #2+),
+ * plus optional one-time net maternity & newborn setup shock in each birth year.
+ * Strictly read-only — never mutates other financial modules.
+ */
+export function simulateMultiChildTimeline(
+  input: MultiChildTimelineInput
+): MultiChildYearlyPoint[] {
+  const validChildren = (input.children || []).filter(
+    (c) => Number.isFinite(c.birthYear) && Number.isFinite(c.birthMonth)
+  );
+  if (validChildren.length === 0) return [];
+
+  const maxAge = Math.max(18, safeNumber(input.maxAge, 22));
+  const sortedChildren = [...validChildren].sort(
+    (a, b) => a.birthYear * 12 + a.birthMonth - (b.birthYear * 12 + b.birthMonth)
+  );
+
+  const minBirthYear = Math.min(...sortedChildren.map((c) => c.birthYear));
+  const maxEndYear = Math.max(...sortedChildren.map((c) => c.birthYear + maxAge));
+  const siblingFactor = Math.max(0.3, Math.min(1, 1 - safeNumber(input.secondChildDiscountPercent, 0) / 100));
+
+  const shock = input.maternityShock;
+  const points: MultiChildYearlyPoint[] = [];
+
+  for (let yr = minBirthYear; yr <= maxEndYear; yr++) {
+    let activeChildrenCount = 0;
+    const ageParts: string[] = [];
+    let recurringMonthly = 0;
+    let recurringYearly = 0;
+    let foodYearly = 0;
+    let educationYearly = 0;
+    let healthAndSuppliesYearly = 0;
+    let experienceAndPostGradYearly = 0;
+    const monthlyTotals = Array<number>(12).fill(0);
+
+    // Count births in calendar year `yr` (benefits apply per child; newborn setup shares sibling discount on multiple births)
+    const birthsThisYear = sortedChildren.filter((c) => c.birthYear === yr).length;
+    const perBirthBenefit = shock.enabled
+      ? Math.max(0, safeNumber(shock.insuranceAndSocialBenefit, 0))
+      : 0;
+    const maternityNetShock =
+      shock.enabled && birthsThisYear > 0
+        ? Math.max(
+            0,
+            Math.max(0, safeNumber(shock.prenatalAndDeliveryCost, 0)) * birthsThisYear +
+              Math.max(0, safeNumber(shock.newbornSetupCost, 0)) * (birthsThisYear > 1 ? 1 + (birthsThisYear - 1) * siblingFactor : 1) -
+              perBirthBenefit * birthsThisYear
+          )
+        : 0;
+
+    sortedChildren.forEach((child, idx) => {
+      const weight = idx === 0 ? 1 : siblingFactor;
+      let childActiveMonths = 0;
+      let childYearlyTotal = 0;
+      let childLatestAge: number | undefined;
+
+      for (let mo = 1; mo <= 12; mo++) {
+        const mockPeriod: TimelinePeriod = {
+          index: (yr - input.planningStartYear) * 12 + (mo - 1),
+          key: `${yr}-${String(mo).padStart(2, '0')}`,
+          month: mo,
+          year: yr,
+          husbandAge: input.husbandAgeAtStart + (yr - input.planningStartYear),
+          wifeAge: input.wifeAgeAtStart + (yr - input.planningStartYear),
+        };
+
+        const monthlyRes = calculateChildCost({
+          period: mockPeriod,
+          childBirthMonth: child.birthMonth,
+          childBirthYear: child.birthYear,
+          lifestyle: input.lifestyle,
+          budgetCapMonthly: input.budgetCapMonthly,
+          educationInflationAnnual: input.educationInflationAnnual,
+          healthInflationAnnual: input.healthInflationAnnual,
+          generalInflationAnnual: input.generalInflationAnnual,
+          stageOverrides: input.stageOverrides,
+        });
+
+        if (monthlyRes.isActive && (monthlyRes.childAge ?? 0) <= maxAge) {
+          childActiveMonths += 1;
+          childLatestAge = monthlyRes.childAge;
+          const mWeightedTotal = monthlyRes.totalMonthly * weight;
+          childYearlyTotal += mWeightedTotal;
+          monthlyTotals[mo - 1] += mWeightedTotal;
+
+          // Proportional scaling if capped by budgetCapMonthly so components add cleanly to yearly recurring total
+          const rawSum =
+            monthlyRes.food +
+            monthlyRes.education +
+            monthlyRes.englishSkills +
+            monthlyRes.healthcare +
+            monthlyRes.clothesSupplies +
+            monthlyRes.travelExperience +
+            monthlyRes.postGradSupport;
+          const scale = rawSum > 0 ? mWeightedTotal / rawSum : 0;
+
+          foodYearly += monthlyRes.food * scale;
+          educationYearly += (monthlyRes.education + monthlyRes.englishSkills) * scale;
+          healthAndSuppliesYearly += (monthlyRes.healthcare + monthlyRes.clothesSupplies) * scale;
+          experienceAndPostGradYearly += (monthlyRes.travelExperience + monthlyRes.postGradSupport) * scale;
+        }
+      }
+
+      if (childActiveMonths > 0) {
+        activeChildrenCount += 1;
+        ageParts.push(`${child.name}: ${childLatestAge ?? 0}t`);
+        recurringYearly += childYearlyTotal;
+        recurringMonthly += childYearlyTotal / 12;
+      }
+    });
+
+    const peakMonthlyInYear = Math.max(0, ...monthlyTotals);
+
+    points.push({
+      year: yr,
+      activeChildrenCount,
+      childrenAgesSummary: ageParts.join(' · ') || 'Chưa sinh',
+      maternityNetShock,
+      recurringMonthly,
+      peakMonthlyInYear,
+      recurringYearly,
+      totalYearlyWithShock: recurringYearly + maternityNetShock,
+      foodYearly,
+      educationYearly,
+      healthAndSuppliesYearly,
+      experienceAndPostGradYearly,
+    });
+  }
+
+  return points;
+}
+
+/**
+ * Pure sinking-fund style target calculator (PMT with compounding monthly return).
+ * Helps estimate required monthly savings to hit University or Maternity targets smoothly.
+ */
+export function calculateEarlyFundPlan(
+  targetAmountMillion: number,
+  yearsUntilTarget: number,
+  annualReturnPercent: number
+): EarlyFundPlanOutput {
+  const target = Math.max(0, safeNumber(targetAmountMillion, 0));
+  const years = Math.max(0, safeNumber(yearsUntilTarget, 0));
+  const months = Math.max(1, Math.round(years * 12));
+  const rMonthly = Math.max(0, safeNumber(annualReturnPercent, 0)) / 100 / 12;
+
+  if (target <= 0) {
+    return {
+      targetAmount: 0,
+      yearsUntilTarget: years,
+      monthsUntilTarget: months,
+      monthlyRequired: 0,
+      totalPrincipalContributed: 0,
+      projectedInterestEarned: 0,
+    };
+  }
+
+  const monthlyRequired =
+    rMonthly > 0
+      ? (target * rMonthly) / (Math.pow(1 + rMonthly, months) - 1)
+      : target / months;
+
+  const totalPrincipal = monthlyRequired * months;
+  const projectedInterest = Math.max(0, target - totalPrincipal);
+
+  return {
+    targetAmount: target,
+    yearsUntilTarget: years,
+    monthsUntilTarget: months,
+    monthlyRequired,
+    totalPrincipalContributed: totalPrincipal,
+    projectedInterestEarned: projectedInterest,
   };
 }

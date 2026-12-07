@@ -1,0 +1,62 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { QuickCalculatorHeaderButton } from './QuickCalculatorDrawer';
+import { useAppContext } from '../../context/AppContext';
+import { DEFAULT_ASSUMPTIONS, DEFAULT_FAMILY_PROFILE } from '../../data/defaultInputs';
+
+vi.mock('../../context/AppContext', () => ({
+  useAppContext: vi.fn(),
+}));
+
+describe('QuickCalculatorDrawer', () => {
+  const mockWriteText = vi.fn().mockResolvedValue(undefined);
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: mockWriteText },
+      configurable: true,
+    });
+    (useAppContext as any).mockReturnValue({
+      state: {
+        profile: DEFAULT_FAMILY_PROFILE,
+        assumptions: DEFAULT_ASSUMPTIONS,
+        incomeSchedule: [{ id: 'inc1', effectiveMonth: 12, effectiveYear: 2026, incomeMonthly: 80 }],
+        resolvedMonthlyDbMap: {
+          '2026-12': { income: 80, periodKey: '2026-12' },
+        },
+      },
+      selectedPeriodKey: '2026-12',
+    });
+  });
+
+  it('evaluates Vietnamese bill shorthands and copies 3-decimal million result to clipboard', async () => {
+    render(<QuickCalculatorHeaderButton />);
+
+    fireEvent.click(screen.getByRole('button', { name: /Mở máy tính nhanh/i }));
+    const input = screen.getByLabelText('Biểu thức tính toán');
+    fireEvent.change(input, { target: { value: '(450k + 320k) / 2' } });
+
+    expect(screen.getByTestId('calc-million-result')).toHaveTextContent('0.385 triệu');
+
+    const copyBtn = screen.getByRole('button', { name: /Copy số \(0\.385\)/i });
+    fireEvent.click(copyBtn);
+
+    await waitFor(() => {
+      expect(mockWriteText).toHaveBeenCalledWith('0.385');
+    });
+    expect(screen.getByRole('status')).toHaveTextContent(/0\.385/);
+  });
+
+  it('switches to % Thu nhập and Vàng · Lãi tabs and computes read-only conversions', () => {
+    render(<QuickCalculatorHeaderButton />);
+    fireEvent.click(screen.getByRole('button', { name: /Mở máy tính nhanh/i }));
+
+    fireEvent.click(screen.getByRole('button', { name: /% Thu nhập/i }));
+    expect(screen.getByText(/% của 80 triệu/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Copy số \(8\)/i })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Vàng · Lãi/i }));
+    expect(screen.getByText(/85 triệu/i)).toBeInTheDocument();
+  });
+});
