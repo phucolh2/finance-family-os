@@ -64,8 +64,66 @@ const ChildGrowth = lazyWithRetry(() => import('./pages/ChildGrowth').then(m => 
 const VisionBoard = lazyWithRetry(() => import('./pages/VisionBoard').then(m => ({ default: m.VisionBoard })));
 const FamilyHub = lazyWithRetry(() => import('./pages/FamilyHub').then(m => ({ default: m.FamilyHub })));
 
+const VALID_TABS = new Set([
+  'dashboard',
+  'monthly_report',
+  'year_in_review',
+  'cashflow',
+  'fund_transfers',
+  'debt_management',
+  'event_ledger',
+  'income',
+  'budget_history',
+  'life_stages',
+  'child_estimator',
+  'portfolio',
+  'savings',
+  'reserves',
+  'fire_center',
+  'health_rest',
+  'knowledge_center',
+  'tax_calculator',
+  'insurance_manager',
+  'lifestyle_assets',
+  'loan_simulator',
+  'vacation_planner',
+  'family_hub',
+  'decision_intelligence',
+  'document_vault',
+  'giving_ledger',
+  'health_tracker',
+  'home_inventory',
+  'subscription_tracker',
+  'family_contacts',
+  'meal_planner',
+  'chore_chart',
+  'child_growth',
+  'vision_board',
+  'settings',
+]);
+
+const ACTIVE_TAB_STORAGE_KEY = 'family_active_tab';
+
 function AppContent() {
-  const [activeTab, setActiveTab] = useState<string>('dashboard');
+  const [activeTab, setActiveTabState] = useState<string>(() => {
+    try {
+      const saved = window.localStorage.getItem(ACTIVE_TAB_STORAGE_KEY);
+      return saved && VALID_TABS.has(saved) ? saved : 'dashboard';
+    } catch {
+      return 'dashboard';
+    }
+  });
+
+  const setActiveTab = (tab: string) => {
+    setActiveTabState(tab);
+    try {
+      if (VALID_TABS.has(tab)) {
+        window.localStorage.setItem(ACTIVE_TAB_STORAGE_KEY, tab);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  };
 
   const renderActivePage = () => {
     switch (activeTab) {

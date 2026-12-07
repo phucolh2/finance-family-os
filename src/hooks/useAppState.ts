@@ -101,17 +101,39 @@ const EMPTY_APP_STATE: AppState = {
 
 export function useAppState(userId?: string) {
   // Global selected period key for observation
-  const [selectedPeriodKey, setSelectedPeriodKey] = useState<string | undefined>(() => {
+  const [selectedPeriodKey, setSelectedPeriodKeyState] = useState<string | undefined>(() => {
     const now = new Date();
+    try {
+      const saved = localStorage.getItem('family_selected_period_key');
+      if (saved && /^\d{4}-\d{2}$/.test(saved)) {
+        return saved;
+      }
+    } catch {
+      // ignore
+    }
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
   });
+
+  const setSelectedPeriodKey = (next: React.SetStateAction<string | undefined>) => {
+    setSelectedPeriodKeyState((prev) => {
+      const resolved = typeof next === 'function' ? next(prev) : next;
+      try {
+        if (resolved && /^\d{4}-\d{2}$/.test(resolved)) {
+          localStorage.setItem('family_selected_period_key', resolved);
+        }
+      } catch {
+        // ignore
+      }
+      return resolved;
+    });
+  };
 
   // Auto-reset observation month when Vite Hot Reload occurs
   useEffect(() => {
     if (import.meta.hot) {
       import.meta.hot.on('vite:beforeUpdate', () => {
         const now = new Date();
-        setSelectedPeriodKey(`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`);
+        setSelectedPeriodKeyState(`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`);
       });
     }
   }, []);

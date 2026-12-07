@@ -229,8 +229,37 @@ export const QuickNoteModal: React.FC<QuickNoteModalProps> = ({ isOpen, onClose 
   const { notes, actorName, addNote, updateNoteText, changeColor, togglePin, deleteNote } =
     useQuickNotesState();
 
-  const [draft, setDraft] = useState('');
-  const [color, setColor] = useState<StickyColor>('amber');
+  const [draft, setDraftState] = useState(() => {
+    try {
+      return localStorage.getItem('family_quick_note_draft') || '';
+    } catch {
+      return '';
+    }
+  });
+  const [color, setColorState] = useState<StickyColor>(() => {
+    try {
+      const saved = localStorage.getItem('family_quick_note_color') as StickyColor | null;
+      return saved && saved in STICKY_COLORS ? saved : 'amber';
+    } catch {
+      return 'amber';
+    }
+  });
+  const setDraft = (val: string) => {
+    setDraftState(val);
+    try {
+      localStorage.setItem('family_quick_note_draft', val);
+    } catch {
+      // ignore
+    }
+  };
+  const setColor = (c: StickyColor) => {
+    setColorState(c);
+    try {
+      localStorage.setItem('family_quick_note_color', c);
+    } catch {
+      // ignore
+    }
+  };
   const { particles, triggerBurst } = useLoveBurst();
 
   const handleSubmit = (e: React.FormEvent) => {

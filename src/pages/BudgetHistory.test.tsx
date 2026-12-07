@@ -1,5 +1,5 @@
 import { render, screen, fireEvent } from '@testing-library/react';
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { BudgetHistory } from './BudgetHistory';
 import { useAppContext } from '../context/AppContext';
 import { DEFAULT_BUDGET_SCHEDULE, DEFAULT_FAMILY_PROFILE, DEFAULT_ASSETS, DEFAULT_ASSUMPTIONS } from '../data/defaultInputs';
@@ -57,6 +57,10 @@ const baseState = {
 };
 
 describe('BudgetHistory Page', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
   it('renders without crashing on default charts tab', () => {
     (useAppContext as any).mockReturnValue({
       state: baseState,

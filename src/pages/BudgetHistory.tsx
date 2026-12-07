@@ -74,8 +74,22 @@ export const BudgetHistory: React.FC = () => {
 
   const activeVersion = sortedHistory.find(item => item.id === selectedVersionId) || sortedHistory[0];
 
-  // Workspace Tabs: charts (BI visual analysis, default) vs editor (inputs & trees)
-  const [workspaceTab, setWorkspaceTab] = useState<'editor' | 'charts'>('charts');
+  // Workspace Tabs: charts (BI visual analysis, default) vs editor (inputs & trees), persisted across reloads
+  const [workspaceTab, setWorkspaceTabState] = useState<'editor' | 'charts'>(() => {
+    try {
+      return localStorage.getItem('budget_workspace_tab') === 'editor' ? 'editor' : 'charts';
+    } catch {
+      return 'charts';
+    }
+  });
+  const setWorkspaceTab = (tab: 'editor' | 'charts') => {
+    setWorkspaceTabState(tab);
+    try {
+      localStorage.setItem('budget_workspace_tab', tab);
+    } catch {
+      /* ignore */
+    }
+  };
 
   // Workspace Local States (bound to active version)
   const [rootGroups, setRootGroups] = useState<BudgetTreeNode[]>([]);

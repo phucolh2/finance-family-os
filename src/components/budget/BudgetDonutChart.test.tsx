@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { BudgetDonutChart } from './BudgetDonutChart';
 import type { BudgetTreeNode } from '../../types/budget';
@@ -40,6 +40,10 @@ const makeGroup = (
 });
 
 describe('BudgetDonutChart', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
   it('assigns distinct high-contrast colors to groups even within the same classification', () => {
     const groups: BudgetTreeNode[] = [
       makeGroup('g1', 'Chi phí không cần thiết', 49.3, 'expense'),

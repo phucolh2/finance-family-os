@@ -28,7 +28,21 @@ export const BudgetDonutChart: React.FC<BudgetDonutChartProps> = ({
   rootGroups = [],
   income = 0,
 }) => {
-  const [breakdownMode, setBreakdownMode] = useState<'groups' | 'pillars'>('groups');
+  const [breakdownMode, setBreakdownModeState] = useState<'groups' | 'pillars'>(() => {
+    try {
+      return localStorage.getItem('budget_donut_mode') === 'pillars' ? 'pillars' : 'groups';
+    } catch {
+      return 'groups';
+    }
+  });
+  const setBreakdownMode = (mode: 'groups' | 'pillars') => {
+    setBreakdownModeState(mode);
+    try {
+      localStorage.setItem('budget_donut_mode', mode);
+    } catch {
+      /* ignore */
+    }
+  };
   const safeGroups = Array.isArray(rootGroups) ? rootGroups : [];
 
   const pillarData = [

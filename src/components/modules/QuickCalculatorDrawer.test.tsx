@@ -13,6 +13,7 @@ describe('QuickCalculatorDrawer', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    window.localStorage.clear();
     Object.defineProperty(navigator, 'clipboard', {
       value: { writeText: mockWriteText },
       configurable: true,
@@ -58,5 +59,28 @@ describe('QuickCalculatorDrawer', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Vàng · Lãi/i }));
     expect(screen.getByText(/85 triệu/i)).toBeInTheDocument();
+  });
+
+  it('preserves previous tab, expression, and unit state after closing and reopening', () => {
+    render(<QuickCalculatorHeaderButton />);
+
+    // Open calculator, type expression in Ngàn (k), switch to % Thu nhập
+    fireEvent.click(screen.getByRole('button', { name: /Mở máy tính nhanh/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ngàn (k)' }));
+    fireEvent.change(screen.getByLabelText('Biểu thức tính toán'), { target: { value: '450 + 320' } });
+    expect(screen.getByTestId('calc-million-result')).toHaveTextContent('0.77 triệu');
+    fireEvent.click(screen.getByRole('button', { name: /% Thu nhập/i }));
+
+    // Close dialog completely (unmounts modal)
+    fireEvent.click(screen.getByRole('button', { name: /Đóng máy tính nhanh/i }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    // Reopen dialog and verify state matches previous state
+    fireEvent.click(screen.getByRole('button', { name: /Mở máy tính nhanh/i }));
+    expect(screen.getByText(/% của 80 triệu/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Tính & Copy/i }));
+    expect(screen.getByLabelText('Biểu thức tính toán')).toHaveValue('450 + 320');
+    expect(screen.getByTestId('calc-million-result')).toHaveTextContent('0.77 triệu');
   });
 });

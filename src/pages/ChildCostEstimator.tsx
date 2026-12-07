@@ -161,29 +161,50 @@ export const ChildCostEstimator: React.FC = () => {
   const [previewReturnAnnual, setPreviewReturnAnnual] = useState<number>(
     config.previewReturnAnnual ?? state.assumptions?.savingsInterestRateAnnual ?? 5.5
   );
-  const [isEditingStages, setIsEditingStages] = useState<boolean>(false);
-  const [chartView, setChartView] = useState<'multi_year' | 'single_age'>('multi_year');
-  const [tableView, setTableView] = useState<'multi_year' | 'single_age'>('multi_year');
+  const [isEditingStages, setIsEditingStages] = useState<boolean>(
+    Boolean(config.isEditingStages ?? false)
+  );
+  const [chartView, setChartView] = useState<'multi_year' | 'single_age'>(
+    config.chartView === 'single_age' ? 'single_age' : 'multi_year'
+  );
+  const [tableView, setTableView] = useState<'multi_year' | 'single_age'>(
+    config.tableView === 'single_age' ? 'single_age' : 'multi_year'
+  );
 
   const primaryChild = children[0] || { id: 'child_1', name: 'Bé 1', birthMonth: 10, birthYear: 2031 };
   const birthMonth = primaryChild.birthMonth;
   const birthYear = primaryChild.birthYear;
 
-  // Persist strictly inside state.toolConfigs.childCostEstimator — zero mutations to other modules
+  const isFirstMountRef = React.useRef(true);
+  const isDirtyRef = React.useRef(false);
+  const latestPayloadRef = React.useRef<Record<string, unknown>>({});
+
+  latestPayloadRef.current = {
+    birthMonth: primaryChild.birthMonth,
+    birthYear: primaryChild.birthYear,
+    children,
+    lifestyle,
+    compareLifestyle,
+    budgetCapMonthly,
+    secondChildDiscountPercent,
+    maternityShock,
+    stageOverrides,
+    previewReturnAnnual,
+    isEditingStages,
+    chartView,
+    tableView,
+  };
+
+  // Persist strictly inside state.toolConfigs.childCostEstimator — flush pending change if navigating away within 400ms
   React.useEffect(() => {
+    if (isFirstMountRef.current) {
+      isFirstMountRef.current = false;
+      return undefined;
+    }
+    isDirtyRef.current = true;
     const handler = setTimeout(() => {
-      updateToolConfig('childCostEstimator', {
-        birthMonth: primaryChild.birthMonth,
-        birthYear: primaryChild.birthYear,
-        children,
-        lifestyle,
-        compareLifestyle,
-        budgetCapMonthly,
-        secondChildDiscountPercent,
-        maternityShock,
-        stageOverrides,
-        previewReturnAnnual,
-      });
+      isDirtyRef.current = false;
+      updateToolConfig('childCostEstimator', latestPayloadRef.current);
     }, 400);
     return () => {
       clearTimeout(handler);
@@ -199,8 +220,20 @@ export const ChildCostEstimator: React.FC = () => {
     maternityShock,
     stageOverrides,
     previewReturnAnnual,
+    isEditingStages,
+    chartView,
+    tableView,
     updateToolConfig,
   ]);
+
+  React.useEffect(() => {
+    return () => {
+      if (isDirtyRef.current) {
+        isDirtyRef.current = false;
+        updateToolConfig('childCostEstimator', latestPayloadRef.current);
+      }
+    };
+  }, [updateToolConfig]);
 
   const handleSelectLifestyle = (nextLifestyle: ChildLifestyle) => {
     setLifestyle(nextLifestyle);
