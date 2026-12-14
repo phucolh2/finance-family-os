@@ -432,13 +432,11 @@ export const LifeStages: React.FC = () => {
         let didRunOut = false;
         let breakingMonthStr = '';
 
-        for (let i = 1; i <= durationFund; i++) {
-            let m = formData.month + i;
-            let y = formData.year;
-            while (m > 12) {
-                m -= 12;
-                y += 1;
-            }
+        const cappedDurationFund = Math.min(600, Math.max(0, Math.round(durationFund)));
+        for (let i = 1; i <= cappedDurationFund; i++) {
+            const rawM = safeNumber(formData.month, 1) + i;
+            const y = safeNumber(formData.year, 2026) + Math.floor((rawM - 1) / 12);
+            const m = ((rawM - 1) % 12 + 12) % 12 + 1;
             const pKey = `${y}-${String(m).padStart(2, '0')}`;
             const dbRow = state.resolvedMonthlyDb?.find(r => r.periodKey === pKey);
             let periodSurplus = 0;
@@ -1207,13 +1205,11 @@ export const LifeStages: React.FC = () => {
                           let totalSurplusOverDuration = 0;
                           const traceLines: string[] = [];
 
-                          for (let i = 1; i <= duration; i++) {
-                              let m = formData.month + i;
-                              let y = formData.year;
-                              while (m > 12) {
-                                  m -= 12;
-                                  y += 1;
-                              }
+                          const cappedDurationPreview = Math.min(600, Math.max(0, Math.round(duration)));
+                          for (let i = 1; i <= cappedDurationPreview; i++) {
+                              const rawM = safeNumber(formData.month, 1) + i;
+                              const y = safeNumber(formData.year, 2026) + Math.floor((rawM - 1) / 12);
+                              const m = ((rawM - 1) % 12 + 12) % 12 + 1;
                               const pKey = `${y}-${String(m).padStart(2, '0')}`;
                               const dbRow = state.resolvedMonthlyDb?.find(r => r.periodKey === pKey);
                               let periodSurplus = 0;
@@ -1322,9 +1318,9 @@ export const LifeStages: React.FC = () => {
                           let sampleActual = 0;
                           let sampleSinking = 0;
                           const firstDbRow = state.resolvedMonthlyDb?.find(r => {
-                              let m = formData.month + 1;
-                              let y = formData.year;
-                              while (m > 12) { m -= 12; y += 1; }
+                              const rawM = safeNumber(formData.month, 1) + 1;
+                              const y = safeNumber(formData.year, 2026) + Math.floor((rawM - 1) / 12);
+                              const m = ((rawM - 1) % 12 + 12) % 12 + 1;
                               return r.periodKey === `${y}-${String(m).padStart(2, '0')}`;
                           });
                           if (firstDbRow) {
@@ -1332,9 +1328,9 @@ export const LifeStages: React.FC = () => {
                               sampleActual = firstDbRow.actualExpenseByGroup?.[lookupGroupId] || 0;
                               
                               let otherLifeEventsImpact = 0;
-                              let currentM = formData.month + 1;
-                              let currentY = formData.year;
-                              while (currentM > 12) { currentM -= 12; currentY += 1; }
+                              const rawCurM = safeNumber(formData.month, 1) + 1;
+                              const currentY = safeNumber(formData.year, 2026) + Math.floor((rawCurM - 1) / 12);
+                              const currentM = ((rawCurM - 1) % 12 + 12) % 12 + 1;
                               const currentVal = currentY * 12 + currentM;
                               
                               state.lifeEvents.forEach(ev => {

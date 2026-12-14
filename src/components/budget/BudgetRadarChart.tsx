@@ -1,24 +1,41 @@
 import React from 'react';
 import { Radar, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, ResponsiveContainer, Tooltip, Legend } from 'recharts';
 import type { BudgetTreeNode } from '../../types/budget';
+import {
+  computeReportPercent,
+  isValidBase,
+  resolveActiveNodeAmount,
+  sumActiveGroupsAmount,
+  treeHasFixedAmounts,
+} from '../../utils/budgetAmount';
 
 interface BudgetRadarChartProps {
   rootGroups: BudgetTreeNode[];
+  income?: number;
 }
 
-export const BudgetRadarChart: React.FC<BudgetRadarChartProps> = ({ rootGroups = [] }) => {
+export const BudgetRadarChart: React.FC<BudgetRadarChartProps> = ({ rootGroups = [], income = 0 }) => {
   const safeGroups = Array.isArray(rootGroups) ? rootGroups : [];
+  const isFixed = treeHasFixedAmounts(safeGroups);
+  const totalFixed = sumActiveGroupsAmount(safeGroups, income);
+  const reportBase = isValidBase(income) ? income : totalFixed;
+
+  const getReportRatio = (g: BudgetTreeNode) =>
+    isFixed
+      ? computeReportPercent(resolveActiveNodeAmount(g, income), reportBase)
+      : (g.ratioPercent ?? 0);
+
   const expenseActual = safeGroups
     .filter(g => g.isActive && g.classification === 'expense')
-    .reduce((sum, g) => sum + (g.ratioPercent ?? 0), 0);
+    .reduce((sum, g) => sum + getReportRatio(g), 0);
 
   const savingsActual = safeGroups
     .filter(g => g.isActive && (g.classification === 'savings' || g.classification === ('saving' as any)))
-    .reduce((sum, g) => sum + (g.ratioPercent ?? 0), 0);
+    .reduce((sum, g) => sum + getReportRatio(g), 0);
 
   const investmentActual = safeGroups
     .filter(g => g.isActive && g.classification === 'investment')
-    .reduce((sum, g) => sum + (g.ratioPercent ?? 0), 0);
+    .reduce((sum, g) => sum + getReportRatio(g), 0);
 
   const data = [
     {

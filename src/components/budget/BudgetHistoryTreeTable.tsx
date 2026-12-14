@@ -2,6 +2,14 @@ import React, { useState } from 'react';
 import { ChevronRight, ChevronDown } from 'lucide-react';
 import type { BudgetTreeNode } from '../../types/budget';
 import { formatTableMoneyVNDMillion } from '../../utils/format';
+import {
+  computeReportPercent,
+  isValidBase,
+  resolveDisplayNodeAmount,
+  roundRatio,
+  sumActiveGroupsAmount,
+  treeHasFixedAmounts,
+} from '../../utils/budgetAmount';
 
 interface BudgetHistoryTreeTableProps {
   rootGroups: BudgetTreeNode[];
@@ -36,6 +44,10 @@ export const BudgetHistoryTreeTable: React.FC<BudgetHistoryTreeTableProps> = ({ 
     }
   };
 
+  const isFixed = treeHasFixedAmounts(rootGroups);
+  const totalFixed = sumActiveGroupsAmount(rootGroups, income);
+  const reportBase = isValidBase(income) ? income : totalFixed;
+
   return (
     <div className="overflow-x-auto rounded-xl border border-family-accent/10 shadow-md">
       <table className="w-full text-left text-sm border-collapse">
@@ -52,8 +64,9 @@ export const BudgetHistoryTreeTable: React.FC<BudgetHistoryTreeTableProps> = ({ 
           {rootGroups.map((group) => {
             const isExpanded = !!expandedGroups[group.id];
             const isGroupActive = group.isActive;
-            const groupMonthly = (income * group.ratioPercent) / 100;
+            const groupMonthly = isFixed ? resolveDisplayNodeAmount(group, income) : (income * group.ratioPercent) / 100;
             const groupYearly = groupMonthly * 12;
+            const groupReportRatio = isFixed ? roundRatio(computeReportPercent(groupMonthly, reportBase)) : group.ratioPercent;
 
             return (
               <React.Fragment key={group.id}>
@@ -72,7 +85,7 @@ export const BudgetHistoryTreeTable: React.FC<BudgetHistoryTreeTableProps> = ({ 
                     {getGroupLabel(group.groupId)}
                   </td>
                   <td className="p-4 text-center font-extrabold text-family-accent text-base">
-                    {group.ratioPercent}%
+                    {groupReportRatio}%
                   </td>
                   <td className="p-4 text-right font-extrabold text-family-text">
                     {formatTableMoneyVNDMillion(groupMonthly)}
@@ -85,8 +98,9 @@ export const BudgetHistoryTreeTable: React.FC<BudgetHistoryTreeTableProps> = ({ 
                 {/* Children Rows */}
                 {isExpanded && group.children?.map((child) => {
                   const isChildActive = child.isActive && isGroupActive;
-                  const childMonthly = (income * child.ratioPercent) / 100;
+                  const childMonthly = isFixed ? resolveDisplayNodeAmount(child, income) : (income * child.ratioPercent) / 100;
                   const childYearly = childMonthly * 12;
+                  const childReportRatio = isFixed ? roundRatio(computeReportPercent(childMonthly, reportBase)) : child.ratioPercent;
 
                   return (
                     <tr 
@@ -100,7 +114,7 @@ export const BudgetHistoryTreeTable: React.FC<BudgetHistoryTreeTableProps> = ({ 
                         {getGroupLabel(child.groupId)}
                       </td>
                       <td className="p-4 text-center font-bold text-family-accent">
-                        {child.ratioPercent}%
+                        {childReportRatio}%
                       </td>
                       <td className="p-4 text-right font-bold text-family-text">
                         {formatTableMoneyVNDMillion(childMonthly)}

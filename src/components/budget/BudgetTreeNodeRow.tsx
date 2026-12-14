@@ -6,12 +6,14 @@ import type { BudgetTreeNode } from '../../types/budget';
 import { BUDGET_PILLARS } from '../../constants/pillars';
 import {
   type MoneyInputUnit,
-  amountToPercent,
   percentToAmount,
   roundMillion,
   roundRatio,
   parseNonNegativeDecimal,
   isValidBase,
+  hasFixedAmount,
+  resolveDisplayNodeAmount,
+  computeReportPercent,
 } from '../../utils/budgetAmount';
 import { formatTableMoneyVNDMillion } from '../../utils/format';
 
@@ -25,6 +27,7 @@ interface BudgetTreeNodeRowProps {
   inputMode?: 'percent' | 'amount';
   amountUnit?: MoneyInputUnit;
   allocationBase?: number;
+  referenceAmount?: number;
 }
 
 export const BudgetTreeNodeRow: React.FC<BudgetTreeNodeRowProps> = ({
@@ -34,8 +37,9 @@ export const BudgetTreeNodeRow: React.FC<BudgetTreeNodeRowProps> = ({
   onAddChild,
   isExpanded,
   onToggleExpand,
-  inputMode = 'percent',
+  inputMode = 'amount',
   allocationBase,
+  referenceAmount,
 }) => {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: node.id });
   const [isEditing, setIsEditing] = useState(false);
@@ -45,14 +49,23 @@ export const BudgetTreeNodeRow: React.FC<BudgetTreeNodeRowProps> = ({
   const [amountDraft, setAmountDraft] = useState<string | null>(null);
   const [percentDraft, setPercentDraft] = useState<string | null>(null);
 
-  const amountMode = inputMode === 'amount' && isValidBase(allocationBase);
-  const rawMillionValue = amountMode && allocationBase !== undefined ? percentToAmount(node.ratioPercent, allocationBase) : 0;
-  const amountValue = amountMode ? roundMillion(rawMillionValue) : 0;
-  const percentDisplayValue = roundRatio(node.ratioPercent);
+  const amountMode = inputMode === 'amount';
+  const safeBase = isValidBase(allocationBase) ? allocationBase : 0;
+  const amountValue = amountMode
+    ? resolveDisplayNodeAmount(node, safeBase)
+    : roundMillion(percentToAmount(node.ratioPercent, safeBase));
+  const reportRatio = isValidBase(allocationBase)
+    ? computeReportPercent(amountValue, allocationBase)
+    : node.ratioPercent;
+  const percentDisplayValue = roundRatio(reportRatio);
   const ratioBadgeText =
-    node.ratioPercent > 0 && node.ratioPercent < 0.01
-      ? `≈ ${Number(node.ratioPercent.toFixed(4))}%`
-      : `≈ ${roundRatio(node.ratioPercent)}%`;
+    reportRatio > 0 && reportRatio < 0.01
+      ? `≈ ${Number(reportRatio.toFixed(4))}%`
+      : `≈ ${roundRatio(reportRatio)}%`;
+  const hasRefDiff =
+    typeof referenceAmount === 'number' &&
+    Number.isFinite(referenceAmount) &&
+    Math.abs(amountValue - referenceAmount) > 0.0005;
 
   const isGroup = node.nodeType === 'group';
 
@@ -212,10 +225,14 @@ export const BudgetTreeNodeRow: React.FC<BudgetTreeNodeRowProps> = ({
                     onChange={(e) => {
                       const raw = e.target.value;
                       setAmountDraft(raw);
-                      const parsed = parseNonNegativeDecimal(raw);
-                      if (allocationBase !== undefined) {
-                        onUpdate(node.id, { ratioPercent: amountToPercent(parsed, allocationBase) });
-                      }
+                      const parsed = roundMillion(parseNonNegativeDecimal(raw));
+                      const nextRatio = isValidBase(allocationBase)
+                        ? computeReportPercent(parsed, allocationBase)
+                        : (hasFixedAmount(node) ? node.ratioPercent : 0);
+                      onUpdate(node.id, {
+                        fixedAmount: parsed,
+                        ratioPercent: nextRatio,
+                      });
                     }}
                     onBlur={() => { setAmountDraft(null); }}
                     className="w-16 sm:w-20 text-right font-bold text-xs sm:text-sm bg-transparent text-family-accent focus:outline-none tabular-nums [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
@@ -224,12 +241,22 @@ export const BudgetTreeNodeRow: React.FC<BudgetTreeNodeRowProps> = ({
                     triệu
                   </span>
                 </div>
-                <span
-                  className="text-[10px] text-family-textLight whitespace-nowrap"
-                  title={`≈ ${formatTableMoneyVNDMillion(rawMillionValue)} trên gốc phân bổ`}
-                >
-                  {ratioBadgeText}
-                </span>
+                <div className="flex flex-col items-end">
+                  <span
+                    className="text-[10px] text-family-textLight whitespace-nowrap"
+                    title={`Tỷ lệ % chỉ để report tham khảo trên thu nhập / ngân sách (${ratioBadgeText})`}
+                  >
+                    {ratioBadgeText}
+                  </span>
+                  {hasRefDiff && (
+                    <span
+                      className="text-[9px] text-stone-400 whitespace-nowrap"
+                      title="Số tiền tham chiếu từ mốc trước"
+                    >
+                      Trước: {roundMillion(referenceAmount!)}tr
+                    </span>
+                  )}
+                </div>
               </>
             ) : (
               <>

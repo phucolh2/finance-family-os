@@ -112,4 +112,43 @@ describe('databaseResolver', () => {
     expect(list[0].actualExpenseCategories!.c_missing).toBe(0); // defaults to 0
     expect(list[0].totalActualExpenseMonthly).toBe(0);
   });
+
+  it('preserves fixedAmount across subsequent months when income increases (report % adjusts only)', () => {
+    const growingIncome: IncomeScheduleItem[] = [
+      { id: 'inc1', effectiveMonth: 1, effectiveYear: 2026, endMonth: 1, endYear: 2026, incomeMonthly: 55, incomeType: 'fulltime_salary', status: 'active', note: '' },
+      { id: 'inc2', effectiveMonth: 2, effectiveYear: 2026, incomeMonthly: 100, incomeType: 'fulltime_salary', status: 'active', note: '' },
+    ];
+    const fixedBudget: BudgetRatioScheduleItem[] = [
+      {
+        id: 'bud_fixed',
+        effectiveMonth: 1,
+        effectiveYear: 2026,
+        allocationMode: 'amount',
+        rootGroups: [
+          {
+            id: 'g1',
+            parentId: null,
+            level: 0,
+            nodeType: 'group',
+            sortOrder: 0,
+            groupId: 'housing_basic',
+            name: 'Thiết yếu',
+            ratioPercent: 53.82,
+            fixedAmount: 29.603,
+            isActive: true,
+            classification: 'expense',
+          },
+        ],
+      },
+    ];
+
+    const { map } = generateResolvedMonthlyDb(profile, growingIncome, fixedBudget, [], assets, assumptions);
+    expect(map['2026-01'].budgetAmounts.housing_basic).toBe(29.603);
+    expect(map['2026-01'].budgetRatios.housing_basic).toBeCloseTo(53.82, 2);
+
+    // Month 2 & 3 income jumped to 100 -> fixed budget stays 29.603, report % becomes 29.6%
+    expect(map['2026-02'].budgetAmounts.housing_basic).toBe(29.603);
+    expect(map['2026-02'].budgetRatios.housing_basic).toBe(29.6);
+    expect(map['2026-03'].budgetAmounts.housing_basic).toBe(29.603);
+  });
 });

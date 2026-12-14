@@ -103,7 +103,17 @@ export async function captureElementToPngBlob(
 
   const { default: html2canvas } = await import('html2canvas');
   const dpr = typeof window !== 'undefined' ? window.devicePixelRatio || 2 : 2;
-  const scale = options?.scale ?? Math.min(Math.max(dpr, 1.5), 2);
+  const requestedScale = options?.scale ?? Math.min(Math.max(dpr, 1.5), 2);
+
+  // Prevent OOM / browser force-close on long scrollable pages & Retina screens
+  const rect = element.getBoundingClientRect();
+  const baseWidth = Math.max(element.scrollWidth || 0, Math.ceil(rect.width || 0), 1);
+  const baseHeight = Math.max(element.scrollHeight || 0, Math.ceil(rect.height || 0), 1);
+  const MAX_CANVAS_PIXELS = 12_000_000;
+  const MAX_CANVAS_DIM = 4096;
+  const pixelBudgetScale = Math.sqrt(MAX_CANVAS_PIXELS / (baseWidth * baseHeight));
+  const dimBudgetScale = MAX_CANVAS_DIM / Math.max(baseWidth, baseHeight);
+  const scale = Math.max(0.5, Math.min(requestedScale, pixelBudgetScale, dimBudgetScale));
 
   const canvas = await html2canvas(element, {
     scale,

@@ -12,6 +12,9 @@ import { isWithinObservationPeriod, getPeriodGuardMessage } from '../../utils/pe
 import {
   roundMillion,
   parseNonNegativeDecimal,
+  isAmountModeSchedule,
+  resolveActiveNodeAmount,
+  hasFixedAmount,
 } from '../../utils/budgetAmount';
 
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip as RechartsTooltip } from 'recharts';
@@ -249,16 +252,22 @@ export const ExpenseScheduleView: React.FC = () => {
     }
   }
   
+  const useAmountBudget = isAmountModeSchedule(activeBudgetSchedule);
+  const resolveNodeBudget = (node: any) =>
+    useAmountBudget || hasFixedAmount(node)
+      ? resolveActiveNodeAmount(node, activeIncome)
+      : (activeIncome * node.ratioPercent) / 100;
+
   const expenseTree = budgetTree.filter((g: any) => g.classification === 'expense');
   const allCategories = expenseTree.flatMap((g: any) => collectLeafNodes(g));
 
-  // Calculate strict total budget from the ratios
-  const totalBudget = allCategories.reduce((sum, cat) => sum + (activeIncome * cat.ratioPercent) / 100, 0);
+  // Calculate strict total budget from fixedAmount (amount mode) or fallback legacy ratio
+  const totalBudget = allCategories.reduce((sum, cat) => sum + resolveNodeBudget(cat), 0);
 
   const totalActual = allCategories.reduce((sum, catNode) => {
     let val = safeNumber(categories[catNode.id], 0);
     if (val === -1) {
-      val = (activeIncome * catNode.ratioPercent) / 100;
+      val = resolveNodeBudget(catNode);
     }
     return sum + val;
   }, 0);
@@ -275,7 +284,7 @@ export const ExpenseScheduleView: React.FC = () => {
       const leaves = collectLeafNodes(group);
       leaves.forEach(cat => {
         let actual = safeNumber(categories[cat.id], 0);
-        const budget = (activeIncome * cat.ratioPercent) / 100;
+        const budget = resolveNodeBudget(cat);
 
         if (categories[cat.id] === undefined && activeVersion && !isNewRecord) {
           missingCategories.push({
@@ -558,7 +567,7 @@ export const ExpenseScheduleView: React.FC = () => {
                       const leaves = collectLeafNodes(group);
                       const groupActual = leaves.reduce((sum, cat) => {
                         let val = safeNumber(categories[cat.id], 0);
-                        if (val === -1) val = (activeIncome * cat.ratioPercent) / 100;
+                        if (val === -1) val = resolveNodeBudget(cat);
                         return sum + val;
                       }, 0);
                       return { name: group.name, value: groupActual };
@@ -733,10 +742,10 @@ export const ExpenseScheduleView: React.FC = () => {
                   const isExpanded = expandedGroups[group.id];
                   const groupMissingCount = missingCountByGroup[group.id] || 0;
                   
-                  const groupBudget = (activeIncome * group.ratioPercent) / 100;
+                  const groupBudget = resolveNodeBudget(group);
                   const groupActual = leaves.reduce((sum, cat) => {
                     let val = safeNumber(categories[cat.id], 0);
-                    if (val === -1) val = (activeIncome * cat.ratioPercent) / 100;
+                    if (val === -1) val = resolveNodeBudget(cat);
                     return sum + val;
                   }, 0);
                   const rawGroupRemaining = groupBudget - groupActual;
@@ -825,7 +834,7 @@ export const ExpenseScheduleView: React.FC = () => {
                       {isExpanded && (
                         <div className="space-y-3">
                           {leaves.map(cat => {
-                            const budget = (activeIncome * cat.ratioPercent) / 100;
+                            const budget = resolveNodeBudget(cat);
                             const roundedBudget = roundMillion(budget);
                             
                             const isCatFilled = categories[cat.id] === -1;

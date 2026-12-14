@@ -136,6 +136,9 @@ function tokenizeCalcExpression(rawExpr: string): Token[] {
  * Safe recursive-descent arithmetic evaluator tailored for Finance Family OS.
  * Supports k (ngàn), tr (triệu), ty (tỷ), đ/vnd, %, parentheses, and implicit bare unit scaling.
  */
+const MAX_CALC_EXPR_LENGTH = 400;
+const MAX_CALC_PAREN_DEPTH = 32;
+
 export function evaluateCalcExpression(
   rawExpr: string,
   inputUnit: CalcInputUnit = 'million'
@@ -148,6 +151,17 @@ export function evaluateCalcExpression(
       twoDecimalCopyText: '0',
       vndValue: 0,
       error: 'Nhập phép tính để bắt đầu',
+    };
+  }
+
+  if (rawExpr.length > MAX_CALC_EXPR_LENGTH) {
+    return {
+      ok: false,
+      millionValue: 0,
+      numericCopyText: '0',
+      twoDecimalCopyText: '0',
+      vndValue: 0,
+      error: `Biểu thức quá dài (tối đa ${MAX_CALC_EXPR_LENGTH} ký tự)`,
     };
   }
 
@@ -166,6 +180,7 @@ export function evaluateCalcExpression(
 
     const scale = scaleFactorToMillion(inputUnit);
     let pos = 0;
+    let parenDepth = 0;
 
     const toMillion = (d: DimensionalValue): number =>
       d.hasUnit || d.isPercent ? d.val : d.val * scale;
@@ -176,23 +191,39 @@ export function evaluateCalcExpression(
 
       if (tok.type === 'op' && (tok.op === '+' || tok.op === '-')) {
         pos += 1;
-        const inner = parsePrimary();
-        return {
-          val: tok.op === '-' ? -inner.val : inner.val,
-          hasUnit: inner.hasUnit,
-          isPercent: inner.isPercent,
-        };
+        if (parenDepth + 1 > MAX_CALC_PAREN_DEPTH) {
+          throw new Error('Biểu thức lồng quá sâu');
+        }
+        parenDepth += 1;
+        try {
+          const inner = parsePrimary();
+          return {
+            val: tok.op === '-' ? -inner.val : inner.val,
+            hasUnit: inner.hasUnit,
+            isPercent: inner.isPercent,
+          };
+        } finally {
+          parenDepth -= 1;
+        }
       }
 
       if (tok.type === 'paren' && tok.paren === '(') {
         pos += 1;
-        const inner = parseExpr();
-        const closeTok = tokens[pos];
-        if (closeTok?.type !== 'paren' || closeTok.paren !== ')') {
-          throw new Error('Thiếu dấu ngoặc đóng ")"');
+        if (parenDepth + 1 > MAX_CALC_PAREN_DEPTH) {
+          throw new Error('Biểu thức lồng ngoặc quá sâu');
         }
-        pos += 1;
-        return inner;
+        parenDepth += 1;
+        try {
+          const inner = parseExpr();
+          const closeTok = tokens[pos];
+          if (closeTok?.type !== 'paren' || closeTok.paren !== ')') {
+            throw new Error('Thiếu dấu ngoặc đóng ")"');
+          }
+          pos += 1;
+          return inner;
+        } finally {
+          parenDepth -= 1;
+        }
       }
 
       if (tok.type === 'num') {

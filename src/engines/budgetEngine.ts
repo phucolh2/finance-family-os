@@ -10,6 +10,11 @@ import type {
 import { isBeforeOrEqual } from '../utils/date';
 import { safeNumber, safeArray } from '../utils/math';
 import { DEFAULT_BUDGET_TREE } from '../data/defaultInputs';
+import {
+  computeReportPercent,
+  isAmountModeSchedule,
+  resolveActiveNodeAmount,
+} from '../utils/budgetAmount';
 
 export interface BudgetEngineInput {
   period: TimelinePeriod;
@@ -129,41 +134,66 @@ export function calculateBudget(input: BudgetEngineInput): MonthlyBudgetOutput {
     }
   }
 
-  // 2. Validate tree structure and ratios
+  const useAmountMode = isAmountModeSchedule(activeItem);
+
+  // 2. Validate tree structure
   let totalMainRatio = 0;
-  
-  activeTree.forEach((group) => {
-    const isGroupActive = group.isActive;
-    if (isGroupActive) {
-      totalMainRatio += group.ratioPercent;
-      
-      // Check children ratios match parent
-      if (group.children && group.children.length > 0) {
-        const activeChildren = group.children.filter(c => c.isActive);
-        if (activeChildren.length > 0) {
-          const childrenSum = activeChildren.reduce((sum, c) => sum + c.ratioPercent, 0);
-          if (Math.abs(childrenSum - group.ratioPercent) > 0.05) {
-            warnings.push(
-              `Tổng tỷ lệ danh mục con của nhóm "${group.name}" là ${String(childrenSum)}%, lệch so với tỷ lệ nhóm cha ${String(group.ratioPercent)}%.`
-            );
+
+  if (!useAmountMode) {
+    activeTree.forEach((group) => {
+      const isGroupActive = group.isActive;
+      if (isGroupActive) {
+        totalMainRatio += group.ratioPercent;
+
+        // Check children ratios match parent
+        if (group.children && group.children.length > 0) {
+          const activeChildren = group.children.filter(c => c.isActive);
+          if (activeChildren.length > 0) {
+            const childrenSum = activeChildren.reduce((sum, c) => sum + c.ratioPercent, 0);
+            if (Math.abs(childrenSum - group.ratioPercent) > 0.05) {
+              warnings.push(
+                `Tổng tỷ lệ danh mục con của nhóm "${group.name}" là ${String(childrenSum)}%, lệch so với tỷ lệ nhóm cha ${String(group.ratioPercent)}%.`
+              );
+            }
           }
         }
       }
-    }
-  });
+    });
 
-  if (Math.abs(totalMainRatio - 100) > 0.05) {
-    warnings.push(`Tổng tỷ lệ phân bổ của các nhóm chính là ${String(totalMainRatio)}%, khác biệt so với mức chuẩn 100%.`);
+    if (Math.abs(totalMainRatio - 100) > 0.05) {
+      warnings.push(`Tổng tỷ lệ phân bổ của các nhóm chính là ${String(totalMainRatio)}%, khác biệt so với mức chuẩn 100%.`);
+    }
   }
 
   // 3. Extract leaf nodes as flat categories output
   const leafNodes = activeTree.flatMap(node => collectLeafNodes(node));
 
-  const allocationBase = (activeItem?.allocationBaseAmount && activeItem.allocationBaseAmount > 0) 
-    ? activeItem.allocationBaseAmount 
+  const allocationBase = (activeItem?.allocationBaseAmount && activeItem.allocationBaseAmount > 0)
+    ? activeItem.allocationBaseAmount
     : income;
 
+  const totalFixedAllocated = useAmountMode
+    ? leafNodes.reduce((sum, node) => sum + resolveActiveNodeAmount(node, allocationBase), 0)
+    : 0;
+  const reportDenominator = income > 0 ? income : (allocationBase > 0 ? allocationBase : totalFixedAllocated);
+
   const categories: BudgetCategoryOutput[] = leafNodes.map((node) => {
+    if (useAmountMode) {
+      const amount = resolveActiveNodeAmount(node, allocationBase);
+      const reportRatio = computeReportPercent(amount, reportDenominator);
+      return {
+        categoryId: node.id,
+        categoryName: node.name,
+        group: node.groupId,
+        ratioPercent: reportRatio,
+        amountMonthly: amount,
+        amountYearly: amount * 12,
+        ruleType: 'fixed',
+        isActive: node.isActive,
+        classification: node.classification,
+      };
+    }
+
     const amount = (allocationBase * node.ratioPercent) / 100;
     return {
       categoryId: node.id,

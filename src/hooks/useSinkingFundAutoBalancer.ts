@@ -93,6 +93,9 @@ export const useSinkingFundAutoBalancer = (setBlinkingField: (val: string | null
            
            if (deficit > 0) {
               const newContrib = Math.max(0, currentContrib - deficit);
+              if (newContrib >= currentContrib - 0.0005) {
+                continue;
+              }
               const updatedConfigs = {
                  ...(fund.periodConfigs || {}),
                  [iterPKey]: {

@@ -29,7 +29,7 @@ export const LoanSimulator: React.FC = () => {
   const amortizationSchedule = useMemo(() => {
     const schedule = [];
     let remainingPrincipal = safeNumber(loanAmount);
-    const months = safeNumber(termMonths) || 1;
+    const months = Math.min(600, Math.max(1, Math.round(safeNumber(termMonths) || 1)));
     
     // For declining balance (Gốc đều)
     const principalPerMonthDeclining = remainingPrincipal / months;
@@ -41,7 +41,7 @@ export const LoanSimulator: React.FC = () => {
         ? safeNumber(introInterestRate) 
         : safeNumber(floatingInterestRate);
         
-      const monthlyRate = currentRateAnnual / 100 / 12;
+      const monthlyRate = Math.max(0, currentRateAnnual) / 100 / 12;
       let principalPayment = 0;
       let interestPayment = 0;
 
@@ -52,10 +52,13 @@ export const LoanSimulator: React.FC = () => {
       } else {
         // Phương pháp Gốc lãi trả đều (Niên kim)
         // Công thức: A = P * r * (1+r)^n / ((1+r)^n - 1)
-        // Lưu ý: Nếu có đổi lãi suất (hết ưu đãi), phần gốc còn lại sẽ được tính lại theo lãi mới và thời gian còn lại.
         const remainingMonths = months - month + 1;
-        const emi = (remainingPrincipal * monthlyRate * Math.pow(1 + monthlyRate, remainingMonths)) / (Math.pow(1 + monthlyRate, remainingMonths) - 1);
         interestPayment = remainingPrincipal * monthlyRate;
+        const emi =
+          monthlyRate > 0
+            ? (remainingPrincipal * monthlyRate * Math.pow(1 + monthlyRate, remainingMonths)) /
+              (Math.pow(1 + monthlyRate, remainingMonths) - 1)
+            : remainingPrincipal / remainingMonths;
         principalPayment = emi - interestPayment;
       }
       
@@ -79,14 +82,18 @@ export const LoanSimulator: React.FC = () => {
   }, [loanAmount, termMonths, introInterestRate, introTermMonths, floatingInterestRate, loanMethod]);
 
   // First month payment details
-  const firstMonthInterest = safeNumber(loanAmount) * (safeNumber(introInterestRate) / 100 / 12);
+  const safeMonthsFirst = Math.min(600, Math.max(1, Math.round(safeNumber(termMonths) || 1)));
+  const firstMonthRate = Math.max(0, safeNumber(introInterestRate)) / 100 / 12;
+  const firstMonthInterest = safeNumber(loanAmount) * firstMonthRate;
   let firstMonthPrincipal = 0;
   if (loanMethod === 'declining') {
-    firstMonthPrincipal = safeNumber(loanAmount) / (safeNumber(termMonths) || 1);
+    firstMonthPrincipal = safeNumber(loanAmount) / safeMonthsFirst;
   } else {
-    const monthlyRate = safeNumber(introInterestRate) / 100 / 12;
-    const months = safeNumber(termMonths) || 1;
-    const emi = (safeNumber(loanAmount) * monthlyRate * Math.pow(1 + monthlyRate, months)) / (Math.pow(1 + monthlyRate, months) - 1);
+    const emi =
+      firstMonthRate > 0
+        ? (safeNumber(loanAmount) * firstMonthRate * Math.pow(1 + firstMonthRate, safeMonthsFirst)) /
+          (Math.pow(1 + firstMonthRate, safeMonthsFirst) - 1)
+        : safeNumber(loanAmount) / safeMonthsFirst;
     firstMonthPrincipal = emi - firstMonthInterest;
   }
   const firstMonthTotal = firstMonthInterest + firstMonthPrincipal;

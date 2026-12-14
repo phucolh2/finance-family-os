@@ -1,6 +1,14 @@
 import React from 'react';
 import { Treemap, ResponsiveContainer, Tooltip } from 'recharts';
 import { formatTableMoneyVNDMillion } from '../../utils/format';
+import {
+  computeReportPercent,
+  isValidBase,
+  resolveActiveNodeAmount,
+  roundRatio,
+  sumActiveGroupsAmount,
+  treeHasFixedAmounts,
+} from '../../utils/budgetAmount';
 import type { BudgetMainGroupId } from '../../types/budget';
 
 interface BudgetHierarchyTreemapProps {
@@ -75,6 +83,10 @@ const CustomizedContent: React.FC<any> = (props) => {
 };
 
 export const BudgetHierarchyTreemap: React.FC<BudgetHierarchyTreemapProps> = ({ rootGroups, income }) => {
+  const isFixed = treeHasFixedAmounts(rootGroups);
+  const totalFixed = sumActiveGroupsAmount(rootGroups, income);
+  const reportBase = isValidBase(income) ? income : totalFixed;
+
   // Transform rootGroups tree into flat leaf nodes with actual calculated amounts
   const treemapData = rootGroups.flatMap((group) => {
     const isGroupActive = group.isActive !== false;
@@ -83,22 +95,28 @@ export const BudgetHierarchyTreemap: React.FC<BudgetHierarchyTreemapProps> = ({ 
     const activeChildren = group.children ? group.children.filter((c: any) => c.isActive !== false) : [];
 
     if (activeChildren.length === 0) {
+      const amount = isFixed ? resolveActiveNodeAmount(group, income) : (income * group.ratioPercent) / 100;
+      const ratioPercent = isFixed ? roundRatio(computeReportPercent(amount, reportBase)) : group.ratioPercent;
       return [{
         name: group.name,
-        value: group.ratioPercent,
-        ratioPercent: group.ratioPercent,
-        amount: (income * group.ratioPercent) / 100,
+        value: isFixed ? amount : group.ratioPercent,
+        ratioPercent,
+        amount,
         groupId: group.groupId,
       }];
     }
 
-    return activeChildren.map((child: any) => ({
-      name: child.name,
-      value: child.ratioPercent,
-      ratioPercent: child.ratioPercent,
-      amount: (income * child.ratioPercent) / 100,
-      groupId: group.groupId,
-    }));
+    return activeChildren.map((child: any) => {
+      const amount = isFixed ? resolveActiveNodeAmount(child, income) : (income * child.ratioPercent) / 100;
+      const ratioPercent = isFixed ? roundRatio(computeReportPercent(amount, reportBase)) : child.ratioPercent;
+      return {
+        name: child.name,
+        value: isFixed ? amount : child.ratioPercent,
+        ratioPercent,
+        amount,
+        groupId: group.groupId,
+      };
+    });
   });
 
   return (

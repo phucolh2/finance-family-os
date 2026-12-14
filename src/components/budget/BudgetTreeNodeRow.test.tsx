@@ -40,53 +40,53 @@ const renderRow = (props: Partial<React.ComponentProps<typeof BudgetTreeNodeRow>
 };
 
 describe('BudgetTreeNodeRow input modes', () => {
-  it('percent mode (default) keeps legacy behaviour: edits ratioPercent directly', () => {
-    const onUpdate = renderRow({ node: makeNode() });
+  it('legacy percent mode works when explicitly passed', () => {
+    const onUpdate = renderRow({ node: makeNode(), inputMode: 'percent' });
     const input = screen.getByDisplayValue('10') as HTMLInputElement;
     fireEvent.change(input, { target: { value: '12.5' } });
     expect(onUpdate).toHaveBeenCalledWith('n1', { ratioPercent: 12.5 });
   });
 
-  it('percent mode shows equivalent amount when a valid base is given', () => {
-    renderRow({ node: makeNode({ ratioPercent: 10 }), allocationBase: 80 });
+  it('legacy percent mode shows equivalent amount when a valid base is given', () => {
+    renderRow({ node: makeNode({ ratioPercent: 10 }), inputMode: 'percent', allocationBase: 80 });
     expect(screen.getByText(/8 triệu/)).toBeTruthy();
   });
 
-  it('amount mode shows amount derived from ratio and converts typed amount back to percent', () => {
-    const onUpdate = renderRow({ node: makeNode({ ratioPercent: 10 }), inputMode: 'amount', allocationBase: 80 });
-    const input = screen.getByDisplayValue('8') as HTMLInputElement; // 10% of 80
+  it('absolute amount mode (default) edits fixedAmount directly and updates report % only', () => {
+    const onUpdate = renderRow({ node: makeNode({ ratioPercent: 10, fixedAmount: 8 }), inputMode: 'amount', allocationBase: 80 });
+    const input = screen.getByDisplayValue('8') as HTMLInputElement;
     fireEvent.change(input, { target: { value: '16' } });
-    expect(onUpdate).toHaveBeenCalledWith('n1', { ratioPercent: 20 });
+    expect(onUpdate).toHaveBeenCalledWith('n1', { fixedAmount: 16, ratioPercent: 20 });
   });
 
-  it('amount mode keeps full ratio precision on convert and displays rounded percent badge (1.5 trieu @ 80 -> 1.875%)', () => {
-    const onUpdate = renderRow({ node: makeNode({ ratioPercent: 10 }), inputMode: 'amount', allocationBase: 80 });
-    fireEvent.change(screen.getByDisplayValue('8'), { target: { value: '1.5' } });
-    expect(onUpdate).toHaveBeenCalledWith('n1', { ratioPercent: 1.875 });
+  it('absolute amount mode preserves exact typed fixedAmount when income/base rises (report % updates dynamically)', () => {
+    // Previously entered 29.603 at 55tr, now base is 80tr -> displayed amount MUST stay 29.603, report % = 37%
+    const onUpdate = renderRow({
+      node: makeNode({ ratioPercent: 53.82, fixedAmount: 29.603 }),
+      allocationBase: 80,
+      referenceAmount: 25,
+    });
+    expect(screen.getByDisplayValue('29.603')).toBeInTheDocument();
+    expect(screen.getByText('≈ 37%')).toBeInTheDocument();
+    expect(screen.getByText(/Trước: 25tr/)).toBeInTheDocument();
+
+    fireEvent.change(screen.getByDisplayValue('29.603'), { target: { value: '30.5' } });
+    expect(onUpdate).toHaveBeenCalledWith('n1', { fixedAmount: 30.5, ratioPercent: (30.5 / 80) * 100 });
   });
 
-  it('amount mode preserves exact typed amount on blur for large bases (44.5 @ 489.82 stays 44.5, badge shows ≈ 9.08%)', () => {
-    const onUpdate = renderRow({ node: makeNode({ ratioPercent: 9.084969988975542 }), inputMode: 'amount', allocationBase: 489.82 });
-    const input = screen.getByDisplayValue('44.5') as HTMLInputElement;
-    expect(input).toBeTruthy();
-    expect(screen.getByText('≈ 9.08%')).toBeTruthy();
-    fireEvent.change(input, { target: { value: '44.525' } });
-    expect(onUpdate).toHaveBeenCalledWith('n1', { ratioPercent: (44.525 / 489.82) * 100 });
-  });
-
-  it('amount mode falls back to percent input when base is invalid (avoid divide by zero)', () => {
-    const onUpdate = renderRow({ node: makeNode({ ratioPercent: 10 }), inputMode: 'amount', allocationBase: 0 });
-    const input = screen.getByDisplayValue('10') as HTMLInputElement;
+  it('absolute amount mode keeps editing fixedAmount even when allocationBase is 0 (no fallback to percent)', () => {
+    const onUpdate = renderRow({ node: makeNode({ ratioPercent: 10, fixedAmount: 12.5 }), allocationBase: 0 });
+    const input = screen.getByDisplayValue('12.5') as HTMLInputElement;
     fireEvent.change(input, { target: { value: '15' } });
-    expect(onUpdate).toHaveBeenCalledWith('n1', { ratioPercent: 15 });
+    expect(onUpdate).toHaveBeenCalledWith('n1', { fixedAmount: 15, ratioPercent: 10 });
   });
 
-  it('amount mode keeps 3 decimal places in million unit (0.055 trieu stays 0.055)', () => {
-    const onUpdate = renderRow({ node: makeNode({ ratioPercent: (0.055 / 59) * 100 }), inputMode: 'amount', allocationBase: 59 });
+  it('absolute amount mode keeps 3 decimal places in million unit (0.055 trieu stays 0.055)', () => {
+    const onUpdate = renderRow({ node: makeNode({ ratioPercent: (0.055 / 59) * 100, fixedAmount: 0.055 }), allocationBase: 59 });
     const input = screen.getByDisplayValue('0.055') as HTMLInputElement;
     expect(input).toBeTruthy();
     expect(screen.getByText('triệu')).toBeInTheDocument();
     fireEvent.change(input, { target: { value: '0.125' } });
-    expect(onUpdate).toHaveBeenCalledWith('n1', { ratioPercent: (0.125 / 59) * 100 });
+    expect(onUpdate).toHaveBeenCalledWith('n1', { fixedAmount: 0.125, ratioPercent: (0.125 / 59) * 100 });
   });
 });

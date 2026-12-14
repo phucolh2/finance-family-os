@@ -3,6 +3,10 @@ import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, Responsi
 import { ChevronLeft } from 'lucide-react';
 import type { BudgetRatioScheduleItem } from '../../types/budget';
 import type { ResolvedMonthlyDbItem } from '../../types/finance';
+import {
+  isAmountModeSchedule,
+  resolveActiveNodeAmount,
+} from '../../utils/budgetAmount';
 
 interface BudgetHistoryTrendChartProps {
   schedule: BudgetRatioScheduleItem[];
@@ -85,16 +89,20 @@ export const BudgetHistoryTrendChart: React.FC<BudgetHistoryTrendChartProps> = (
 
     if (!activeVersion) return dataRow;
 
+    const isAmountVer = isAmountModeSchedule(activeVersion);
+
     if (selectedGroupKey) {
       // Drill-down mode
       const parentGroup = activeVersion.rootGroups?.find(g => (g.groupId || g.id) === selectedGroupKey);
       if (parentGroup?.children) {
         parentGroup.children.forEach(child => {
           if (!child.isActive) return;
-          const val = child.ratioPercent;
           const dispName = child.name;
           activeSeriesNames.add(dispName);
-          dataRow[dispName] = (dataRow[dispName] || 0) + Math.round((income * val / 100) * 10) / 10;
+          const rawAmt = isAmountVer
+            ? resolveActiveNodeAmount(child, income)
+            : (income * child.ratioPercent) / 100;
+          dataRow[dispName] = (dataRow[dispName] || 0) + Math.round(rawAmt * 10) / 10;
         });
       }
     } else {
@@ -105,7 +113,10 @@ export const BudgetHistoryTrendChart: React.FC<BudgetHistoryTrendChartProps> = (
           const stableKey = group.groupId || group.id;
           const dispName = groupDisplayNames[stableKey] || group.name;
           activeSeriesNames.add(dispName);
-          dataRow[dispName] = (dataRow[dispName] || 0) + Math.round((income * group.ratioPercent / 100) * 10) / 10;
+          const rawAmt = isAmountVer
+            ? resolveActiveNodeAmount(group, income)
+            : (income * group.ratioPercent) / 100;
+          dataRow[dispName] = (dataRow[dispName] || 0) + Math.round(rawAmt * 10) / 10;
         });
       } else if (activeVersion.ratios && activeVersion.ratios.length > 0) {
         activeVersion.ratios.forEach((ratio) => {

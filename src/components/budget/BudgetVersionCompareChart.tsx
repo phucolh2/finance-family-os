@@ -1,6 +1,12 @@
 import React from 'react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import type { BudgetRatioScheduleItem } from '../../types/budget';
+import {
+  computeReportPercent,
+  isAmountModeSchedule,
+  resolveActiveNodeAmount,
+  sumActiveGroupsAmount,
+} from '../../utils/budgetAmount';
 
 interface BudgetVersionCompareChartProps {
   schedule: BudgetRatioScheduleItem[];
@@ -28,9 +34,16 @@ export const BudgetVersionCompareChart: React.FC<BudgetVersionCompareChartProps>
     let health = 0;
 
     if (version.rootGroups && version.rootGroups.length > 0) {
+      const useAmt = isAmountModeSchedule(version);
+      const totalAmt = useAmt ? sumActiveGroupsAmount(version.rootGroups) : 0;
+      const denom = version.allocationBaseAmount && version.allocationBaseAmount > 0 ? version.allocationBaseAmount : totalAmt;
       version.rootGroups.forEach((group) => {
         const isGroupActive = group.isActive;
-        const val = isGroupActive ? group.ratioPercent : 0;
+        const val = !isGroupActive
+          ? 0
+          : useAmt
+            ? computeReportPercent(resolveActiveNodeAmount(group), denom)
+            : group.ratioPercent;
         
         if (group.groupId === 'housing_basic') housing = val;
         else if (group.groupId === 'future_investing') future = val;

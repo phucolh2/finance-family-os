@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import type { AppState, PersistedAppState, FamilyProfile, IncomeScheduleItem, Assumptions, LifeEvent, InvestmentDeal, SavingsDeposit, SinkingFund } from '../types/finance';
 import type { ProjectionAdjustmentRecord } from '../types/projection';
 import type { BudgetRatioScheduleItem } from '../types/budget';
@@ -114,7 +114,7 @@ export function useAppState(userId?: string) {
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
   });
 
-  const setSelectedPeriodKey = (next: React.SetStateAction<string | undefined>) => {
+  const setSelectedPeriodKey = useCallback((next: React.SetStateAction<string | undefined>) => {
     setSelectedPeriodKeyState((prev) => {
       const resolved = typeof next === 'function' ? next(prev) : next;
       try {
@@ -126,7 +126,17 @@ export function useAppState(userId?: string) {
       }
       return resolved;
     });
-  };
+  }, []);
+
+  const updateToolConfig = useCallback((toolKey: string, config: any) => {
+    setState((prev) => ({
+      ...prev,
+      toolConfigs: {
+        ...(prev.toolConfigs || {}),
+        [toolKey]: config,
+      },
+    }));
+  }, []);
 
   // Auto-reset observation month when Vite Hot Reload occurs
   useEffect(() => {
@@ -1321,15 +1331,7 @@ export function useAppState(userId?: string) {
     resetAssumptionsToDefault,
     importState,
 
-    updateToolConfig: (toolKey: string, config: any) => {
-      saveState({
-        ...state,
-        toolConfigs: {
-          ...(state.toolConfigs || {}),
-          [toolKey]: config
-        }
-      });
-    },
+    updateToolConfig,
 
     pushSystemLog: (action: string, module: string, description: string, actor?: string) => {
       let resolvedActor = actor;

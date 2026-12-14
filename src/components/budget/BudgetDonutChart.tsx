@@ -3,6 +3,13 @@ import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 import type { BudgetTreeNode } from '../../types/budget';
 import { BUDGET_PILLARS } from '../../constants/pillars';
 import { formatTableMoneyVNDMillion } from '../../utils/format';
+import {
+  computeReportPercent,
+  isValidBase,
+  resolveActiveNodeAmount,
+  sumActiveGroupsAmount,
+  treeHasFixedAmounts,
+} from '../../utils/budgetAmount';
 
 export interface BudgetDonutChartProps {
   rootGroups: BudgetTreeNode[];
@@ -44,59 +51,50 @@ export const BudgetDonutChart: React.FC<BudgetDonutChartProps> = ({
     }
   };
   const safeGroups = Array.isArray(rootGroups) ? rootGroups : [];
+  const isFixed = treeHasFixedAmounts(safeGroups);
+  const totalFixed = sumActiveGroupsAmount(safeGroups, income);
+  const reportBase = isValidBase(income) ? income : totalFixed;
+
+  const getAmt = (g: BudgetTreeNode) =>
+    isFixed ? resolveActiveNodeAmount(g, income) : (income * (g.ratioPercent ?? 0)) / 100;
+  const getReportRatio = (g: BudgetTreeNode, amt: number) =>
+    isFixed ? computeReportPercent(amt, reportBase) : (g.ratioPercent ?? 0);
+
+  const expenseGroups = safeGroups.filter((g) => g.isActive && g.classification === 'expense');
+  const savingsGroups = safeGroups.filter(
+    (g) => g.isActive && (g.classification === 'savings' || g.classification === ('saving' as any))
+  );
+  const investmentGroups = safeGroups.filter((g) => g.isActive && g.classification === 'investment');
+  const reserveGroups = safeGroups.filter(
+    (g) => g.isActive && (g.classification === 'debt_reserve' || !g.classification)
+  );
+
+  const buildPillar = (id: string, name: string, color: string, items: BudgetTreeNode[]) => {
+    const amount = items.reduce((sum, g) => sum + getAmt(g), 0);
+    const value = items.reduce((sum, g) => sum + getReportRatio(g, getAmt(g)), 0);
+    return { id, name, value, amount, color };
+  };
 
   const pillarData = [
-    {
-      id: BUDGET_PILLARS.expense.id,
-      name: BUDGET_PILLARS.expense.label,
-      value: safeGroups
-        .filter((g) => g.isActive && g.classification === 'expense')
-        .reduce((sum, g) => sum + (g.ratioPercent ?? 0), 0),
-      color: BUDGET_PILLARS.expense.colorHex,
-    },
-    {
-      id: BUDGET_PILLARS.savings.id,
-      name: BUDGET_PILLARS.savings.label,
-      value: safeGroups
-        .filter(
-          (g) =>
-            g.isActive &&
-            (g.classification === 'savings' || g.classification === ('saving' as any))
-        )
-        .reduce((sum, g) => sum + (g.ratioPercent ?? 0), 0),
-      color: BUDGET_PILLARS.savings.colorHex,
-    },
-    {
-      id: BUDGET_PILLARS.investment.id,
-      name: BUDGET_PILLARS.investment.label,
-      value: safeGroups
-        .filter((g) => g.isActive && g.classification === 'investment')
-        .reduce((sum, g) => sum + (g.ratioPercent ?? 0), 0),
-      color: BUDGET_PILLARS.investment.colorHex,
-    },
-    {
-      id: BUDGET_PILLARS.debt_reserve.id,
-      name: BUDGET_PILLARS.debt_reserve.label,
-      value: safeGroups
-        .filter((g) => g.isActive && (g.classification === 'debt_reserve' || !g.classification))
-        .reduce((sum, g) => sum + (g.ratioPercent ?? 0), 0),
-      color: BUDGET_PILLARS.debt_reserve.colorHex,
-    },
-  ]
-    .filter((item) => item.value > 0)
-    .map((item) => ({
-      ...item,
-      amount: (income * item.value) / 100,
-    }));
+    buildPillar(BUDGET_PILLARS.expense.id, BUDGET_PILLARS.expense.label, BUDGET_PILLARS.expense.colorHex, expenseGroups),
+    buildPillar(BUDGET_PILLARS.savings.id, BUDGET_PILLARS.savings.label, BUDGET_PILLARS.savings.colorHex, savingsGroups),
+    buildPillar(BUDGET_PILLARS.investment.id, BUDGET_PILLARS.investment.label, BUDGET_PILLARS.investment.colorHex, investmentGroups),
+    buildPillar(BUDGET_PILLARS.debt_reserve.id, BUDGET_PILLARS.debt_reserve.label, BUDGET_PILLARS.debt_reserve.colorHex, reserveGroups),
+  ].filter((item) => item.value > 0 || item.amount > 0);
 
   const groupData = safeGroups
-    .filter((g) => g.isActive && (g.ratioPercent ?? 0) > 0)
-    .sort((a, b) => (b.ratioPercent ?? 0) - (a.ratioPercent ?? 0))
-    .map((g, idx) => ({
-      id: g.id,
-      name: g.name,
-      value: g.ratioPercent ?? 0,
-      amount: (income * (g.ratioPercent ?? 0)) / 100,
+    .map((g) => {
+      const amount = getAmt(g);
+      const value = getReportRatio(g, amount);
+      return { node: g, amount, value };
+    })
+    .filter(({ node, value, amount }) => node.isActive && (value > 0 || amount > 0))
+    .sort((a, b) => (b.amount - a.amount) || (b.value - a.value))
+    .map(({ node, amount, value }, idx) => ({
+      id: node.id,
+      name: node.name,
+      value,
+      amount,
       color: DISTINCT_GROUP_PALETTE[idx % DISTINCT_GROUP_PALETTE.length],
     }));
 

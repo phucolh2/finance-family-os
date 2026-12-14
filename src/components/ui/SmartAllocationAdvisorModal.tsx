@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { formatTableMoneyVNDMillion } from '../../utils/format';
 import { HelpTooltip } from './HelpTooltip';
+import { roundMillion } from '../../utils/budgetAmount';
 
 interface Props {
   isOpen: boolean;
@@ -214,7 +215,12 @@ export const SmartAllocationAdvisorModal: React.FC<Props> = ({
     const activeSchedule = pastOrActive.length > 0 ? pastOrActive[pastOrActive.length - 1] : sortedHistory[0];
     if (!activeSchedule) return;
 
-    // Cập nhật tỷ lệ các rootGroups theo chuẩn 4 Trụ Cột Hài Hòa
+    const currDbIncome = snapshot.appState.resolvedMonthlyDbMap?.[snapshot.currentPeriodKey]?.income || 0;
+    const base = (activeSchedule.allocationBaseAmount && activeSchedule.allocationBaseAmount > 0)
+      ? activeSchedule.allocationBaseAmount
+      : (currDbIncome > 0 ? currDbIncome : 80);
+
+    // Cập nhật tỷ lệ các rootGroups theo chuẩn 4 Trụ Cột Hài Hòa (kèm fixedAmount cho cơ chế số tiền tuyệt đối)
     const updatedRootGroups = activeSchedule.rootGroups.map(group => {
       const gName = group.name.toLowerCase();
       const gId = (group.groupId || '').toLowerCase();
@@ -241,13 +247,15 @@ export const SmartAllocationAdvisorModal: React.FC<Props> = ({
 
       return {
         ...group,
-        ratioPercent: newRatio
+        ratioPercent: newRatio,
+        fixedAmount: roundMillion((base * newRatio) / 100),
       };
     });
 
     // Cập nhật lại vào AppState
     updateBudgetScheduleItem({
       ...activeSchedule,
+      allocationMode: 'amount',
       rootGroups: updatedRootGroups,
       note: `Cập nhật bởi Trợ lý AI (${aiResults.de_xuat_phan_bo.ly_do.slice(0, 60)}...)`
     });

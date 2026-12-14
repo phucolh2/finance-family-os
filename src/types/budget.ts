@@ -59,7 +59,8 @@ export interface BudgetTreeNode {
   code?: string;
   note?: string;
 
-  ratioPercent: number;
+  ratioPercent: number; // Tỷ lệ % (chỉ dùng cho report khi allocationMode === 'amount')
+  fixedAmount?: number; // Số tiền tuyệt đối (triệu VND, 3 số lẻ) — làm tham chiếu cố định qua các tháng
   isActive: boolean;
   sortOrder: number;
 
@@ -73,7 +74,8 @@ export interface BudgetRatioScheduleItem extends Partial<LifecycleProps> {
   effectiveMonth: number;
   effectiveYear: number;
   note?: string;
-  allocationBaseAmount?: number; // Tùy chọn: Tổng số tiền làm gốc phân bổ (nếu không nhập sẽ lấy full Thu nhập)
+  allocationBaseAmount?: number; // Tùy chọn: Hạn mức/Gốc ngân sách tham chiếu để tính % report
+  allocationMode?: 'amount' | 'percent'; // 'amount': nhập & giữ cố định theo số tiền tuyệt đối; undefined/'percent': legacy
   
   rootGroups: BudgetTreeNode[];
   ratios?: BudgetRatio[]; // Keep this optional legacy field for backward compatibility/migration

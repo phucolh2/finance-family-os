@@ -287,18 +287,24 @@ export interface MultiChildTimelineInput {
 export function simulateMultiChildTimeline(
   input: MultiChildTimelineInput
 ): MultiChildYearlyPoint[] {
-  const validChildren = (input.children || []).filter(
-    (c) => Number.isFinite(c.birthYear) && Number.isFinite(c.birthMonth)
-  );
+  const validChildren = (input.children || [])
+    .filter((c) => Number.isFinite(c.birthYear) && Number.isFinite(c.birthMonth))
+    .slice(0, 12)
+    .map((c) => ({
+      ...c,
+      birthYear: Math.max(1990, Math.min(2100, Math.round(c.birthYear))),
+      birthMonth: Math.max(1, Math.min(12, Math.round(c.birthMonth))),
+    }));
   if (validChildren.length === 0) return [];
 
-  const maxAge = Math.max(18, safeNumber(input.maxAge, 22));
+  const maxAge = Math.max(18, Math.min(35, safeNumber(input.maxAge, 22)));
   const sortedChildren = [...validChildren].sort(
     (a, b) => a.birthYear * 12 + a.birthMonth - (b.birthYear * 12 + b.birthMonth)
   );
 
   const minBirthYear = Math.min(...sortedChildren.map((c) => c.birthYear));
-  const maxEndYear = Math.max(...sortedChildren.map((c) => c.birthYear + maxAge));
+  const rawMaxEndYear = Math.max(...sortedChildren.map((c) => c.birthYear + maxAge));
+  const maxEndYear = Math.min(rawMaxEndYear, minBirthYear + 80);
   const siblingFactor = Math.max(0.3, Math.min(1, 1 - safeNumber(input.secondChildDiscountPercent, 0) / 100));
 
   const shock = input.maternityShock;

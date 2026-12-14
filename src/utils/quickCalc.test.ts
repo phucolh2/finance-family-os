@@ -48,4 +48,14 @@ describe('quickCalc arithmetic & currency shorthand engine', () => {
     expect(divZero.ok).toBe(false);
     expect(divZero.error).toContain('0');
   });
+
+  it('guards against excessively long expressions and deep parenthesis nesting without crashing', () => {
+    const deepNested = '('.repeat(40) + '1 + 2' + ')'.repeat(40);
+    const deepRes = evaluateCalcExpression(deepNested, 'million');
+    expect(deepRes.ok).toBe(false);
+
+    const hugeExpr = '1+'.repeat(250) + '1';
+    const hugeRes = evaluateCalcExpression(hugeExpr, 'million');
+    expect(hugeRes.ok).toBe(false);
+  });
 });

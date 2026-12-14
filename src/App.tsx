@@ -9,16 +9,28 @@ import { Suspense, lazy } from 'react';
 
 const lazyWithRetry = (componentImport: () => Promise<any>) => {
   return lazy(async () => {
-    const pageHasAlreadyBeenForceRefreshed = JSON.parse(
-      window.sessionStorage.getItem('page-has-been-force-refreshed') || 'false'
-    );
+    let pageHasAlreadyBeenForceRefreshed = false;
+    try {
+      pageHasAlreadyBeenForceRefreshed =
+        window.sessionStorage.getItem('page-has-been-force-refreshed') === 'true';
+    } catch {
+      pageHasAlreadyBeenForceRefreshed = false;
+    }
     try {
       const component = await componentImport();
-      window.sessionStorage.setItem('page-has-been-force-refreshed', 'false');
+      try {
+        window.sessionStorage.setItem('page-has-been-force-refreshed', 'false');
+      } catch {
+        // ignore storage errors
+      }
       return component;
     } catch (error) {
       if (!pageHasAlreadyBeenForceRefreshed) {
-        window.sessionStorage.setItem('page-has-been-force-refreshed', 'true');
+        try {
+          window.sessionStorage.setItem('page-has-been-force-refreshed', 'true');
+        } catch {
+          // ignore storage errors
+        }
         window.location.reload();
         return new Promise(() => {}); // Prevent React from trying to render
       }

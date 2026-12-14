@@ -1,11 +1,144 @@
+import type { BudgetRatioScheduleItem, BudgetTreeNode } from '../types/budget';
+
 /**
- * Tiện ích quy đổi giữa "% tỷ lệ" và "số tiền (triệu VND / ngàn đồng)" cho màn hình Phân bổ ngân sách & nhập liệu.
+ * Tiện ích quy đổi giữa "số tiền tuyệt đối (triệu VND)" và "% tỷ lệ (report)" cho màn hình Phân bổ ngân sách & nhập liệu.
  *
- * Nguồn sự thật vẫn là `ratioPercent` (lưu trong BudgetTreeNode) hoặc `triệu VND` (trong AppState).
- * 1 triệu VND = 1,000 ngàn đồng (0.001 triệu = 1 ngàn đồng).
+ * Khi `allocationMode === 'amount'` (hoặc node có `fixedAmount`), `fixedAmount` (triệu VND) là nguồn sự thật cố định qua các tháng;
+ * `ratioPercent` chỉ mang tính chất báo cáo (report) và được tính động theo gốc thu nhập / ngân sách quan sát.
  */
 
 export type MoneyInputUnit = 'million' | 'thousand';
+
+/** Kiểm tra node có mang số tiền tuyệt đối hợp lệ không. */
+export const hasFixedAmount = (node?: Partial<BudgetTreeNode> | null): boolean =>
+  typeof node?.fixedAmount === 'number' && Number.isFinite(node.fixedAmount);
+
+/** Kiểm tra một cây ngân sách có bất kỳ node nào đã lưu số tiền tuyệt đối chưa. */
+export const treeHasFixedAmounts = (groups?: BudgetTreeNode[]): boolean => {
+  if (!Array.isArray(groups)) return false;
+  return groups.some(
+    (g) => hasFixedAmount(g) || (Array.isArray(g.children) && g.children.some((c) => hasFixedAmount(c)))
+  );
+};
+
+/** Kiểm tra một mốc ngân sách có đang chạy theo cơ chế Số tiền tuyệt đối hay không. */
+export const isAmountModeSchedule = (item?: Partial<BudgetRatioScheduleItem> | null): boolean => {
+  if (!item) return false;
+  if (item.allocationMode === 'amount') return true;
+  if (item.allocationMode === 'percent') return false;
+  return treeHasFixedAmounts(item.rootGroups);
+};
+
+/** Quy đổi % report (cho hiển thị không giới hạn cứng ở 100%). */
+export const computeReportPercent = (amount: number, reportDenominator: number): number => {
+  if (!Number.isFinite(amount) || !Number.isFinite(reportDenominator) || reportDenominator <= 0) return 0;
+  return Math.max(0, (amount / reportDenominator) * 100);
+};
+
+/**
+ * Lấy số tiền tuyệt đối của một node (không kiểm tra isActive để vẫn hiển thị giá trị đã nhập khi tạm tắt).
+ * - Nếu là node có fixedAmount: trả về trực tiếp fixedAmount.
+ * - Nếu là nhóm cha chưa có fixedAmount trực tiếp nhưng có con: tổng active children (nếu con có fixedAmount).
+ * - Fallback legacy: quy đổi từ `ratioPercent` trên `fallbackBase`.
+ */
+export const resolveDisplayNodeAmount = (node: BudgetTreeNode, fallbackBase = 0): number => {
+  if (hasFixedAmount(node)) {
+    return Math.max(0, roundMillion(node.fixedAmount as number));
+  }
+  if (Array.isArray(node.children) && node.children.length > 0 && node.children.some((c) => hasFixedAmount(c))) {
+    const sum = node.children
+      .filter((c) => c.isActive)
+      .reduce((acc, c) => acc + resolveDisplayNodeAmount(c, fallbackBase), 0);
+    return roundMillion(sum);
+  }
+  return roundMillion(percentToAmount(node.ratioPercent ?? 0, fallbackBase));
+};
+
+/** Lấy số tiền hiệu lực của một node đang bật (trả về 0 nếu isActive === false). */
+export const resolveActiveNodeAmount = (node: BudgetTreeNode, fallbackBase = 0): number => {
+  if (!node.isActive) return 0;
+  if (Array.isArray(node.children) && node.children.length > 0) {
+    const activeChildren = node.children.filter((c) => c.isActive);
+    if (activeChildren.length > 0) {
+      if (hasFixedAmount(node) || activeChildren.some((c) => hasFixedAmount(c))) {
+        const sum = activeChildren.reduce((acc, c) => acc + resolveActiveNodeAmount(c, fallbackBase), 0);
+        return roundMillion(sum);
+      }
+    }
+  }
+  if (hasFixedAmount(node)) {
+    return Math.max(0, roundMillion(node.fixedAmount as number));
+  }
+  return roundMillion(percentToAmount(node.ratioPercent ?? 0, fallbackBase));
+};
+
+/** Tổng số tiền đã phân bổ qua các nhóm chính đang bật. */
+export const sumActiveGroupsAmount = (groups: BudgetTreeNode[], fallbackBase = 0): number => {
+  if (!Array.isArray(groups)) return 0;
+  return roundMillion(
+    groups.filter((g) => g.isActive).reduce((sum, g) => sum + resolveActiveNodeAmount(g, fallbackBase), 0)
+  );
+};
+
+/**
+ * Chuyển đổi cây ngân sách (kể cả legacy `%`) sang cây Số tiền tuyệt đối (`fixedAmount`),
+ * neo theo `anchorBase` (mặc định giữ nguyên tổng nhóm và danh mục con chính xác tới 3 số lẻ triệu).
+ */
+export const convertTreeToAmountMode = (groups: BudgetTreeNode[], anchorBase: number): BudgetTreeNode[] => {
+  const safeBase = isValidBase(anchorBase) ? anchorBase : 0;
+  const cloned = JSON.parse(JSON.stringify(groups || [])) as BudgetTreeNode[];
+
+  const convertNode = (node: BudgetTreeNode): BudgetTreeNode => {
+    if (Array.isArray(node.children) && node.children.length > 0) {
+      const convertedChildren = node.children.map(convertNode);
+      const activeChildren = convertedChildren.filter((c) => c.isActive);
+      const childrenAmountSum =
+        activeChildren.length > 0
+          ? roundMillion(activeChildren.reduce((s, c) => s + (c.fixedAmount ?? 0), 0))
+          : hasFixedAmount(node)
+            ? roundMillion(Math.max(0, node.fixedAmount as number))
+            : roundMillion(percentToAmount(node.ratioPercent ?? 0, safeBase));
+      return {
+        ...node,
+        fixedAmount: childrenAmountSum,
+        children: convertedChildren,
+      };
+    }
+
+    const leafAmt = hasFixedAmount(node)
+      ? roundMillion(Math.max(0, node.fixedAmount as number))
+      : roundMillion(percentToAmount(node.ratioPercent ?? 0, safeBase));
+
+    return {
+      ...node,
+      fixedAmount: leafAmt,
+    };
+  };
+
+  return cloned.map(convertNode);
+};
+
+/**
+ * Cập nhật lại trường `ratioPercent` trên cây chỉ để phục vụ report/chart tương thích ngược,
+ * tuyệt đối KHÔNG làm thay đổi `fixedAmount`.
+ */
+export const syncTreeReportRatios = (groups: BudgetTreeNode[], reportBase: number): BudgetTreeNode[] => {
+  const totalFixed = sumActiveGroupsAmount(groups, reportBase);
+  const denom = isValidBase(reportBase) ? reportBase : totalFixed;
+
+  const syncNode = (node: BudgetTreeNode): BudgetTreeNode => {
+    const amt = resolveDisplayNodeAmount(node, denom);
+    const pct = denom > 0 ? computeReportPercent(amt, denom) : 0;
+    return {
+      ...node,
+      fixedAmount: amt,
+      ratioPercent: Math.round(pct * 10000) / 10000,
+      children: Array.isArray(node.children) ? node.children.map(syncNode) : node.children,
+    };
+  };
+
+  return (groups || []).map(syncNode);
+};
 
 /** Làm tròn 2 chữ số thập phân (0,01% ~ 0,008 triệu ở gốc 80 triệu). */
 export const roundRatio = (value: number): number => {

@@ -158,5 +158,81 @@ describe('budgetEngine', () => {
        expect(result.warnings.some(w => w.includes('khác biệt so với mức chuẩn 100%'))).toBe(true);
        expect(result.warnings.some(w => w.includes('lệch so với tỷ lệ nhóm cha'))).toBe(true);
     });
+
+    it('keeps fixed amounts constant across months when income or allocationBaseAmount increases, computing % for report only', () => {
+      const fixedTree: BudgetTreeNode[] = [
+        {
+          id: 'g_needs',
+          parentId: null,
+          level: 0,
+          nodeType: 'group',
+          groupId: 'needs',
+          name: 'Chi tiêu cần thiết',
+          ratioPercent: 53.82,
+          fixedAmount: 29.603,
+          isActive: true,
+          sortOrder: 1,
+          classification: 'expense',
+        },
+        {
+          id: 'g_love',
+          parentId: null,
+          level: 0,
+          nodeType: 'group',
+          groupId: 'love',
+          name: 'Kết nối & Yêu thương',
+          ratioPercent: 13.81,
+          fixedAmount: 7.594,
+          isActive: true,
+          sortOrder: 2,
+          classification: 'expense',
+        },
+        {
+          id: 'g_wants',
+          parentId: null,
+          level: 0,
+          nodeType: 'group',
+          groupId: 'wants',
+          name: 'Chi phí không cần thiết',
+          ratioPercent: 25.87,
+          fixedAmount: 14.231,
+          isActive: true,
+          sortOrder: 3,
+          classification: 'expense',
+        },
+      ];
+
+      const schedule: BudgetRatioScheduleItem[] = [
+        {
+          id: 'fixed_1',
+          effectiveMonth: 1,
+          effectiveYear: 2026,
+          allocationMode: 'amount',
+          allocationBaseAmount: 80, // Increased budget ceiling
+          rootGroups: fixedTree,
+        },
+      ];
+
+      const resAt55 = calculateBudget({
+        period: mockPeriod,
+        incomeMonthly: 55,
+        budgetSchedule: schedule,
+      });
+      expect(resAt55.totalAllocatedMonthly).toBeCloseTo(51.428, 3);
+      expect(resAt55.freeCashflowMonthly).toBeCloseTo(3.572, 3);
+      expect(resAt55.warnings).toHaveLength(0);
+
+      // Next month income rises to 100 triệu -> allocated amounts remain fixed!
+      const resAt100 = calculateBudget({
+        period: { ...mockPeriod, month: 2 },
+        incomeMonthly: 100,
+        budgetSchedule: schedule,
+      });
+      expect(resAt100.totalAllocatedMonthly).toBeCloseTo(51.428, 3);
+      expect(resAt100.categories[0].amountMonthly).toBe(29.603);
+      expect(resAt100.categories[0].ratioPercent).toBeCloseTo(29.603, 3); // report % of 100
+      expect(resAt100.freeCashflowMonthly).toBeCloseTo(48.572, 3);
+      expect(resAt100.warnings).toHaveLength(0);
+    });
   });
 });

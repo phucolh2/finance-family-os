@@ -136,11 +136,11 @@ export function generateResolvedMonthlyDb(
         return acc;
       }, {}),
       budgetAmounts: Object.keys(amounts).reduce<Record<string, number>>((acc, key) => {
-        acc[key] = Math.round(amounts[key] * 100) / 100;
+        acc[key] = Math.round(amounts[key] * 1000) / 1000;
         return acc;
       }, {}),
       budgetAmountsByCategory: Object.keys(budgetAmountsByCategory).reduce<Record<string, number>>((acc, key) => {
-        acc[key] = Math.round(budgetAmountsByCategory[key] * 100) / 100;
+        acc[key] = Math.round(budgetAmountsByCategory[key] * 1000) / 1000;
         return acc;
       }, {}),
     };

@@ -81,6 +81,7 @@ const ShareModalBody: React.FC<ShareModalInnerProps> = ({
 
   const posterRef = useRef<HTMLDivElement | null>(null);
   const feedbackTimerRef = useRef<number | null>(null);
+  const captureGenRef = useRef(0);
 
   const digest = useMemo(
     () => computeMonthlyDigestMetrics(state, selectedPeriodKey),
@@ -110,6 +111,7 @@ const ShareModalBody: React.FC<ShareModalInnerProps> = ({
 
   const runCapture = useCallback(
     async (targetMode: ShareMode): Promise<CaptureResult | null> => {
+      const gen = ++captureGenRef.current;
       setIsCapturing(true);
       setCaptureError(null);
       try {
@@ -130,30 +132,39 @@ const ShareModalBody: React.FC<ShareModalInnerProps> = ({
         const res = await captureElementToPngBlob(el, {
           backgroundColor: targetMode === 'couple_card' ? '#fffaf2' : '#faf7f2',
         });
+        if (captureGenRef.current !== gen) return null;
         setCaptureResult(res);
         return res;
       } catch (err: unknown) {
+        if (captureGenRef.current !== gen) return null;
         const msg = err instanceof Error ? err.message : 'Lỗi khi chụp màn hình.';
         setCaptureError(msg);
         return null;
       } finally {
-        setIsCapturing(false);
+        if (captureGenRef.current === gen) {
+          setIsCapturing(false);
+        }
       }
     },
     [options.targetSelector]
   );
 
+  const cardCaptureSignature = mode === 'couple_card' ? `${hideNetWorth}|${note}` : 'screen';
+
   // Pre-capture ảnh sẵn trong nền để khi bấm nút Chia sẻ / Copy trên iOS Safari & Chrome giữ nguyên user gesture
   useEffect(() => {
-    if (!isOpen) return;
-    const delay = mode === 'couple_card' ? 250 : 120;
+    if (!isOpen) {
+      captureGenRef.current += 1;
+      return;
+    }
+    const delay = mode === 'couple_card' ? 450 : 200;
     const timer = window.setTimeout(() => {
       void runCapture(mode);
     }, delay);
     return () => {
       window.clearTimeout(timer);
     };
-  }, [isOpen, mode, hideNetWorth, note, runCapture]);
+  }, [isOpen, mode, cardCaptureSignature, runCapture]);
 
   const filename = useMemo(() => {
     const base =

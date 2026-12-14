@@ -21,7 +21,18 @@ import { MoMDeltaBadge } from '../components/ui/MoMDeltaBadge';
 import { SmartAllocationAdvisorModal } from '../components/ui/SmartAllocationAdvisorModal';
 import { createAdvisorSnapshot } from '../engines/SmartAllocationAdvisor';
 import { runProjection } from '../engines/projectionEngine';
-import { isValidBase, roundRatio } from '../utils/budgetAmount';
+import {
+  computeReportPercent,
+  convertTreeToAmountMode,
+  isAmountModeSchedule,
+  isValidBase,
+  resolveActiveNodeAmount,
+  resolveDisplayNodeAmount,
+  roundMillion,
+  roundRatio,
+  sumActiveGroupsAmount,
+  syncTreeReportRatios,
+} from '../utils/budgetAmount';
 import { formatTableMoneyVNDMillion } from '../utils/format';
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
 import type { DragEndEvent } from '@dnd-kit/core';
@@ -107,17 +118,66 @@ export const BudgetHistory: React.FC = () => {
     : activeVersionKey;
   const activeDbItem = state.resolvedMonthlyDbMap?.[previewPeriodKey];
   const actualIncome = activeDbItem ? activeDbItem.income : 80;
+  const activeVersionDbIncome = state.resolvedMonthlyDbMap?.[activeVersionKey]?.income ?? actualIncome;
+  const activeVersionAnchorBase =
+    activeVersion?.allocationBaseAmount && activeVersion.allocationBaseAmount > 0
+      ? activeVersion.allocationBaseAmount
+      : activeVersionDbIncome;
   const allocationBase = activeVersion?.allocationBaseAmount && activeVersion.allocationBaseAmount > 0 
     ? activeVersion.allocationBaseAmount 
     : actualIncome;
 
-  // Mặc định luôn nhập theo Số tiền (triệu) khi có gốc phân bổ hợp lệ;
-  // dữ liệu bên dưới vẫn giữ nguyên cấu trúc ratioPercent trong engine.
+  // Mọi thao tác nhập liệu dùng Số tiền tuyệt đối (triệu VND); % chỉ dùng để tính Report.
   const liveBase = typeof editBaseAmount === 'number' && editBaseAmount > 0 ? editBaseAmount : actualIncome;
-  const canUseAmountMode = isValidBase(liveBase);
-  const effectiveInputMode: 'percent' | 'amount' = canUseAmountMode ? 'amount' : 'percent';
-  const isBaseFromIncome = !(typeof editBaseAmount === 'number' && editBaseAmount > 0);
+  const hasReportBase = isValidBase(liveBase);
+  const isCustomBudgetCap = typeof editBaseAmount === 'number' && editBaseAmount > 0;
   const [formError, setFormError] = useState<string | null>(null);
+
+  // Preceding milestone as absolute-amount reference for the active edited version
+  const activeVersionIdx = activeVersion ? sortedHistory.findIndex(v => v.id === activeVersion.id) : -1;
+  const prevMilestone = activeVersionIdx > 0 ? sortedHistory[activeVersionIdx - 1] : null;
+  const prevMilestoneRefMap: Record<string, number> = (() => {
+    const map: Record<string, number> = {};
+    if (!prevMilestone) return map;
+    const prevKey = `${prevMilestone.effectiveYear}-${String(prevMilestone.effectiveMonth).padStart(2, '0')}`;
+    const prevIncome = state.resolvedMonthlyDbMap?.[prevKey]?.income ?? actualIncome;
+    const prevAnchor =
+      prevMilestone.allocationBaseAmount && prevMilestone.allocationBaseAmount > 0
+        ? prevMilestone.allocationBaseAmount
+        : prevIncome;
+    const prevGroupsRaw =
+      prevMilestone.rootGroups && prevMilestone.rootGroups.length > 0
+        ? prevMilestone.rootGroups
+        : prevMilestone.ratios && prevMilestone.ratios.length > 0
+          ? rebuildTreeFromFlatRatios(prevMilestone.ratios)
+          : [];
+    const prevNormalized = convertTreeToAmountMode(prevGroupsRaw, prevAnchor);
+    const indexNodes = (nodes: BudgetTreeNode[]) => {
+      nodes.forEach((n) => {
+        map[n.id] = resolveDisplayNodeAmount(n, prevAnchor);
+        if (n.children) indexNodes(n.children);
+      });
+    };
+    indexNodes(prevNormalized);
+    return map;
+  })();
+  const prevMilestoneTotal = prevMilestone
+    ? (() => {
+        const prevKey = `${prevMilestone.effectiveYear}-${String(prevMilestone.effectiveMonth).padStart(2, '0')}`;
+        const prevIncome = state.resolvedMonthlyDbMap?.[prevKey]?.income ?? actualIncome;
+        const prevAnchor =
+          prevMilestone.allocationBaseAmount && prevMilestone.allocationBaseAmount > 0
+            ? prevMilestone.allocationBaseAmount
+            : prevIncome;
+        const prevGroupsRaw =
+          prevMilestone.rootGroups && prevMilestone.rootGroups.length > 0
+            ? prevMilestone.rootGroups
+            : prevMilestone.ratios && prevMilestone.ratios.length > 0
+              ? rebuildTreeFromFlatRatios(prevMilestone.ratios)
+              : [];
+        return sumActiveGroupsAmount(convertTreeToAmountMode(prevGroupsRaw, prevAnchor), prevAnchor);
+      })()
+    : 0;
 
   // New version creator state
   const [isCreatingNew, setIsCreatingNew] = useState(false);
@@ -170,6 +230,7 @@ export const BudgetHistory: React.FC = () => {
   };
 
   const handleApplyAiRatiosToEditor = (_targetRatios: Record<string, number>) => {
+    const baseForAi = hasReportBase ? liveBase : 80;
     const nextGroups = rootGroups.map(group => {
       const gName = group.name.toLowerCase();
       const gId = (group.groupId || '').toLowerCase();
@@ -193,8 +254,10 @@ export const BudgetHistory: React.FC = () => {
         r = 41.0;
       }
 
+      const nextAmt = roundMillion((baseForAi * r) / 100);
       return {
         ...group,
+        fixedAmount: nextAmt,
         ratioPercent: r
       };
     });
@@ -212,26 +275,25 @@ export const BudgetHistory: React.FC = () => {
     group_health_growth: true,
   });
 
-  // Sync workspace state when active version changes
+  // Sync workspace state when active version changes (converting legacy % items to fixedAmount anchored to their own milestone base)
   useEffect(() => {
     if (activeVersion) {
       setEditMonth(activeVersion.effectiveMonth);
       setEditYear(activeVersion.effectiveYear);
       setEditNote(activeVersion.note || '');
       setEditBaseAmount(activeVersion.allocationBaseAmount || '');
-      
-      if (activeVersion.rootGroups && activeVersion.rootGroups.length > 0) {
-        setRootGroups(JSON.parse(JSON.stringify(activeVersion.rootGroups)));
-      } else if (activeVersion.ratios && activeVersion.ratios.length > 0) {
-        setRootGroups(rebuildTreeFromFlatRatios(activeVersion.ratios));
-      } else {
-        setRootGroups(JSON.parse(JSON.stringify(DEFAULT_BUDGET_TREE)));
-      }
+
+      const rawTree =
+        activeVersion.rootGroups && activeVersion.rootGroups.length > 0
+          ? activeVersion.rootGroups
+          : activeVersion.ratios && activeVersion.ratios.length > 0
+            ? rebuildTreeFromFlatRatios(activeVersion.ratios)
+            : DEFAULT_BUDGET_TREE;
+
+      setRootGroups(convertTreeToAmountMode(rawTree, activeVersionAnchorBase));
       setFormError(null);
     }
   }, [activeVersion?.id]);
-
-
 
   const handleAddRootGroup = () => {
     const newGroup: BudgetTreeNode = {
@@ -242,6 +304,7 @@ export const BudgetHistory: React.FC = () => {
       groupId: `custom_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`,
       name: 'Nhóm phân bổ mới',
       ratioPercent: 0,
+      fixedAmount: 0,
       isActive: true,
       sortOrder: rootGroups.length + 1,
       classification: 'expense',
@@ -263,58 +326,50 @@ export const BudgetHistory: React.FC = () => {
       return nodes.map((node) => {
         if (node.id === id) {
           const updatedNode = { ...node, ...fields };
-          const parentRatio = fields.ratioPercent;
-          
-          if (node.nodeType === 'group' && parentRatio !== undefined && node.children && node.children.length > 0) {
+          const parentFixed = fields.fixedAmount;
+
+          if (node.nodeType === 'group' && parentFixed !== undefined && node.children && node.children.length > 0) {
             const activeChildren = node.children.filter(c => c.isActive);
-            const originalChildrenSum = activeChildren.reduce((sum, c) => sum + c.ratioPercent, 0);
-            
-            if (originalChildrenSum > 0) {
-              updatedNode.children = node.children.map((child) => {
-                if (!child.isActive) return child;
-                
-                const scaled = (child.ratioPercent / originalChildrenSum) * parentRatio;
-                
-                return {
-                  ...child,
-                  ratioPercent: scaled,
-                };
-              });
-              
-              if (updatedNode.children.length > 0) {
-                const activeChildrenUpdated = updatedNode.children.filter(c => c.isActive);
-                if (activeChildrenUpdated.length > 0) {
-                  const newChildrenSumWithoutLast = activeChildrenUpdated
-                    .slice(0, -1)
-                    .reduce((sum, c) => sum + c.ratioPercent, 0);
-                  
-                  const targetLastRatio = Math.max(0, parentRatio - newChildrenSumWithoutLast);
-                  
-                  let activeCount = 0;
-                  updatedNode.children = updatedNode.children.map(c => {
-                    if (!c.isActive) return c;
-                    activeCount++;
-                    if (activeCount === activeChildrenUpdated.length) {
-                      return { ...c, ratioPercent: targetLastRatio };
-                    }
-                    return c;
-                  });
-                }
-              }
-            } else {
-              const activeCount = activeChildren.length;
-              if (activeCount > 0) {
-                const equalShare = parentRatio / activeCount;
-                let remaining = parentRatio;
-                
-                updatedNode.children = node.children.map((child, idx) => {
+            if (activeChildren.length > 0) {
+              const originalChildrenSum = activeChildren.reduce(
+                (sum, c) => sum + resolveDisplayNodeAmount(c, liveBase),
+                0
+              );
+
+              if (originalChildrenSum > 0) {
+                let runningSum = 0;
+                let seenActive = 0;
+                updatedNode.children = node.children.map((child) => {
                   if (!child.isActive) return child;
-                  const isLastActive = idx === node.children!.map(c => c.isActive).lastIndexOf(true);
-                  const share = isLastActive ? Math.max(0, remaining) : equalShare;
-                  remaining -= share;
+                  seenActive += 1;
+                  const childCurr = resolveDisplayNodeAmount(child, liveBase);
+                  const nextChildAmt =
+                    seenActive === activeChildren.length
+                      ? Math.max(0, roundMillion(parentFixed - runningSum))
+                      : roundMillion((childCurr / originalChildrenSum) * parentFixed);
+                  runningSum += nextChildAmt;
                   return {
                     ...child,
-                    ratioPercent: share,
+                    fixedAmount: nextChildAmt,
+                    ratioPercent: hasReportBase ? computeReportPercent(nextChildAmt, liveBase) : child.ratioPercent,
+                  };
+                });
+              } else {
+                const equalShare = roundMillion(parentFixed / activeChildren.length);
+                let runningSum = 0;
+                let seenActive = 0;
+                updatedNode.children = node.children.map((child) => {
+                  if (!child.isActive) return child;
+                  seenActive += 1;
+                  const share =
+                    seenActive === activeChildren.length
+                      ? Math.max(0, roundMillion(parentFixed - runningSum))
+                      : equalShare;
+                  runningSum += share;
+                  return {
+                    ...child,
+                    fixedAmount: share,
+                    ratioPercent: hasReportBase ? computeReportPercent(share, liveBase) : child.ratioPercent,
                   };
                 });
               }
@@ -322,26 +377,34 @@ export const BudgetHistory: React.FC = () => {
           }
           return updatedNode;
         }
-        
+
         if (node.children && node.children.length > 0) {
           const updatedChildren = updateRecursive(node.children);
-          const hasRatioChange = node.children.some((c, idx) => c.ratioPercent !== updatedChildren[idx].ratioPercent || c.isActive !== updatedChildren[idx].isActive);
-          if (hasRatioChange && node.nodeType === 'group') {
+          const hasChildChange = node.children.some(
+            (c, idx) =>
+              c.fixedAmount !== updatedChildren[idx].fixedAmount ||
+              c.ratioPercent !== updatedChildren[idx].ratioPercent ||
+              c.isActive !== updatedChildren[idx].isActive
+          );
+          if (hasChildChange && node.nodeType === 'group') {
             const activeChildren = updatedChildren.filter(c => c.isActive);
-            const childrenSum = activeChildren.reduce((sum, c) => sum + c.ratioPercent, 0);
+            const childrenAmtSum = roundMillion(
+              activeChildren.reduce((sum, c) => sum + resolveDisplayNodeAmount(c, liveBase), 0)
+            );
             return {
               ...node,
               children: updatedChildren,
-              ratioPercent: childrenSum,
+              fixedAmount: childrenAmtSum,
+              ratioPercent: hasReportBase ? computeReportPercent(childrenAmtSum, liveBase) : node.ratioPercent,
             };
           }
-          
+
           return { ...node, children: updatedChildren };
         }
         return node;
       });
     };
-    
+
     setRootGroups(updateRecursive(rootGroups));
   };
 
@@ -406,10 +469,13 @@ export const BudgetHistory: React.FC = () => {
     const finalGroups = nextGroups.map((group) => {
       if (group.children && group.children.length > 0) {
         const activeChildren = group.children.filter((c) => c.isActive);
-        const childrenSum = activeChildren.reduce((sum, c) => sum + c.ratioPercent, 0);
+        const childrenAmtSum = roundMillion(
+          activeChildren.reduce((sum, c) => sum + resolveDisplayNodeAmount(c, liveBase), 0)
+        );
         return {
           ...group,
-          ratioPercent: childrenSum,
+          fixedAmount: childrenAmtSum,
+          ratioPercent: hasReportBase ? computeReportPercent(childrenAmtSum, liveBase) : group.ratioPercent,
         };
       }
       return group;
@@ -431,6 +497,7 @@ export const BudgetHistory: React.FC = () => {
             groupId: node.groupId,
             name: 'Hạng mục mới',
             ratioPercent: 0,
+            fixedAmount: 0,
             isActive: true,
             sortOrder: children.length + 1,
           };
@@ -465,20 +532,17 @@ export const BudgetHistory: React.FC = () => {
       return;
     }
 
-    const totalRatio = rootGroups.reduce((sum, g) => sum + (g.isActive ? g.ratioPercent : 0), 0);
-    if (Math.abs(totalRatio - 100) > 0.05) {
-      setFormError('Tổng tỷ lệ các nhóm chính phải bằng 100%.');
-      return;
-    }
-
+    const syncedGroups = syncTreeReportRatios(rootGroups, liveBase);
     updateBudgetScheduleItem({
       id: activeVersion.id,
       effectiveMonth: editMonth,
       effectiveYear: editYear,
       note: editNote,
       allocationBaseAmount: editBaseAmount === '' ? undefined : editBaseAmount,
-      rootGroups: rootGroups,
+      allocationMode: 'amount',
+      rootGroups: syncedGroups,
     });
+    setRootGroups(syncedGroups);
     setFormError(null);
   };
 
@@ -493,16 +557,43 @@ export const BudgetHistory: React.FC = () => {
       return;
     }
 
-    const templateTree = activeVersion?.rootGroups && activeVersion.rootGroups.length > 0
-      ? JSON.parse(JSON.stringify(activeVersion.rootGroups))
-      : JSON.parse(JSON.stringify(DEFAULT_BUDGET_TREE));
+    // Inherit exact entered absolute amounts from the latest milestone <= (newMonth/newYear) as reference for the new month
+    const priorVersions = sortedHistory.filter(
+      (item) => item.effectiveYear < newYear || (item.effectiveYear === newYear && item.effectiveMonth <= newMonth)
+    );
+    const refVersion = priorVersions.length > 0 ? priorVersions[priorVersions.length - 1] : activeVersion;
+    const refKey = refVersion ? `${refVersion.effectiveYear}-${String(refVersion.effectiveMonth).padStart(2, '0')}` : previewPeriodKey;
+    const refIncome = state.resolvedMonthlyDbMap?.[refKey]?.income ?? actualIncome;
+    const refAnchor =
+      refVersion?.allocationBaseAmount && refVersion.allocationBaseAmount > 0
+        ? refVersion.allocationBaseAmount
+        : refIncome;
+
+    const rawTemplate =
+      refVersion?.rootGroups && refVersion.rootGroups.length > 0
+        ? refVersion.rootGroups
+        : refVersion?.ratios && refVersion.ratios.length > 0
+          ? rebuildTreeFromFlatRatios(refVersion.ratios)
+          : DEFAULT_BUDGET_TREE;
+
+    // Preserves fixedAmount untouched even when budget/income increases in newYear/newMonth
+    const newMonthKey = `${newYear}-${String(newMonth).padStart(2, '0')}`;
+    const targetMonthIncome = state.resolvedMonthlyDbMap?.[newMonthKey]?.income ?? actualIncome;
+    const targetReportBase =
+      typeof newBaseAmount === 'number' && newBaseAmount > 0 ? newBaseAmount : targetMonthIncome;
+
+    const templateFixedTree = syncTreeReportRatios(
+      convertTreeToAmountMode(rawTemplate, refAnchor),
+      targetReportBase
+    );
 
     const newItem = {
       effectiveMonth: newMonth,
       effectiveYear: newYear,
       note: newNote,
       allocationBaseAmount: newBaseAmount === '' ? undefined : newBaseAmount,
-      rootGroups: templateTree,
+      allocationMode: 'amount' as const,
+      rootGroups: templateFixedTree,
     };
 
     addBudgetScheduleItem(newItem);
@@ -523,6 +614,7 @@ export const BudgetHistory: React.FC = () => {
   const currentTreeStr = JSON.stringify(rootGroups);
 
   const isDirty = activeVersion ? (
+    !isAmountModeSchedule(activeVersion) ||
     editMonth !== activeVersion.effectiveMonth ||
     editYear !== activeVersion.effectiveYear ||
     editNote !== (activeVersion.note || '') ||
@@ -530,7 +622,9 @@ export const BudgetHistory: React.FC = () => {
     currentTreeStr !== savedTreeStr
   ) : false;
 
-  const totalRatio = rootGroups.reduce((sum, g) => sum + (g.isActive ? g.ratioPercent : 0), 0);
+  const totalAllocatedAmount = sumActiveGroupsAmount(rootGroups, liveBase);
+  const totalReportPercent = hasReportBase ? computeReportPercent(totalAllocatedAmount, liveBase) : 0;
+  const remainingUnallocated = roundMillion(liveBase - totalAllocatedAmount);
 
 
 
@@ -567,7 +661,7 @@ export const BudgetHistory: React.FC = () => {
               workspaceTab === 'editor' ? 'bg-family-accent text-white shadow-2xs' : 'text-family-textMuted hover:text-family-text'
             }`}
           >
-            <Sliders className="w-3.5 h-3.5 shrink-0" /> 2. Biên tập Cây tỷ lệ
+            <Sliders className="w-3.5 h-3.5 shrink-0" /> 2. Biên tập Ngân sách
           </button>
         </div>
       </div>
@@ -580,7 +674,7 @@ export const BudgetHistory: React.FC = () => {
           <CardHeader>
             <CardTitle>Thêm cột mốc ngân sách lịch sử</CardTitle>
             <CardDescription>
-              Tạo mốc mới. Cấu trúc cây con sẽ được sao chép tự động từ phiên bản mốc đang được chọn.
+              Tạo mốc mới. Số tiền từng hạng mục sẽ lấy nguyên theo mốc trước làm tham chiếu, không tự phình to dù thu nhập/ngân sách tăng.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -638,22 +732,35 @@ export const BudgetHistory: React.FC = () => {
 
       {/* TAB 1: PURE FULL-WIDTH BI VISUALIZATION CENTER */}
       {workspaceTab === 'charts' && (() => {
-        const calcAmounts = (groups: BudgetTreeNode[], base: number) => ({
-          expenseAmt: groups
-            .filter(g => g.isActive && g.classification === 'expense')
-            .reduce((sum, g) => sum + (g.ratioPercent / 100) * base, 0),
-          investmentAmt: groups
-            .filter(g => g.isActive && g.classification === 'investment')
-            .reduce((sum, g) => sum + (g.ratioPercent / 100) * base, 0),
-          savingsAmt: groups
-            .filter(g => g.isActive && g.classification === 'savings')
-            .reduce((sum, g) => sum + (g.ratioPercent / 100) * base, 0),
-          reserveAmt: groups
-            .filter(g => g.isActive && (g.classification === 'debt_reserve' || !g.classification))
-            .reduce((sum, g) => sum + (g.ratioPercent / 100) * base, 0),
-        });
+        const isChartVersionAmountMode = isAmountModeSchedule(activeVersion);
+        const calcAmounts = (groups: BudgetTreeNode[], base: number) => {
+          const getAmt = (g: BudgetTreeNode) =>
+            isChartVersionAmountMode
+              ? resolveActiveNodeAmount(g, base)
+              : (g.ratioPercent / 100) * base;
+          return {
+            expenseAmt: groups
+              .filter(g => g.isActive && g.classification === 'expense')
+              .reduce((sum, g) => sum + getAmt(g), 0),
+            investmentAmt: groups
+              .filter(g => g.isActive && g.classification === 'investment')
+              .reduce((sum, g) => sum + getAmt(g), 0),
+            savingsAmt: groups
+              .filter(g => g.isActive && g.classification === 'savings')
+              .reduce((sum, g) => sum + getAmt(g), 0),
+            reserveAmt: groups
+              .filter(g => g.isActive && (g.classification === 'debt_reserve' || !g.classification))
+              .reduce((sum, g) => sum + getAmt(g), 0),
+          };
+        };
 
-        const { expenseAmt, investmentAmt, savingsAmt, reserveAmt } = calcAmounts(rootGroups, allocationBase);
+        const chartGroups =
+          activeVersion?.rootGroups && activeVersion.rootGroups.length > 0
+            ? activeVersion.rootGroups
+            : rootGroups;
+        const chartBase = isChartVersionAmountMode ? actualIncome : allocationBase;
+        const { expenseAmt, investmentAmt, savingsAmt, reserveAmt } = calcAmounts(chartGroups, chartBase);
+        const chartAllocatedTotal = roundMillion(expenseAmt + investmentAmt + savingsAmt + reserveAmt);
 
         // Previous month (T-1) comparison resolved from observed/preview period
         const [curY, curM] = previewPeriodKey.split('-').map(Number);
@@ -686,10 +793,16 @@ export const BudgetHistory: React.FC = () => {
             prevVersion?.allocationBaseAmount && prevVersion.allocationBaseAmount > 0
               ? prevVersion.allocationBaseAmount
               : prevIncome;
+          const prevAmtMode = isAmountModeSchedule(prevVersion);
+          const calcPrevAmt = (g: BudgetTreeNode) =>
+            prevAmtMode ? resolveActiveNodeAmount(g, prevBase) : (g.ratioPercent / 100) * prevBase;
           prevComparison = {
             income: prevIncome,
             base: prevBase,
-            ...calcAmounts(prevGroups, prevBase),
+            expenseAmt: prevGroups.filter(g => g.isActive && g.classification === 'expense').reduce((s, g) => s + calcPrevAmt(g), 0),
+            investmentAmt: prevGroups.filter(g => g.isActive && g.classification === 'investment').reduce((s, g) => s + calcPrevAmt(g), 0),
+            savingsAmt: prevGroups.filter(g => g.isActive && g.classification === 'savings').reduce((s, g) => s + calcPrevAmt(g), 0),
+            reserveAmt: prevGroups.filter(g => g.isActive && (g.classification === 'debt_reserve' || !g.classification)).reduce((s, g) => s + calcPrevAmt(g), 0),
           };
         }
 
@@ -707,7 +820,9 @@ export const BudgetHistory: React.FC = () => {
                 </div>
                 {workspaceTab === 'charts' && effectiveObservedKey && activeVersion && previewPeriodKey !== activeVersionKey ? (
                   <p className="text-[11px] text-family-textMuted mt-0.5">
-                    Kế thừa cơ cấu tỷ lệ từ mốc <strong>Tháng {activeVersion.effectiveMonth}/{activeVersion.effectiveYear}</strong> ({activeVersion.note || 'Không có ghi chú'}).
+                    {isChartVersionAmountMode
+                      ? `Tham chiếu số tiền cố định từ mốc Tháng ${activeVersion.effectiveMonth}/${activeVersion.effectiveYear} (${formatTableMoneyVNDMillion(chartAllocatedTotal)} — không tự tăng khi thu nhập tăng).`
+                      : `Kế thừa cơ cấu tỷ lệ từ mốc Tháng ${activeVersion.effectiveMonth}/${activeVersion.effectiveYear} (${activeVersion.note || 'Không có ghi chú'}).`}
                   </p>
                 ) : (
                   <p className="text-[11px] text-family-textMuted mt-0.5">{activeVersion?.note || 'Không có ghi chú'}</p>
@@ -826,7 +941,7 @@ export const BudgetHistory: React.FC = () => {
                   <CardDescription className="text-xs">Tỷ trọng Chi phí vs Đầu tư vs Tiết kiệm</CardDescription>
                 </CardHeader>
                 <CardContent className="min-h-[256px] pt-3">
-                  <BudgetDonutChart rootGroups={rootGroups} income={allocationBase} />
+                  <BudgetDonutChart rootGroups={chartGroups} income={chartBase} />
                 </CardContent>
               </Card>
               
@@ -834,12 +949,12 @@ export const BudgetHistory: React.FC = () => {
                 <CardHeader className="pb-2 border-b border-family-accent/5">
                   <CardTitle className="text-sm uppercase tracking-wide flex items-center gap-1.5">
                     <span>Sức Khỏe Ngân Sách</span>
-                    <HelpTooltip text="Biểu đồ Radar đối chiếu cấu trúc ngân sách gia đình hiện tại với quy tắc tham chiếu 50/30/20 để nhận diện nhóm cần cân đối." />
+                    <HelpTooltip text="Biểu đồ Radar đối chiếu tỷ lệ % report của ngân sách hiện tại với quy tắc tham chiếu 50/30/20 dựa trên thu nhập quan sát." />
                   </CardTitle>
-                  <CardDescription className="text-xs">Thực tế so với Chuẩn 50/30/20</CardDescription>
+                  <CardDescription className="text-xs">Tỷ lệ Report so với Chuẩn 50/30/20</CardDescription>
                 </CardHeader>
                 <CardContent className="h-64 pt-4">
-                  <BudgetRadarChart rootGroups={rootGroups} />
+                  <BudgetRadarChart rootGroups={chartGroups} income={chartBase} />
                 </CardContent>
               </Card>
             </div>
@@ -851,12 +966,12 @@ export const BudgetHistory: React.FC = () => {
                 <h4 className="font-bold text-sm text-family-text uppercase tracking-wide">
                   Chi tiết hạng mục phân bổ
                 </h4>
-                <p className="text-xs text-family-textMuted mt-0.5">Danh sách các khoản chi tiêu và tích lũy chi tiết</p>
+                <p className="text-xs text-family-textMuted mt-0.5">Số tiền cố định và tỷ lệ % quy đổi để report theo thu nhập tháng quan sát</p>
               </div>
             </div>
 
             <div className="bg-family-bgDark/20 rounded-xl p-4 shadow-inner">
-              <BudgetDetailedList rootGroups={rootGroups} income={allocationBase} />
+              <BudgetDetailedList rootGroups={chartGroups} income={chartBase} />
             </div>
           </Card>
 
@@ -933,10 +1048,12 @@ export const BudgetHistory: React.FC = () => {
               <div className="relative border-l-2 border-family-accent/25 ml-4 pl-4 space-y-5">
                 {sortedHistory.map((item) => {
                   const isSelected = item.id === selectedVersionId;
+                  const itemAmountMode = isAmountModeSchedule(item);
                   const hasTree = item.rootGroups && item.rootGroups.length > 0;
                   const childRatios = hasTree ? item.rootGroups : [];
                   const itemTotal = childRatios.reduce((sum, g) => sum + (g.isActive ? g.ratioPercent : 0), 0);
-                  const hasMismatch = Math.abs(itemTotal - 100) > 0.05;
+                  const hasMismatch = !itemAmountMode && Math.abs(itemTotal - 100) > 0.05;
+                  const itemFixedTotal = itemAmountMode ? sumActiveGroupsAmount(childRatios) : 0;
 
                   return (
                     <div key={item.id} className="relative group">
@@ -962,6 +1079,11 @@ export const BudgetHistory: React.FC = () => {
                         <div className="flex justify-between items-center gap-1.5">
                           <span className="text-xs font-bold text-family-text flex flex-wrap items-center gap-1">
                             Tháng {item.effectiveMonth}/{item.effectiveYear}
+                            {itemAmountMode && (
+                              <span className="text-[9px] text-emerald-700 bg-emerald-100/80 px-1.5 py-0.5 rounded font-bold">
+                                {formatTableMoneyVNDMillion(itemFixedTotal)}
+                              </span>
+                            )}
                             {item.status === 'cancelled' ? (
                               <span className="text-[10px] text-red-400 bg-red-400/10 px-1.5 py-0.5 rounded">Đã hủy</span>
                             ) : item.endYear ? (
@@ -971,7 +1093,7 @@ export const BudgetHistory: React.FC = () => {
                           
                           <div className="flex items-center gap-1.5 shrink-0">
                             {hasMismatch && (
-                              <span title="Tổng tỷ lệ lệch 100%" className="inline-flex items-center">
+                              <span title="Mốc cũ theo % (bấm Lưu để chuyển sang Số tiền cố định)" className="inline-flex items-center">
                                 <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
                               </span>
                             )}
@@ -982,8 +1104,7 @@ export const BudgetHistory: React.FC = () => {
                                   e.stopPropagation();
                                   handleSaveChanges();
                                 }}
-                                disabled={Math.abs(totalRatio - 100) > 0.05}
-                                className="p-1 rounded-md bg-family-accent text-white hover:bg-family-accent/80 transition disabled:opacity-50"
+                                className="p-1 rounded-md bg-family-accent text-white hover:bg-family-accent/80 transition cursor-pointer"
                                 title="Lưu thay đổi"
                               >
                                 <Save className="w-3 h-3" />
@@ -1031,7 +1152,7 @@ export const BudgetHistory: React.FC = () => {
                         Biên tập mốc: <span className="text-family-accent">Tháng {editMonth}/{editYear}</span>
                       </CardTitle>
                       <CardDescription>
-                        Điều chỉnh chi tiết ngày hiệu lực và tỷ lệ cơ cấu cây ngân sách.
+                        Nhập trực tiếp Số tiền tuyệt đối (triệu VND). Tỷ lệ % chỉ mang tính báo cáo và giữ nguyên số tiền làm tham chiếu tháng sau dù thu nhập/ngân sách tăng.
                       </CardDescription>
                     </div>
                     
@@ -1048,7 +1169,6 @@ export const BudgetHistory: React.FC = () => {
                         <Button 
                           onClick={handleSaveChanges} 
                           className="gap-2 self-start md:self-center text-xs h-9"
-                          disabled={Math.abs(totalRatio - 100) > 0.05}
                         >
                           <Save className="w-4 h-4" /> Lưu thay đổi của mốc
                         </Button>
@@ -1061,7 +1181,7 @@ export const BudgetHistory: React.FC = () => {
                     <Input
                       label={
                         <span className="flex items-center gap-1">
-                          Tháng hiệu lực <HelpTooltip text="Tháng bắt đầu áp dụng cấu trúc ngân sách này" />
+                          Tháng hiệu lực <HelpTooltip text="Tháng bắt đầu áp dụng bảng số tiền ngân sách này" />
                         </span>
                       }
                       placeholder="VD: 1"
@@ -1090,10 +1210,10 @@ export const BudgetHistory: React.FC = () => {
                     <Input
                       label={
                         <span className="flex items-center gap-1">
-                          Số tiền phân bổ <HelpTooltip text="Bỏ trống để dùng Toàn bộ thu nhập tháng (triệu VND, tối đa 3 số lẻ)" />
+                          Ngân sách / Gốc report <HelpTooltip text="Tùy chọn hạn mức để tính % report & dư chưa phân bổ (triệu VND). Khi con số này hoặc thu nhập tăng lên, số tiền từng hạng mục đã nhập vẫn giữ nguyên." />
                         </span>
                       }
-                      placeholder="Triệu VND"
+                      placeholder="Để trống = Thu nhập"
                       type="number"
                       step="any"
                       inputMode="decimal"
@@ -1110,34 +1230,42 @@ export const BudgetHistory: React.FC = () => {
                       <div className="flex items-center gap-1.5 flex-wrap">
                         <span className="text-[11px] sm:text-xs font-bold text-family-text flex items-center gap-1">
                           Nhập theo:
-                          <HelpTooltip text="Nhập trực tiếp theo Số tiền (triệu VND, hỗ trợ tối đa 3 chữ số thập phân, VD: 0.055 triệu = 55 ngàn). Hệ thống tự quy đổi sang tỷ lệ % để giữ nguyên cấu trúc dữ liệu engine." />
+                          <HelpTooltip text="Cơ chế Số tiền tuyệt đối (triệu VND, tối đa 3 số lẻ). Tỷ lệ % chỉ để report tham khảo. Các số đã nhập sẽ tự động giữ nguyên làm tham chiếu cho các tháng sau dù ngân sách/thu nhập tăng lên." />
                         </span>
                         <span className="px-2.5 py-1 rounded-lg bg-family-accent text-white text-[11px] font-bold shadow-2xs">
-                          {canUseAmountMode ? 'Số tiền (triệu)' : 'Tỷ lệ (%)'}
+                          Số tiền (triệu)
+                        </span>
+                        <span className="px-2 py-0.5 rounded-md bg-stone-100 text-family-textMuted text-[10px] font-semibold">
+                          % chỉ để report
                         </span>
                       </div>
 
-                      <div className="flex items-center gap-2 ml-auto">
-                        {canUseAmountMode ? (
+                      <div className="flex items-center gap-2 ml-auto flex-wrap">
+                        {hasReportBase ? (
                           <div className="text-[11px] sm:text-xs text-family-textMuted text-right leading-tight">
                             <span className="hidden md:inline">
-                              Gốc {isBaseFromIncome ? `T${editMonth}/${editYear}` : 'nhập'}:{' '}
+                              {isCustomBudgetCap ? 'Ngân sách' : `Thu nhập T${editMonth}/${editYear}`}:{' '}
                               <strong className="text-family-text">
                                 {formatTableMoneyVNDMillion(liveBase)}
                               </strong>{' '}
                               •{' '}
                             </span>
-                            <span className={`font-bold ${Math.abs(totalRatio - 100) <= 0.05 ? 'text-emerald-700' : 'text-amber-700'}`}>
-                              {formatTableMoneyVNDMillion((liveBase * totalRatio) / 100)}
+                            <span>Đã phân bổ: </span>
+                            <span className={`font-bold ${remainingUnallocated >= -0.01 ? 'text-family-text' : 'text-red-600'}`}>
+                              {formatTableMoneyVNDMillion(totalAllocatedAmount)}
                             </span>
                             <span className="text-family-textMuted">
-                              {' '}
-                              / {formatTableMoneyVNDMillion(liveBase)} ({roundRatio(totalRatio)}%)
+                              {' '}({roundRatio(totalReportPercent)}%)
                             </span>
+                            {remainingUnallocated > 0.005 && (
+                              <span className="ml-1.5 font-bold text-emerald-700">
+                                · Dư chưa phân bổ: +{formatTableMoneyVNDMillion(remainingUnallocated)}
+                              </span>
+                            )}
                           </div>
                         ) : (
-                          <div className="text-[11px] text-amber-600 font-medium">
-                            Chưa có gốc quy đổi
+                          <div className="text-[11px] text-family-textMuted font-semibold">
+                            Đã phân bổ: <strong className="text-family-text">{formatTableMoneyVNDMillion(totalAllocatedAmount)}</strong>
                           </div>
                         )}
 
@@ -1145,7 +1273,6 @@ export const BudgetHistory: React.FC = () => {
                           <Button
                             size="sm"
                             onClick={handleSaveChanges}
-                            disabled={Math.abs(totalRatio - 100) > 0.05}
                             className="h-7 px-2.5 text-[11px] shrink-0"
                           >
                             <Save className="w-3 h-3" /> Lưu
@@ -1157,26 +1284,40 @@ export const BudgetHistory: React.FC = () => {
                     <div className="h-1 w-full bg-family-bgDark rounded-full overflow-hidden">
                       <div
                         className={`h-full rounded-full transition-all duration-300 ${
-                          Math.abs(totalRatio - 100) <= 0.05
-                            ? 'bg-emerald-500'
-                            : totalRatio > 100
-                              ? 'bg-red-500'
+                          remainingUnallocated < -0.01
+                            ? 'bg-red-500'
+                            : Math.abs(remainingUnallocated) <= 0.05
+                              ? 'bg-emerald-500'
                               : 'bg-amber-500'
                         }`}
-                        style={{ width: `${Math.min(100, Math.max(0, totalRatio))}%` }}
+                        style={{ width: `${Math.min(100, Math.max(0, totalReportPercent))}%` }}
                       />
                     </div>
                   </div>
-                  {Math.abs(totalRatio - 100) > 0.05 && (
+
+                  {prevMilestone && (
+                    <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-stone-50/90 border border-stone-200/80 text-[11px] text-family-textMuted">
+                      <span>
+                        📌 <strong>Tham chiếu từ Tháng {prevMilestone.effectiveMonth}/{prevMilestone.effectiveYear}:</strong>{' '}
+                        tổng phân bổ cố định <strong>{formatTableMoneyVNDMillion(prevMilestoneTotal)}</strong> (giữ nguyên làm chuẩn khi ngân sách/thu nhập tăng).
+                      </span>
+                    </div>
+                  )}
+
+                  {!isAmountModeSchedule(activeVersion) && (
                     <WarningBox
-                      type="warning"
-                      message={
-                        effectiveInputMode === 'amount'
-                          ? `Tổng số tiền phân bổ của các nhóm chính hiện là ${formatTableMoneyVNDMillion((liveBase * totalRatio) / 100)} (${roundRatio(totalRatio)}%), khác so với gốc ${formatTableMoneyVNDMillion(liveBase)} (100%). Vui lòng chỉnh sửa để có thể Lưu mốc.`
-                          : `Tổng tỷ lệ phân bổ của các nhóm chính hiện tại là ${roundRatio(totalRatio)}%, khác biệt so với mức chuẩn 100%. Vui lòng chỉnh sửa để có thể Lưu mốc.`
-                      }
+                      type="info"
+                      message="Mốc này đang ở cấu trúc % cũ. Hệ thống đã quy đổi sang Số tiền tuyệt đối theo mốc gốc — hãy bấm Lưu để khóa số tiền cố định qua các tháng sau."
                     />
                   )}
+
+                  {hasReportBase && remainingUnallocated < -0.01 && (
+                    <WarningBox
+                      type="warning"
+                      message={`Tổng số tiền đã phân bổ (${formatTableMoneyVNDMillion(totalAllocatedAmount)}) đang vượt ${formatTableMoneyVNDMillion(Math.abs(remainingUnallocated))} so với thu nhập/ngân sách (${formatTableMoneyVNDMillion(liveBase)}). Khoản vượt sẽ tính là thâm hụt dòng tiền nếu không giảm bớt.`}
+                    />
+                  )}
+
                   <div className="space-y-3">
                     <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
                       <SortableContext items={rootGroups.map(g => g.id)} strategy={verticalListSortingStrategy}>
@@ -1192,8 +1333,9 @@ export const BudgetHistory: React.FC = () => {
                                 onAddChild={handleAddChild}
                                 isExpanded={isExpanded}
                                 onToggleExpand={() => { handleToggleExpand(group.id); }}
-                                inputMode={effectiveInputMode}
+                                inputMode="amount"
                                 allocationBase={liveBase}
+                                referenceAmount={prevMilestoneRefMap[group.id]}
                               />
                               {isExpanded && group.children && group.children.length > 0 && (
                                 <SortableContext items={childIds} strategy={verticalListSortingStrategy}>
@@ -1206,8 +1348,9 @@ export const BudgetHistory: React.FC = () => {
                                       onAddChild={handleAddChild}
                                       isExpanded={false}
                                       onToggleExpand={() => {}}
-                                      inputMode={effectiveInputMode}
+                                      inputMode="amount"
                                       allocationBase={liveBase}
+                                      referenceAmount={prevMilestoneRefMap[child.id]}
                                     />
                                   ))}
                                 </SortableContext>

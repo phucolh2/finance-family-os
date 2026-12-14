@@ -178,6 +178,8 @@ export const ChildCostEstimator: React.FC = () => {
   const isFirstMountRef = React.useRef(true);
   const isDirtyRef = React.useRef(false);
   const latestPayloadRef = React.useRef<Record<string, unknown>>({});
+  const updateToolConfigRef = React.useRef(updateToolConfig);
+  updateToolConfigRef.current = updateToolConfig;
 
   latestPayloadRef.current = {
     birthMonth: primaryChild.birthMonth,
@@ -195,7 +197,7 @@ export const ChildCostEstimator: React.FC = () => {
     tableView,
   };
 
-  // Persist strictly inside state.toolConfigs.childCostEstimator — flush pending change if navigating away within 400ms
+  // Persist strictly inside state.toolConfigs.childCostEstimator — flush pending change ONLY on real unmount
   React.useEffect(() => {
     if (isFirstMountRef.current) {
       isFirstMountRef.current = false;
@@ -204,7 +206,7 @@ export const ChildCostEstimator: React.FC = () => {
     isDirtyRef.current = true;
     const handler = setTimeout(() => {
       isDirtyRef.current = false;
-      updateToolConfig('childCostEstimator', latestPayloadRef.current);
+      updateToolConfigRef.current('childCostEstimator', latestPayloadRef.current);
     }, 400);
     return () => {
       clearTimeout(handler);
@@ -223,17 +225,16 @@ export const ChildCostEstimator: React.FC = () => {
     isEditingStages,
     chartView,
     tableView,
-    updateToolConfig,
   ]);
 
   React.useEffect(() => {
     return () => {
       if (isDirtyRef.current) {
         isDirtyRef.current = false;
-        updateToolConfig('childCostEstimator', latestPayloadRef.current);
+        updateToolConfigRef.current('childCostEstimator', latestPayloadRef.current);
       }
     };
-  }, [updateToolConfig]);
+  }, []);
 
   const handleSelectLifestyle = (nextLifestyle: ChildLifestyle) => {
     setLifestyle(nextLifestyle);

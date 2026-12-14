@@ -84,4 +84,55 @@ describe('ChildCostEstimator', () => {
     fireEvent.click(screen.getByRole('button', { name: /Chi tiết 1 bé \(0–22t\)/i }));
     expect(screen.getByText('Đồ dùng')).toBeInTheDocument();
   });
+
+  it('never enters an infinite update loop when context updateToolConfig changes identity across renders, and flushes pending edits only on unmount', () => {
+    const unstableSpy = vi.fn();
+    let version = 0;
+    const makeCtx = () => {
+      version += 1;
+      const v = version;
+      return {
+        state: {
+          profile: DEFAULT_FAMILY_PROFILE,
+          incomeSchedule: DEFAULT_INCOME_SCHEDULE,
+          budgetSchedule: DEFAULT_BUDGET_SCHEDULE,
+          expenseSchedule: [],
+          lifeEvents: [],
+          assets: DEFAULT_ASSETS,
+          assumptions: DEFAULT_ASSUMPTIONS,
+          investmentDeals: [],
+          savingsDeposits: [],
+          sinkingFunds: [],
+          debts: [],
+          toolConfigs: {
+            childCostEstimator: {
+              birthMonth: 10,
+              birthYear: 2027,
+              lifestyle: 'comfortable',
+            },
+          },
+        },
+        selectedPeriodKey: '2026-12',
+        updateToolConfig: (key: string, cfg: any) => unstableSpy(v, key, cfg),
+      };
+    };
+
+    (useAppContext as any).mockImplementation(() => makeCtx());
+    const { rerender, unmount } = render(<ChildCostEstimator />);
+
+    // Dirty local state within debounce window (< 400ms)
+    fireEvent.click(screen.getByRole('button', { name: 'Song sinh' }));
+
+    // Re-render multiple times before 400ms (simulating Cloud/partner/state re-renders changing updateToolConfig ref)
+    rerender(<ChildCostEstimator />);
+    rerender(<ChildCostEstimator />);
+    rerender(<ChildCostEstimator />);
+
+    expect(unstableSpy).not.toHaveBeenCalled();
+
+    // Unmounting must flush the latest dirty edit once using the newest ref
+    unmount();
+    expect(unstableSpy).toHaveBeenCalledTimes(1);
+    expect(unstableSpy.mock.calls[0][1]).toBe('childCostEstimator');
+  });
 });

@@ -83,4 +83,18 @@ describe('BudgetDonutChart', () => {
       BUDGET_PILLARS.debt_reserve.colorHex,
     ]);
   });
+
+  it('keeps fixed amounts constant when income increases and displays report % dynamically', () => {
+    const groups: BudgetTreeNode[] = [
+      { ...makeGroup('g1', 'Chi tiêu cần thiết', 53.82, 'expense'), fixedAmount: 29.603 },
+      { ...makeGroup('g2', 'Kết nối & Yêu thương', 13.81, 'expense'), fixedAmount: 7.594 },
+    ];
+
+    render(<BudgetDonutChart rootGroups={groups} income={100} />);
+
+    expect(screen.getByText('29.603 triệu')).toBeInTheDocument();
+    expect(screen.getByText('29.6%')).toBeInTheDocument();
+    expect(screen.getByText('7.594 triệu')).toBeInTheDocument();
+    expect(screen.getByText('7.6%')).toBeInTheDocument();
+  });
 });

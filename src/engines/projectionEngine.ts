@@ -921,10 +921,11 @@ export function runProjection(input: ProjectionEngineInput): ProjectionOutput {
     ];
 
     // First, ensure no expense group has a negative balance (it gets subsidized by general liquidity)
-    const activeBudget = budgetSchedule.find(
-      s => s.effectiveYear * 12 + s.effectiveMonth <= period.year * 12 + period.month
-    ) || budgetSchedule[0];
-    const expenseGroups = activeBudget?.rootGroups.filter(g => g.classification === 'expense') || [];
+    const pastBudgets = budgetSchedule
+      .filter(s => s.effectiveYear * 12 + s.effectiveMonth <= period.year * 12 + period.month)
+      .sort((a, b) => (a.effectiveYear * 12 + a.effectiveMonth) - (b.effectiveYear * 12 + b.effectiveMonth));
+    const activeBudget = pastBudgets.length > 0 ? pastBudgets[pastBudgets.length - 1] : budgetSchedule[0];
+    const expenseGroups = activeBudget?.rootGroups.filter(g => g.isActive && g.classification === 'expense') || [];
     
     expenseGroups.forEach(g => {
       if ((groupBalances[g.groupId] || 0) < 0) {
@@ -937,11 +938,14 @@ export function runProjection(input: ProjectionEngineInput): ProjectionOutput {
     const delta = currentLiquidityBalance - sumGroupBalances;
     
     if (Math.abs(delta) > 0.001) {
-      const totalRatio = expenseGroups.reduce((sum, g) => sum + safeNumber(g.ratioPercent), 0);
+      const getGroupWeight = (g: (typeof expenseGroups)[number]) =>
+        budgetByCategory[g.groupId] ??
+        (typeof g.fixedAmount === 'number' && Number.isFinite(g.fixedAmount) ? g.fixedAmount : safeNumber(g.ratioPercent));
+      const totalWeight = expenseGroups.reduce((sum, g) => sum + getGroupWeight(g), 0);
       
       expenseGroups.forEach(g => {
-        const ratio = safeNumber(g.ratioPercent);
-        const groupRatio = totalRatio > 0 ? ratio / totalRatio : 0;
+        const w = getGroupWeight(g);
+        const groupRatio = totalWeight > 0 ? w / totalWeight : 0;
         groupBalances[g.groupId] = Math.max(0, (groupBalances[g.groupId] || 0) + delta * groupRatio);
       });
     }
