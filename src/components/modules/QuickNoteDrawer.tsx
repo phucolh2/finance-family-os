@@ -1,7 +1,8 @@
-import React, { useState, useMemo } from 'react';
-import { StickyNote, Plus, Pin, Trash2, X } from 'lucide-react';
+import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
+import { StickyNote, Plus, Pin, Trash2, X, Copy, Check } from 'lucide-react';
 import { useAppContext } from '../../context/AppContext';
 import { getActiveActor } from '../../config/familyMembers';
+import { copyTextToClipboard } from '../../utils/messengerShare';
 import { HelpTooltip } from '../ui/HelpTooltip';
 import { PortalOverlay } from '../ui/Modal';
 import { LoveBurstOverlay, useLoveBurst } from '../ui/LoveBurstOverlay';
@@ -51,14 +52,57 @@ const STICKY_COLORS: Record<
   },
 };
 
+const EMPTY_NOTES: QuickNoteItem[] = [];
+const EMPTY_CONFIG: Record<string, any> = {};
+
+/** Chuẩn hóa danh sách giấy nhớ để tránh crash nếu dữ liệu Cloud/cũ bị lỗi kiểu */
+export function normalizeQuickNotes(raw: unknown): QuickNoteItem[] {
+  if (!Array.isArray(raw)) return EMPTY_NOTES;
+  const valid: QuickNoteItem[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue;
+    const record = item as Partial<QuickNoteItem>;
+    if (typeof record.id !== 'string' || !record.id) continue;
+    const safeColor: StickyColor =
+      record.color && record.color in STICKY_COLORS ? record.color : 'amber';
+    const safeAuthor: 'husband' | 'wife' = record.author === 'wife' ? 'wife' : 'husband';
+    const safeText =
+      typeof record.text === 'string' ? record.text : String((record as { text?: unknown }).text ?? '');
+    const safeCreatedAt =
+      typeof record.createdAt === 'number' && Number.isFinite(record.createdAt)
+        ? record.createdAt
+        : 0;
+    valid.push({
+      ...record,
+      id: record.id,
+      text: safeText,
+      color: safeColor,
+      author: safeAuthor,
+      authorName:
+        typeof record.authorName === 'string' && record.authorName.trim()
+          ? record.authorName
+          : safeAuthor === 'husband'
+            ? 'Chồng'
+            : 'Vợ',
+      createdAt: safeCreatedAt,
+      pinned: Boolean(record.pinned),
+    });
+  }
+  return valid;
+}
+
 export function sortQuickNotes(notes: QuickNoteItem[]): QuickNoteItem[] {
+  if (!Array.isArray(notes)) return [];
   return [...notes].sort((a, b) => {
-    if (Boolean(a.pinned) !== Boolean(b.pinned)) return a.pinned ? -1 : 1;
-    return b.createdAt - a.createdAt;
+    if (Boolean(a?.pinned) !== Boolean(b?.pinned)) return a?.pinned ? -1 : 1;
+    const bTs = typeof b?.createdAt === 'number' && Number.isFinite(b.createdAt) ? b.createdAt : 0;
+    const aTs = typeof a?.createdAt === 'number' && Number.isFinite(a.createdAt) ? a.createdAt : 0;
+    return bTs - aTs;
   });
 }
 
 function formatShortNoteTime(ts: number): string {
+  if (!Number.isFinite(ts) || ts <= 0) return 'Vừa xong';
   const diffMin = Math.floor((Date.now() - ts) / 60000);
   if (diffMin < 1) return 'Vừa xong';
   if (diffMin < 60) return `${diffMin}p`;
@@ -70,22 +114,40 @@ function formatShortNoteTime(ts: number): string {
 function useQuickNotesState() {
   const { state, updateToolConfig } = useAppContext();
   const actor = getActiveActor();
-  const husbandName = state.profile?.husbandName || 'Chồng';
-  const wifeName = state.profile?.wifeName || 'Vợ';
+  const husbandName = state.profile?.husbandName?.trim() || 'Chồng';
+  const wifeName = state.profile?.wifeName?.trim() || 'Vợ';
   const actorName = actor === 'husband' ? husbandName : wifeName;
 
-  const rawNotes = (state.toolConfigs?.quick_notes?.notes as QuickNoteItem[] | undefined) || [];
+  const rawConfig = state.toolConfigs?.quick_notes;
+  const safeConfig =
+    rawConfig && typeof rawConfig === 'object' && !Array.isArray(rawConfig)
+      ? (rawConfig as Record<string, any>)
+      : EMPTY_CONFIG;
+
+  const rawNotes = useMemo(() => normalizeQuickNotes(safeConfig.notes), [safeConfig.notes]);
   const notes = useMemo(() => sortQuickNotes(rawNotes), [rawNotes]);
 
-  const persistNotes = (next: QuickNoteItem[]) => {
-    updateToolConfig('quick_notes', {
-      ...(state.toolConfigs?.quick_notes || {}),
+  const configRef = useRef<Record<string, any>>(safeConfig);
+  const notesRef = useRef<QuickNoteItem[]>(rawNotes);
+  const updateToolConfigRef = useRef(updateToolConfig);
+  useEffect(() => {
+    configRef.current = safeConfig;
+    notesRef.current = rawNotes;
+    updateToolConfigRef.current = updateToolConfig;
+  }, [safeConfig, rawNotes, updateToolConfig]);
+
+  const persistNotes = useCallback((next: QuickNoteItem[]) => {
+    const nextConfig = {
+      ...configRef.current,
       notes: next,
       updatedAt: Date.now(),
-    });
-  };
+    };
+    notesRef.current = next;
+    configRef.current = nextConfig;
+    updateToolConfigRef.current('quick_notes', nextConfig);
+  }, []);
 
-  const addNote = (text: string, color: StickyColor = 'amber') => {
+  const addNote = useCallback((text: string, color: StickyColor = 'amber') => {
     const trimmed = text.trim();
     if (!trimmed) return false;
     const item: QuickNoteItem = {
@@ -97,31 +159,34 @@ function useQuickNotesState() {
       createdAt: Date.now(),
       pinned: false,
     };
-    persistNotes([item, ...rawNotes]);
+    persistNotes([item, ...notesRef.current]);
     return true;
-  };
+  }, [actor, actorName, persistNotes]);
 
-  const updateNoteText = (id: string, text: string) => {
+  const updateNoteText = useCallback((id: string, text: string) => {
     const trimmed = text.trim();
     if (!trimmed) return;
-    const next = rawNotes.map((n) => (n.id === id ? { ...n, text: trimmed } : n));
+    const current = notesRef.current;
+    const target = current.find((n) => n.id === id);
+    if (!target || target.text === trimmed) return;
+    const next = current.map((n) => (n.id === id ? { ...n, text: trimmed } : n));
     persistNotes(next);
-  };
+  }, [persistNotes]);
 
-  const changeColor = (id: string, color: StickyColor) => {
-    const next = rawNotes.map((n) => (n.id === id ? { ...n, color } : n));
+  const changeColor = useCallback((id: string, color: StickyColor) => {
+    const next = notesRef.current.map((n) => (n.id === id ? { ...n, color } : n));
     persistNotes(next);
-  };
+  }, [persistNotes]);
 
-  const togglePin = (id: string) => {
-    const next = rawNotes.map((n) => (n.id === id ? { ...n, pinned: !n.pinned } : n));
+  const togglePin = useCallback((id: string) => {
+    const next = notesRef.current.map((n) => (n.id === id ? { ...n, pinned: !n.pinned } : n));
     persistNotes(next);
-  };
+  }, [persistNotes]);
 
-  const deleteNote = (id: string) => {
-    const next = rawNotes.filter((n) => n.id !== id);
+  const deleteNote = useCallback((id: string) => {
+    const next = notesRef.current.filter((n) => n.id !== id);
     persistNotes(next);
-  };
+  }, [persistNotes]);
 
   return {
     notes,
@@ -136,6 +201,7 @@ function useQuickNotesState() {
 
 interface StickyCardProps {
   note: QuickNoteItem;
+  isParentOpen?: boolean;
   onSaveText: (id: string, text: string) => void;
   onChangeColor: (id: string, color: StickyColor) => void;
   onTogglePin: (id: string) => void;
@@ -144,17 +210,95 @@ interface StickyCardProps {
 
 const StickyCard: React.FC<StickyCardProps> = ({
   note,
+  isParentOpen = true,
   onSaveText,
   onChangeColor,
   onTogglePin,
   onDelete,
 }) => {
   const [text, setText] = useState(note.text);
+  const [copied, setCopied] = useState(false);
   const theme = STICKY_COLORS[note.color || 'amber'] || STICKY_COLORS.amber;
 
-  React.useEffect(() => {
-    setText(note.text);
+  const isFocusedRef = useRef(false);
+  const deletedRef = useRef(false);
+  const latestTextRef = useRef(note.text);
+  const savedTextRef = useRef(note.text);
+  const onSaveTextRef = useRef(onSaveText);
+  const debounceTimerRef = useRef<number | null>(null);
+  const copyTimerRef = useRef<number | null>(null);
+  useEffect(() => {
+    onSaveTextRef.current = onSaveText;
+  }, [onSaveText]);
+
+  useEffect(() => {
+    const hasUnsavedLocal = isFocusedRef.current && latestTextRef.current !== savedTextRef.current;
+    savedTextRef.current = note.text;
+    if (!hasUnsavedLocal) {
+      setText(note.text);
+      latestTextRef.current = note.text;
+    }
   }, [note.text]);
+
+  const flushPendingSave = useCallback(() => {
+    if (debounceTimerRef.current !== null) {
+      window.clearTimeout(debounceTimerRef.current);
+      debounceTimerRef.current = null;
+    }
+    if (deletedRef.current) return;
+    const trimmed = latestTextRef.current.trim();
+    if (trimmed && trimmed !== savedTextRef.current) {
+      savedTextRef.current = trimmed;
+      onSaveTextRef.current(note.id, trimmed);
+    }
+  }, [note.id]);
+
+  // Flush pending unblurred edits immediately when parent modal closes (Escape/X/backdrop/Alt+N)
+  useEffect(() => {
+    if (!isParentOpen) {
+      flushPendingSave();
+    }
+  }, [isParentOpen, flushPendingSave]);
+
+  // Flush any pending unblurred edits when closing/unmounting (except when deleted)
+  useEffect(() => {
+    deletedRef.current = false;
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+        copyTimerRef.current = null;
+      }
+      flushPendingSave();
+    };
+  }, [note.id, flushPendingSave]);
+
+  const handleTextChange = (nextVal: string) => {
+    setText(nextVal);
+    latestTextRef.current = nextVal;
+    if (debounceTimerRef.current !== null) {
+      window.clearTimeout(debounceTimerRef.current);
+      debounceTimerRef.current = null;
+    }
+    const trimmed = nextVal.trim();
+    if (trimmed && trimmed !== savedTextRef.current) {
+      debounceTimerRef.current = window.setTimeout(() => {
+        debounceTimerRef.current = null;
+        flushPendingSave();
+      }, 350);
+    }
+  };
+
+  const handleCopy = async () => {
+    const copyContent = latestTextRef.current.trim() || note.text;
+    const ok = await copyTextToClipboard(copyContent);
+    if (!ok) return;
+    setCopied(true);
+    if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+    copyTimerRef.current = window.setTimeout(() => {
+      copyTimerRef.current = null;
+      setCopied(false);
+    }, 1800);
+  };
 
   return (
     <div
@@ -171,30 +315,54 @@ const StickyCard: React.FC<StickyCardProps> = ({
             <button
               key={c}
               type="button"
-              onClick={() => onChangeColor(note.id, c)}
+              onClick={() => { onChangeColor(note.id, c); }}
               className={`w-2.5 h-2.5 rounded-full ${STICKY_COLORS[c].dot} cursor-pointer transition-transform ${
                 (note.color || 'amber') === c ? 'ring-1 ring-offset-1 ring-black/40 scale-110' : 'opacity-50 hover:opacity-100'
               }`}
               title={STICKY_COLORS[c].label}
+              aria-label={`Đổi màu ${STICKY_COLORS[c].label}`}
             />
           ))}
 
           <button
             type="button"
-            onClick={() => onTogglePin(note.id)}
+            onClick={() => {
+              void handleCopy();
+            }}
             className={`p-1 rounded-md transition-colors cursor-pointer ml-1 ${
+              copied ? 'bg-black/10 opacity-100 text-emerald-700' : 'opacity-45 hover:opacity-100 hover:bg-black/10'
+            }`}
+            title={copied ? 'Đã copy' : 'Copy nội dung'}
+            aria-label="Copy nội dung giấy nhớ"
+          >
+            {copied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => { onTogglePin(note.id); }}
+            className={`p-1 rounded-md transition-colors cursor-pointer ${
               note.pinned ? 'bg-black/10 opacity-100' : 'opacity-45 hover:opacity-100'
             }`}
             title={note.pinned ? 'Bỏ ghim' : 'Ghim giấy nhớ'}
+            aria-label={note.pinned ? 'Bỏ ghim giấy nhớ' : 'Ghim giấy nhớ'}
           >
             <Pin className="w-3 h-3" />
           </button>
 
           <button
             type="button"
-            onClick={() => onDelete(note.id)}
+            onClick={() => {
+              deletedRef.current = true;
+              if (debounceTimerRef.current !== null) {
+                window.clearTimeout(debounceTimerRef.current);
+                debounceTimerRef.current = null;
+              }
+              onDelete(note.id);
+            }}
             className="p-1 rounded-md opacity-45 hover:opacity-100 hover:bg-black/10 transition-colors cursor-pointer"
             title="Xóa giấy nhớ"
+            aria-label="Xóa giấy nhớ"
           >
             <Trash2 className="w-3 h-3" />
           </button>
@@ -204,16 +372,21 @@ const StickyCard: React.FC<StickyCardProps> = ({
       {/* Editable Sticky Content */}
       <textarea
         value={text}
-        onChange={(e) => setText(e.target.value)}
+        onFocus={() => {
+          isFocusedRef.current = true;
+        }}
+        onChange={(e) => { handleTextChange(e.target.value); }}
         onBlur={() => {
-          if (text.trim() && text.trim() !== note.text) {
-            onSaveText(note.id, text);
-          } else {
-            setText(note.text);
+          isFocusedRef.current = false;
+          flushPendingSave();
+          if (!latestTextRef.current.trim()) {
+            setText(savedTextRef.current);
+            latestTextRef.current = savedTextRef.current;
           }
         }}
         rows={3}
-        className="w-full flex-1 bg-transparent resize-none text-xs sm:text-sm font-medium leading-relaxed focus:outline-none placeholder:opacity-50"
+        aria-label={`Nội dung giấy nhớ của ${note.authorName}`}
+        className="w-full flex-1 max-h-48 overflow-y-auto bg-transparent resize-none text-xs sm:text-sm font-medium leading-relaxed focus:outline-none placeholder:opacity-50"
         placeholder="Ghi chú..."
       />
     </div>
@@ -228,79 +401,120 @@ interface QuickNoteModalProps {
 export const QuickNoteModal: React.FC<QuickNoteModalProps> = ({ isOpen, onClose }) => {
   const { notes, actorName, addNote, updateNoteText, changeColor, togglePin, deleteNote } =
     useQuickNotesState();
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const composeRef = useRef<HTMLTextAreaElement | null>(null);
 
-  const [draft, setDraftState] = useState(() => {
+  const readSavedDraft = () => {
     try {
       return localStorage.getItem('family_quick_note_draft') || '';
     } catch {
       return '';
     }
-  });
-  const [color, setColorState] = useState<StickyColor>(() => {
+  };
+  const readSavedColor = (): StickyColor => {
     try {
       const saved = localStorage.getItem('family_quick_note_color') as StickyColor | null;
       return saved && saved in STICKY_COLORS ? saved : 'amber';
     } catch {
       return 'amber';
     }
-  });
-  const setDraft = (val: string) => {
+  };
+
+  const [draft, setDraftState] = useState(readSavedDraft);
+  const [color, setColorState] = useState<StickyColor>(readSavedColor);
+  const setDraft = useCallback((val: string) => {
     setDraftState(val);
     try {
       localStorage.setItem('family_quick_note_draft', val);
     } catch {
       // ignore
     }
-  };
-  const setColor = (c: StickyColor) => {
+  }, []);
+  const setColor = useCallback((c: StickyColor) => {
     setColorState(c);
     try {
       localStorage.setItem('family_quick_note_color', c);
     } catch {
       // ignore
     }
-  };
+  }, []);
   const { particles, triggerBurst } = useLoveBurst();
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const t = window.setTimeout(() => {
+      // Chỉ focus ô viết mới nếu người dùng chưa chạm vào một thẻ ghi chú bên trong modal
+      if (!dialogRef.current?.contains(document.activeElement)) {
+        composeRef.current?.focus();
+      }
+    }, 60);
+    return () => {
+      window.clearTimeout(t);
+    };
+  }, [isOpen]);
+
+  const handleClose = useCallback(() => {
+    // Commit active StickyCard textarea before starting exit transition (handles Escape/X/backdrop)
+    if (typeof document !== 'undefined' && document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
+    onClose();
+  }, [onClose]);
+
+  const commitDraft = useCallback(() => {
     if (addNote(draft, color)) {
       setDraft('');
       triggerBurst();
+      return true;
     }
+    return false;
+  }, [addNote, draft, color, setDraft, triggerBurst]);
+
+  const handleSubmit = (e: React.SyntheticEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    commitDraft();
   };
 
   return (
     <>
     <PortalOverlay
       isOpen={isOpen}
-      onClose={onClose}
+      onClose={handleClose}
       zIndexClass="z-[80]"
       backdropClassName="bg-black/45 backdrop-blur-[2px]"
       containerClassName="flex items-end sm:items-center justify-center sm:p-4"
     >
       {({ panelAnimClass }) => (
         <div
+          ref={dialogRef}
           className={`relative z-10 w-full sm:max-w-2xl h-[85dvh] sm:h-auto sm:max-h-[85vh] bg-[#faf7f2] rounded-t-3xl sm:rounded-3xl border border-family-accent/20 shadow-family-md flex flex-col overflow-hidden ${panelAnimClass}`}
-          onClick={(e) => e.stopPropagation()}
+          onClick={(e) => { e.stopPropagation(); }}
         >
         {/* Minimal Header */}
-        <div className="px-4 sm:px-5 py-3 border-b border-stone-200/80 bg-white flex items-center justify-between gap-2 shrink-0">
-          <div className="flex items-center gap-2">
-            <StickyNote className="w-4 h-4 text-amber-600 shrink-0" />
-            <h3 className="text-sm sm:text-base font-serif font-bold text-family-text flex items-center gap-1.5">
-              Sticky Notes Vợ Chồng ({notes.length})
-              <HelpTooltip text="Giấy nhớ dán nhanh hai vợ chồng. Chạm thẳng vào tờ giấy để sửa, đồng bộ Cloud 5s." />
-            </h3>
+        <div className="px-4 sm:px-5 py-3 border-b border-family-accent/12 bg-white flex items-center justify-between gap-2 shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-amber-500 to-family-accent text-white flex items-center justify-center shrink-0 shadow-2xs">
+              <StickyNote className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <h3 className="text-sm sm:text-base font-serif font-bold text-family-text flex items-center gap-1.5 truncate">
+                <span>Sticky Notes Vợ Chồng ({notes.length})</span>
+                <HelpTooltip text="Giấy nhớ dán nhanh hai vợ chồng. Sửa trực tiếp trên từng tờ giấy (tự động lưu), Ctrl+Enter để dán nhanh, đồng bộ Cloud 5s. Phím tắt mở: Alt+N." />
+              </h3>
+              <p className="text-[10px] sm:text-[11px] text-family-textMuted truncate">
+                Tự lưu nội dung · Ctrl+Enter để dán · Đồng bộ Cloud 5s
+              </p>
+            </div>
           </div>
-          <div className="flex items-center gap-2">
-            <span className="hidden sm:inline text-[11px] text-family-textMuted">
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="hidden sm:inline text-[11px] text-family-textMuted font-medium">
               {actorName}
             </span>
             <button
               type="button"
-              onClick={onClose}
-              className="p-1.5 rounded-xl text-stone-400 hover:text-stone-700 hover:bg-stone-100 transition-colors cursor-pointer"
+              onClick={handleClose}
+              aria-label="Đóng Sticky Notes"
+              className="p-1.5 rounded-xl text-stone-400 hover:text-family-text hover:bg-family-bgDark/60 transition-colors cursor-pointer"
               title="Đóng"
             >
               <X className="w-4 h-4" />
@@ -312,17 +526,19 @@ export const QuickNoteModal: React.FC<QuickNoteModalProps> = ({ isOpen, onClose 
         <form onSubmit={handleSubmit} className="p-3.5 sm:p-4 border-b border-stone-200/70 bg-white/70 shrink-0">
           <div className={`rounded-2xl border p-3 transition-colors ${STICKY_COLORS[color].card}`}>
             <textarea
+              ref={composeRef}
               rows={2}
               value={draft}
-              onChange={(e) => setDraft(e.target.value)}
+              onChange={(e) => { setDraft(e.target.value); }}
               onKeyDown={(e) => {
                 if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
                   e.preventDefault();
-                  if (addNote(draft, color)) setDraft('');
+                  commitDraft();
                 }
               }}
-              placeholder="Viết giấy nhớ mới... (VD: Chiều nhớ mua sữa cho con, tối chuyển 2tr tiền điện)"
+              placeholder="Viết giấy nhớ mới... (VD: Chiều nhớ mua sữa cho con, tối chuyển 2 triệu tiền điện)"
               autoFocus
+              aria-label="Viết giấy nhớ mới"
               className="w-full bg-transparent resize-none text-xs sm:text-sm font-medium leading-relaxed focus:outline-none placeholder:opacity-55"
             />
             <div className="flex items-center justify-between gap-2 pt-2 mt-1 border-t border-black/10">
@@ -331,11 +547,12 @@ export const QuickNoteModal: React.FC<QuickNoteModalProps> = ({ isOpen, onClose 
                   <button
                     key={c}
                     type="button"
-                    onClick={() => setColor(c)}
+                    onClick={() => { setColor(c); }}
                     className={`w-4 h-4 rounded-full ${STICKY_COLORS[c].dot} cursor-pointer transition-transform ${
                       color === c ? 'ring-2 ring-offset-1 ring-black/40 scale-110' : 'opacity-60 hover:opacity-100'
                     }`}
                     title={STICKY_COLORS[c].label}
+                    aria-label={`Chọn màu ${STICKY_COLORS[c].label}`}
                   />
                 ))}
               </div>
@@ -366,6 +583,7 @@ export const QuickNoteModal: React.FC<QuickNoteModalProps> = ({ isOpen, onClose 
                 <StickyCard
                   key={note.id}
                   note={note}
+                  isParentOpen={isOpen}
                   onSaveText={updateNoteText}
                   onChangeColor={changeColor}
                   onTogglePin={togglePin}
@@ -387,13 +605,29 @@ export const QuickNoteHeaderButton: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
   const { notes } = useQuickNotesState();
 
+  // Phím tắt Alt+N mở/đóng nhanh Sticky Notes ở mọi màn hình
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 'n') {
+        e.preventDefault();
+        setIsOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, []);
+
   return (
     <>
       <button
         type="button"
-        onClick={() => setIsOpen(true)}
+        data-capture-ignore="true"
+        onClick={() => { setIsOpen(true); }}
         className="relative inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full bg-amber-50/90 hover:bg-amber-100/90 border border-amber-200/80 text-amber-900 transition cursor-pointer active:scale-95 shadow-2xs"
         title="Sticky Notes vợ chồng"
+        aria-label="Mở Sticky Notes vợ chồng"
       >
         <StickyNote className="w-3.5 h-3.5 text-amber-600 shrink-0" />
         <span className="hidden sm:inline text-[11px] font-bold">Note</span>
@@ -403,7 +637,7 @@ export const QuickNoteHeaderButton: React.FC = () => {
           </span>
         )}
       </button>
-      <QuickNoteModal isOpen={isOpen} onClose={() => setIsOpen(false)} />
+      <QuickNoteModal isOpen={isOpen} onClose={() => { setIsOpen(false); }} />
     </>
   );
 };
@@ -416,7 +650,7 @@ export const QuickNotesDashboardWidget: React.FC = () => {
 
   const previewNotes = notes.slice(0, 3);
 
-  const handleQuickAdd = (e: React.FormEvent) => {
+  const handleQuickAdd = (e: React.SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (addNote(draft, 'amber')) {
       setDraft('');
@@ -439,7 +673,7 @@ export const QuickNotesDashboardWidget: React.FC = () => {
           </div>
           <button
             type="button"
-            onClick={() => setIsModalOpen(true)}
+            onClick={() => { setIsModalOpen(true); }}
             className="text-[11px] font-bold text-family-accent hover:text-family-accentDark shrink-0 cursor-pointer"
           >
             Mở bảng ({notes.length})
@@ -450,7 +684,7 @@ export const QuickNotesDashboardWidget: React.FC = () => {
           <input
             type="text"
             value={draft}
-            onChange={(e) => setDraft(e.target.value)}
+            onChange={(e) => { setDraft(e.target.value); }}
             placeholder="Dán nhanh tờ giấy nhớ..."
             className="flex-1 h-9 px-3 bg-[#fef7d6]/60 focus:bg-[#fef7d6] border border-[#f3e19c] rounded-xl text-xs text-family-text placeholder:text-amber-800/50 focus:outline-none focus:border-amber-400 transition"
           />
@@ -480,7 +714,7 @@ export const QuickNotesDashboardWidget: React.FC = () => {
         )}
       </div>
 
-      <QuickNoteModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} />
+      <QuickNoteModal isOpen={isModalOpen} onClose={() => { setIsModalOpen(false); }} />
       <LoveBurstOverlay particles={particles} />
     </>
   );

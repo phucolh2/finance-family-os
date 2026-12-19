@@ -26,6 +26,12 @@ export const ExpenseScheduleView: React.FC = () => {
   const { state, addExpenseScheduleItem, updateExpenseScheduleItem, deleteExpenseScheduleItem, updateToolConfig, selectedPeriodKey } = useAppContext();
   const [editingNoteCatId, setEditingNoteCatId] = useState<string | null>(null);
   const [noteDraft, setNoteDraft] = useState('');
+  const expenseNotesMap = React.useMemo<Record<string, string>>(() => {
+    const raw: unknown = state.toolConfigs?.expenseNotes;
+    return raw && typeof raw === 'object' && !Array.isArray(raw)
+      ? (raw as Record<string, string>)
+      : {};
+  }, [state.toolConfigs?.expenseNotes]);
 
   // Sort schedule items by date
   const sortedHistory = [...(state.expenseSchedule || [])].sort((a, b) => {
@@ -63,6 +69,11 @@ export const ExpenseScheduleView: React.FC = () => {
   const activeBudgetPeriod = activeVersion 
     ? `${activeVersion.effectiveYear}-${String(activeVersion.effectiveMonth).padStart(2, '0')}`
     : selectedPeriodKey || `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`;
+
+  React.useEffect(() => {
+    setEditingNoteCatId(null);
+    setNoteDraft('');
+  }, [activeBudgetPeriod]);
   
   const activeDbItem = state.resolvedMonthlyDb?.find(db => db.periodKey === activeBudgetPeriod);
   
@@ -855,9 +866,9 @@ export const ExpenseScheduleView: React.FC = () => {
                               }
                             };
                             
-                            const expenseNotesMap = (state.toolConfigs?.expenseNotes || {}) as Record<string, string>;
                             const noteKey = `${activeBudgetPeriod}:${cat.id}`;
-                            const savedNote = expenseNotesMap[noteKey] || '';
+                            const rawNote = expenseNotesMap[noteKey];
+                            const savedNote = typeof rawNote === 'string' ? rawNote : '';
                             const isEditingNote = editingNoteCatId === cat.id;
 
                             const handleSaveCategoryNote = (val: string) => {
@@ -943,7 +954,7 @@ export const ExpenseScheduleView: React.FC = () => {
                                             setEditingNoteCatId(null);
                                           }
                                         }}
-                                        placeholder="Ghi chú chi tiết khoản chi tháng này (VD: 7.21tr thẻ TD · 0.73tr vợ chi)..."
+                                        placeholder="Ghi chú chi tiết khoản chi tháng này (VD: 7.21 triệu thẻ TD · 0.73 triệu vợ chi)..."
                                         autoFocus
                                         className="flex-1 h-8 px-2.5 rounded-lg bg-[#fef7d6]/70 focus:bg-white border border-amber-300 text-xs text-family-text placeholder:text-amber-800/45 focus:outline-none focus:ring-2 focus:ring-amber-400/30"
                                       />
