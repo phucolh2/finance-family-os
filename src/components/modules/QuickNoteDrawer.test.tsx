@@ -179,4 +179,68 @@ describe('QuickNoteDrawer Sticky Notes', () => {
     expect(created.color).toBe('rose');
     expect(localStorage.getItem('family_quick_note_draft')).toBe('');
   });
+
+  it('shows smart total suggestions with breakdown toggles, datetime headers, and one-tap timestamp insert', () => {
+    const createdTs = new Date(2025, 11, 18, 0, 50).getTime();
+    (useAppContext as any).mockReturnValue({
+      state: {
+        profile: { husbandName: 'Hoài Phước', wifeName: 'Diệu Hồng' },
+        toolConfigs: {
+          quick_notes: {
+            notes: [
+              {
+                id: 'n_exp',
+                text: 'Tiền chung 1.64\nTiền mặt 1tr\nĐổ xăng  -0.05-0.13 - 0.055 -0.055',
+                color: 'amber',
+                author: 'husband',
+                authorName: 'Hoài Phước',
+                createdAt: createdTs,
+                pinned: false,
+              },
+              {
+                id: 'n_sub',
+                text: '800k mẹ diễm. trong đó 117k tiền mặt',
+                color: 'rose',
+                author: 'wife',
+                authorName: 'Diệu Hồng',
+                createdAt: createdTs,
+                pinned: false,
+              },
+              {
+                id: 'n_rem',
+                text: '4 thẻ nợ sao kê 15 hạn cuối thanh toán khoảng ngày 10',
+                color: 'sky',
+                author: 'wife',
+                authorName: 'Diệu Hồng',
+                createdAt: createdTs,
+                pinned: false,
+              },
+            ],
+          },
+        },
+      },
+      updateToolConfig: mockUpdateToolConfig,
+    });
+
+    render(<QuickNoteHeaderButton />);
+    fireEvent.click(screen.getByTitle('Sticky Notes vợ chồng'));
+
+    // Exact time + date rendered on cards
+    expect(screen.getAllByText(/00:50 · 18\/12\/2025/).length).toBeGreaterThanOrEqual(1);
+
+    // Mixed positive/negative card shows net 2.35 triệu & expense 0.29 triệu
+    expect(screen.getByText(/Còn: 2\.35 triệu/)).toBeInTheDocument();
+    expect(screen.getByText(/Chi: 0\.29 triệu/)).toBeInTheDocument();
+
+    // Sub-breakdown card defaults to 0.8 triệu, can expand & toggle 117k on -> 0.917 triệu
+    expect(screen.getByText(/Gợi ý tổng: 0\.8 triệu/)).toBeInTheDocument();
+    fireEvent.click(screen.getByText('1/2'));
+    fireEvent.click(screen.getByText(/\+0\.117 triệu/));
+    expect(screen.getByText(/Gợi ý tổng: 0\.917 triệu/)).toBeInTheDocument();
+
+    // One-tap timestamp insert button adds formatted HH:mm dd/MM/yyyy into compose draft
+    fireEvent.click(screen.getByRole('button', { name: 'Chèn ngày giờ hiện tại' }));
+    const composeInput = screen.getByLabelText<HTMLTextAreaElement>('Viết giấy nhớ mới');
+    expect(composeInput.value).toMatch(/\d{2}:\d{2} \d{2}\/\d{2}\/\d{4}/);
+  });
 });

@@ -1,8 +1,28 @@
 import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
-import { StickyNote, Plus, Pin, Trash2, X, Copy, Check } from 'lucide-react';
+import {
+  StickyNote,
+  Plus,
+  Pin,
+  Trash2,
+  X,
+  Copy,
+  Check,
+  Clock,
+  Calculator,
+  ChevronDown,
+  ChevronUp,
+} from 'lucide-react';
 import { useAppContext } from '../../context/AppContext';
 import { getActiveActor } from '../../config/familyMembers';
 import { copyTextToClipboard } from '../../utils/messengerShare';
+import { formatTableMoneyVNDMillion } from '../../utils/format';
+import {
+  analyzeNoteMoney,
+  summarizeNoteMoneyItems,
+  formatNoteDateTime,
+  formatFullNoteTimestamp,
+  formatTimestampInsertText,
+} from '../../utils/noteMoneyParser';
 import { HelpTooltip } from '../ui/HelpTooltip';
 import { PortalOverlay } from '../ui/Modal';
 import { LoveBurstOverlay, useLoveBurst } from '../ui/LoveBurstOverlay';
@@ -16,6 +36,7 @@ export interface QuickNoteItem {
   author: 'husband' | 'wife';
   authorName: string;
   createdAt: number;
+  updatedAt?: number;
   pinned?: boolean;
   // Legacy optional fields kept for backward compatibility
   category?: string;
@@ -72,6 +93,10 @@ export function normalizeQuickNotes(raw: unknown): QuickNoteItem[] {
       typeof record.createdAt === 'number' && Number.isFinite(record.createdAt)
         ? record.createdAt
         : 0;
+    const safeUpdatedAt =
+      typeof record.updatedAt === 'number' && Number.isFinite(record.updatedAt)
+        ? record.updatedAt
+        : undefined;
     valid.push({
       ...record,
       id: record.id,
@@ -85,6 +110,7 @@ export function normalizeQuickNotes(raw: unknown): QuickNoteItem[] {
             ? 'Chồng'
             : 'Vợ',
       createdAt: safeCreatedAt,
+      updatedAt: safeUpdatedAt,
       pinned: Boolean(record.pinned),
     });
   }
@@ -99,16 +125,6 @@ export function sortQuickNotes(notes: QuickNoteItem[]): QuickNoteItem[] {
     const aTs = typeof a?.createdAt === 'number' && Number.isFinite(a.createdAt) ? a.createdAt : 0;
     return bTs - aTs;
   });
-}
-
-function formatShortNoteTime(ts: number): string {
-  if (!Number.isFinite(ts) || ts <= 0) return 'Vừa xong';
-  const diffMin = Math.floor((Date.now() - ts) / 60000);
-  if (diffMin < 1) return 'Vừa xong';
-  if (diffMin < 60) return `${diffMin}p`;
-  const diffHours = Math.floor(diffMin / 60);
-  if (diffHours < 24) return `${diffHours}h`;
-  return new Date(ts).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' });
 }
 
 function useQuickNotesState() {
@@ -169,7 +185,9 @@ function useQuickNotesState() {
     const current = notesRef.current;
     const target = current.find((n) => n.id === id);
     if (!target || target.text === trimmed) return;
-    const next = current.map((n) => (n.id === id ? { ...n, text: trimmed } : n));
+    const next = current.map((n) =>
+      n.id === id ? { ...n, text: trimmed, updatedAt: Date.now() } : n
+    );
     persistNotes(next);
   }, [persistNotes]);
 
@@ -218,6 +236,9 @@ const StickyCard: React.FC<StickyCardProps> = ({
 }) => {
   const [text, setText] = useState(note.text);
   const [copied, setCopied] = useState(false);
+  const [copiedSumKind, setCopiedSumKind] = useState<'net' | 'expense' | null>(null);
+  const [showBreakdown, setShowBreakdown] = useState(false);
+  const [toggledOverrides, setToggledOverrides] = useState<Record<string, boolean>>({});
   const theme = STICKY_COLORS[note.color || 'amber'] || STICKY_COLORS.amber;
 
   const isFocusedRef = useRef(false);
@@ -227,6 +248,7 @@ const StickyCard: React.FC<StickyCardProps> = ({
   const onSaveTextRef = useRef(onSaveText);
   const debounceTimerRef = useRef<number | null>(null);
   const copyTimerRef = useRef<number | null>(null);
+  const sumCopyTimerRef = useRef<number | null>(null);
   useEffect(() => {
     onSaveTextRef.current = onSaveText;
   }, [onSaveText]);
@@ -268,9 +290,47 @@ const StickyCard: React.FC<StickyCardProps> = ({
         window.clearTimeout(copyTimerRef.current);
         copyTimerRef.current = null;
       }
+      if (sumCopyTimerRef.current !== null) {
+        window.clearTimeout(sumCopyTimerRef.current);
+        sumCopyTimerRef.current = null;
+      }
       flushPendingSave();
     };
   }, [note.id, flushPendingSave]);
+
+  const parsedNoteMoney = useMemo(() => analyzeNoteMoney(text), [text]);
+  const effectiveExcludedIds = useMemo(() => {
+    const set = new Set<string>();
+    for (const item of parsedNoteMoney.items) {
+      const included = toggledOverrides[item.id] ?? item.includedByDefault;
+      if (!included) set.add(item.id);
+    }
+    return set;
+  }, [parsedNoteMoney.items, toggledOverrides]);
+  const summary = useMemo(
+    () => summarizeNoteMoneyItems(parsedNoteMoney.items, effectiveExcludedIds),
+    [parsedNoteMoney.items, effectiveExcludedIds]
+  );
+
+  const handleCopySuggestedAmount = async (amount: number, kind: 'net' | 'expense') => {
+    const ok = await copyTextToClipboard(String(amount));
+    if (!ok) return;
+    setCopiedSumKind(kind);
+    if (sumCopyTimerRef.current !== null) window.clearTimeout(sumCopyTimerRef.current);
+    sumCopyTimerRef.current = window.setTimeout(() => {
+      sumCopyTimerRef.current = null;
+      setCopiedSumKind(null);
+    }, 1800);
+  };
+
+  const hasEditedTimestamp =
+    typeof note.updatedAt === 'number' &&
+    Number.isFinite(note.updatedAt) &&
+    note.updatedAt > (note.createdAt || 0) + 60_000;
+  const fullTimestampTitle = hasEditedTimestamp
+    ? `Tạo lúc ${formatFullNoteTimestamp(note.createdAt)} · Sửa lúc ${formatFullNoteTimestamp(note.updatedAt)}`
+    : `Tạo lúc ${formatFullNoteTimestamp(note.createdAt)}`;
+  const cardRows = Math.min(6, Math.max(3, text.split('\n').length + Math.floor(text.length / 44)));
 
   const handleTextChange = (nextVal: string) => {
     setText(nextVal);
@@ -306,8 +366,17 @@ const StickyCard: React.FC<StickyCardProps> = ({
     >
       {/* Top tiny bar */}
       <div className={`flex items-center justify-between gap-2 pb-1.5 mb-1.5 border-b ${theme.header}`}>
-        <span className="text-[10px] font-semibold opacity-70 truncate">
-          {note.author === 'husband' ? '👨‍💼' : '👩‍💼'} {note.authorName} · {formatShortNoteTime(note.createdAt)}
+        <span
+          className="text-[10px] font-semibold opacity-75 flex items-center gap-1 min-w-0"
+          title={fullTimestampTitle}
+        >
+          <span className="truncate">
+            {note.author === 'husband' ? '👨‍💼' : '👩‍💼'} {note.authorName}
+          </span>
+          <span className="shrink-0 opacity-85">
+            · {formatNoteDateTime(note.createdAt)}
+            {hasEditedTimestamp ? ' (sửa)' : ''}
+          </span>
         </span>
 
         <div className="flex items-center gap-1 shrink-0">
@@ -384,11 +453,142 @@ const StickyCard: React.FC<StickyCardProps> = ({
             latestTextRef.current = savedTextRef.current;
           }
         }}
-        rows={3}
+        rows={cardRows}
         aria-label={`Nội dung giấy nhớ của ${note.authorName}`}
         className="w-full flex-1 max-h-48 overflow-y-auto bg-transparent resize-none text-xs sm:text-sm font-medium leading-relaxed focus:outline-none placeholder:opacity-50"
         placeholder="Ghi chú..."
       />
+
+      {/* Smart Total Suggestion Footer */}
+      {summary.shouldSuggest && (
+        <div className={`mt-2 pt-1.5 border-t ${theme.header} space-y-1.5`}>
+          <div className="flex items-center justify-between gap-1.5 flex-wrap text-[11px]">
+            <div
+              className="flex items-center gap-1.5 flex-wrap min-w-0"
+              title={
+                summary.exactNetMillion !== summary.netMillion
+                  ? `Tổng chính xác: ${summary.exactNetMillion} triệu`
+                  : undefined
+              }
+            >
+              <Calculator className="w-3 h-3 opacity-70 shrink-0" />
+              {summary.hasMixedSigns ? (
+                <>
+                  <span className="font-bold">
+                    Còn: {formatTableMoneyVNDMillion(summary.netMillion)}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void handleCopySuggestedAmount(summary.expenseAbsMillion, 'expense');
+                    }}
+                    className="px-1.5 py-0.5 rounded-md bg-black/8 hover:bg-black/14 font-semibold text-[10px] cursor-pointer transition-colors"
+                    title="Copy tổng các khoản chi âm (số dương)"
+                  >
+                    {copiedSumKind === 'expense'
+                      ? 'Đã copy chi'
+                      : `Chi: ${formatTableMoneyVNDMillion(summary.expenseAbsMillion)}`}
+                  </button>
+                </>
+              ) : summary.hasNegativeOnly ? (
+                <span className="font-bold">
+                  Tổng chi: {formatTableMoneyVNDMillion(summary.expenseAbsMillion)}
+                </span>
+              ) : (
+                <span className="font-bold">
+                  Gợi ý tổng: {formatTableMoneyVNDMillion(summary.netMillion)}
+                </span>
+              )}
+            </div>
+
+            <div className="flex items-center gap-1 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  const copyTarget = summary.hasNegativeOnly
+                    ? summary.expenseAbsMillion
+                    : summary.netMillion;
+                  void handleCopySuggestedAmount(copyTarget, 'net');
+                }}
+                className="px-1.5 py-0.5 rounded-md bg-black/10 hover:bg-black/18 font-bold text-[10px] inline-flex items-center gap-1 cursor-pointer transition-colors"
+                title="Copy số tổng (triệu) để dán vào ô Chi tiêu / Máy tính"
+                aria-label="Copy tổng gợi ý"
+              >
+                {copiedSumKind === 'net' ? (
+                  <>
+                    <Check className="w-2.5 h-2.5 text-emerald-700" />
+                    <span>Đã copy</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-2.5 h-2.5" />
+                    <span>
+                      Copy {summary.hasNegativeOnly ? summary.expenseAbsMillion : summary.netMillion}
+                    </span>
+                  </>
+                )}
+              </button>
+
+              {summary.items.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => { setShowBreakdown((prev) => !prev); }}
+                  className="px-1.5 py-0.5 rounded-md bg-black/5 hover:bg-black/12 text-[10px] font-semibold inline-flex items-center gap-0.5 cursor-pointer transition-colors"
+                  title="Xem & bật/tắt từng khoản nhận diện được"
+                  aria-label="Xem chi tiết các khoản"
+                >
+                  <span>{summary.includedCount}/{summary.items.length}</span>
+                  {showBreakdown ? (
+                    <ChevronUp className="w-3 h-3" />
+                  ) : (
+                    <ChevronDown className="w-3 h-3" />
+                  )}
+                </button>
+              )}
+            </div>
+          </div>
+
+          {showBreakdown && summary.items.length > 0 && (
+            <div className="pt-1 flex flex-wrap gap-1">
+              {summary.items.map((item) => {
+                const isChecked = toggledOverrides[item.id] ?? item.includedByDefault;
+                const signedStr =
+                  item.amountMillion >= 0
+                    ? `+${formatTableMoneyVNDMillion(item.amountMillion)}`
+                    : `-${formatTableMoneyVNDMillion(item.absMillion)}`;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      setToggledOverrides((prev) => ({
+                        ...prev,
+                        [item.id]: !isChecked,
+                      }));
+                    }}
+                    className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] border transition cursor-pointer ${
+                      isChecked
+                        ? 'bg-white/75 border-black/15 font-semibold'
+                        : 'bg-black/5 border-black/10 opacity-55 line-through'
+                    }`}
+                    title={
+                      item.isSubBreakdown
+                        ? 'Khoản con ("trong đó") — mặc định không cộng trùng; bấm để bật/tắt'
+                        : 'Bấm để bật/tắt khoản này khỏi tổng gợi ý'
+                    }
+                  >
+                    <span>{isChecked ? '☑' : '☐'}</span>
+                    <span>{signedStr}</span>
+                    {item.lineLabel !== 'Khoản mục' && (
+                      <span className="opacity-70 max-w-[90px] truncate">· {item.lineLabel}</span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 };
@@ -475,6 +675,21 @@ export const QuickNoteModal: React.FC<QuickNoteModalProps> = ({ isOpen, onClose 
     commitDraft();
   };
 
+  const draftAnalysis = useMemo(() => analyzeNoteMoney(draft), [draft]);
+
+  const handleInsertTimestamp = () => {
+    const stamp = formatTimestampInsertText();
+    const nextDraft = !draft.trim()
+      ? `${stamp}\n`
+      : draft.endsWith('\n')
+        ? `${draft}${stamp}\n`
+        : `${draft}\n${stamp}\n`;
+    setDraft(nextDraft);
+    window.setTimeout(() => {
+      composeRef.current?.focus();
+    }, 0);
+  };
+
   return (
     <>
     <PortalOverlay
@@ -499,10 +714,10 @@ export const QuickNoteModal: React.FC<QuickNoteModalProps> = ({ isOpen, onClose 
             <div className="min-w-0">
               <h3 className="text-sm sm:text-base font-serif font-bold text-family-text flex items-center gap-1.5 truncate">
                 <span>Sticky Notes Vợ Chồng ({notes.length})</span>
-                <HelpTooltip text="Giấy nhớ dán nhanh hai vợ chồng. Sửa trực tiếp trên từng tờ giấy (tự động lưu), Ctrl+Enter để dán nhanh, đồng bộ Cloud 5s. Phím tắt mở: Alt+N." />
+                <HelpTooltip text="Giấy nhớ dán nhanh hai vợ chồng. Mỗi thẻ hiển thị rõ giờ & ngày, tự gợi ý tính tổng (triệu, tr, k, số âm), tự động lưu khi sửa và đồng bộ Cloud 5s. Phím tắt mở: Alt+N." />
               </h3>
               <p className="text-[10px] sm:text-[11px] text-family-textMuted truncate">
-                Tự lưu nội dung · Ctrl+Enter để dán · Đồng bộ Cloud 5s
+                Hiển thị ngày giờ · Tự gợi ý tính tổng · Đồng bộ Cloud 5s
               </p>
             </div>
           </div>
@@ -541,6 +756,25 @@ export const QuickNoteModal: React.FC<QuickNoteModalProps> = ({ isOpen, onClose 
               aria-label="Viết giấy nhớ mới"
               className="w-full bg-transparent resize-none text-xs sm:text-sm font-medium leading-relaxed focus:outline-none placeholder:opacity-55"
             />
+            {draftAnalysis.shouldSuggest && (
+              <div className="mt-1.5 pt-1.5 border-t border-black/10 flex items-center gap-1.5 flex-wrap text-[11px]">
+                <Calculator className="w-3 h-3 opacity-70 shrink-0" />
+                {draftAnalysis.hasMixedSigns ? (
+                  <span className="font-bold">
+                    Gợi ý còn: {formatTableMoneyVNDMillion(draftAnalysis.netMillion)} · Chi:{' '}
+                    {formatTableMoneyVNDMillion(draftAnalysis.expenseAbsMillion)}
+                  </span>
+                ) : draftAnalysis.hasNegativeOnly ? (
+                  <span className="font-bold">
+                    Gợi ý tổng chi: {formatTableMoneyVNDMillion(draftAnalysis.expenseAbsMillion)}
+                  </span>
+                ) : (
+                  <span className="font-bold">
+                    Gợi ý tổng: {formatTableMoneyVNDMillion(draftAnalysis.netMillion)}
+                  </span>
+                )}
+              </div>
+            )}
             <div className="flex items-center justify-between gap-2 pt-2 mt-1 border-t border-black/10">
               <div className="flex items-center gap-1.5">
                 {(Object.keys(STICKY_COLORS) as StickyColor[]).map((c) => (
@@ -555,6 +789,16 @@ export const QuickNoteModal: React.FC<QuickNoteModalProps> = ({ isOpen, onClose 
                     aria-label={`Chọn màu ${STICKY_COLORS[c].label}`}
                   />
                 ))}
+                <button
+                  type="button"
+                  onClick={handleInsertTimestamp}
+                  className="ml-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-black/8 hover:bg-black/14 text-[10px] font-semibold transition-colors cursor-pointer"
+                  title="Chèn ngày giờ hiện tại vào nội dung ghi chú"
+                  aria-label="Chèn ngày giờ hiện tại"
+                >
+                  <Clock className="w-3 h-3 shrink-0" />
+                  <span>Ngày giờ</span>
+                </button>
               </div>
               <button
                 type="submit"
