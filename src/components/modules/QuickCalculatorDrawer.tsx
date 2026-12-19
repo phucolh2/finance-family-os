@@ -48,6 +48,12 @@ interface QuickCalcDraftState {
 const HISTORY_STORAGE_KEY = 'family_quick_calc_history';
 const DRAFT_STORAGE_KEY = 'family_quick_calc_draft_v1';
 const MAX_HISTORY = 8;
+let calcOpCounter = 0;
+
+function nextCalcToken(): number {
+  calcOpCounter += 1;
+  return calcOpCounter;
+}
 
 function loadCalcHistory(): CalcHistoryEntry[] {
   try {
@@ -211,34 +217,35 @@ export const QuickCalculatorModal: React.FC<QuickCalculatorModalProps> = ({
   );
 
   useEffect(() => {
-    if (isOpen && activeTab === 'calc') {
-      const t = window.setTimeout(() => {
-        inputRef.current?.focus();
-      }, 60);
-      return () => {
-        window.clearTimeout(t);
-      };
-    }
-    return undefined;
+    if (!isOpen || activeTab !== 'calc') return undefined;
+    // Chỉ tự focus ô nhập liệu trên thiết bị có chuột/bàn phím cứng để tránh bật bàn phím che mất bàn phím số trên điện thoại
+    const isCoarsePointer = window.matchMedia?.('(pointer: coarse)').matches;
+    if (isCoarsePointer) return undefined;
+    const t = window.setTimeout(() => {
+      inputRef.current?.focus();
+    }, 60);
+    return () => {
+      window.clearTimeout(t);
+    };
   }, [isOpen, activeTab]);
 
   const handleCopyValue = async (text: string, label: string) => {
     const ok = await copyTextToClipboard(text);
-    const token = Date.now();
+    const token = nextCalcToken();
     if (ok) {
       setCopyStatus({ label: `Đã copy ${label}: ${text}`, token });
     } else {
       setCopyStatus({ label: `Hãy bôi đen & Ctrl+C: ${text}`, token });
     }
     window.setTimeout(() => {
-      setCopyStatus((prev) => (prev && prev.token === token ? null : prev));
+      setCopyStatus((prev) => (prev?.token === token ? null : prev));
     }, 2600);
   };
 
   const pushToHistory = () => {
     if (!evalResult.ok || !expr.trim()) return;
     const entry: CalcHistoryEntry = {
-      id: `calc_${Date.now()}`,
+      id: `calc_${nextCalcToken()}`,
       expr: expr.trim(),
       unit: inputUnit,
       millionValue: evalResult.millionValue,
@@ -313,14 +320,17 @@ export const QuickCalculatorModal: React.FC<QuickCalculatorModalProps> = ({
     >
       {({ panelAnimClass }) => (
         <div
-          role="dialog"
-          aria-modal="true"
           aria-label="Máy tính Nhanh Thông minh"
-          className={`relative z-10 w-full sm:max-w-lg h-[88dvh] sm:h-[636px] sm:max-h-[88vh] bg-[#faf7f2] rounded-t-3xl sm:rounded-3xl border border-family-accent/20 shadow-family-md flex flex-col overflow-hidden tabular-nums ${panelAnimClass}`}
-          onClick={(e) => e.stopPropagation()}
+          className={`relative z-10 w-full sm:max-w-xl h-[92dvh] sm:h-[min(660px,88dvh)] bg-[#faf7f2] rounded-t-3xl sm:rounded-3xl border border-family-accent/20 shadow-family-md flex flex-col overflow-hidden tabular-nums ${panelAnimClass}`}
+          onClick={(e) => { e.stopPropagation(); }}
         >
+          {/* Mobile sheet grab handle */}
+          <div className="sm:hidden flex justify-center pt-2 pb-0.5 bg-white shrink-0" aria-hidden="true">
+            <span className="w-10 h-1 rounded-full bg-stone-300/80" />
+          </div>
+
           {/* Unified Header */}
-          <div className="px-4 sm:px-5 py-3 border-b border-family-accent/12 bg-white flex items-center justify-between gap-2 shrink-0">
+          <div className="px-4 sm:px-5 py-2.5 sm:py-3 border-b border-family-accent/12 bg-white flex items-center justify-between gap-2 shrink-0">
             <div className="flex items-center gap-2.5 min-w-0">
               <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-family-accent to-amber-600 text-white flex items-center justify-center shrink-0 shadow-2xs">
                 <Calculator className="w-4 h-4" />
@@ -339,74 +349,81 @@ export const QuickCalculatorModal: React.FC<QuickCalculatorModalProps> = ({
               type="button"
               onClick={onClose}
               aria-label="Đóng máy tính nhanh"
-              className="p-1.5 rounded-xl text-stone-400 hover:text-family-text hover:bg-family-bgDark/60 transition cursor-pointer shrink-0"
+              className="p-2.5 sm:p-1.5 rounded-xl text-stone-400 hover:text-family-text hover:bg-family-bgDark/60 transition cursor-pointer shrink-0"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
 
           {/* Unified Feature Mode Tabs */}
-          <div className="px-4 pt-2.5 pb-2 bg-white/85 border-b border-family-accent/10 shrink-0">
-            <div className="grid grid-cols-3 gap-1.5 bg-family-bgDark/70 p-1 rounded-xl border border-family-accent/12 text-[11px] font-bold">
+          <div className="px-4 pt-2 sm:pt-2.5 pb-2 bg-white/85 border-b border-family-accent/10 shrink-0">
+            <div className="grid grid-cols-3 gap-1.5 bg-family-bgDark/70 p-1 rounded-xl border border-family-accent/12 text-xs sm:text-[11px] font-bold">
               <button
                 type="button"
-                onClick={() => setActiveTab('calc')}
-                className={`py-1.5 px-2 rounded-lg flex items-center justify-center gap-1 transition cursor-pointer ${
+                aria-pressed={activeTab === 'calc'}
+                onClick={() => { setActiveTab('calc'); }}
+                className={`min-h-[40px] sm:min-h-[34px] px-2 rounded-lg flex items-center justify-center gap-1 transition cursor-pointer ${
                   activeTab === 'calc'
                     ? 'bg-white text-family-accent shadow-2xs'
                     : 'text-family-textMuted hover:text-family-text'
                 }`}
               >
                 <Calculator className="w-3.5 h-3.5 shrink-0" />
-                <span>Tính & Copy</span>
+                <span className="truncate">Tính & Copy</span>
               </button>
               <button
                 type="button"
-                onClick={() => setActiveTab('percent')}
-                className={`py-1.5 px-2 rounded-lg flex items-center justify-center gap-1 transition cursor-pointer ${
+                aria-pressed={activeTab === 'percent'}
+                onClick={() => { setActiveTab('percent'); }}
+                className={`min-h-[40px] sm:min-h-[34px] px-2 rounded-lg flex items-center justify-center gap-1 transition cursor-pointer ${
                   activeTab === 'percent'
                     ? 'bg-white text-family-accent shadow-2xs'
                     : 'text-family-textMuted hover:text-family-text'
                 }`}
               >
                 <Percent className="w-3.5 h-3.5 shrink-0" />
-                <span>% Thu nhập</span>
+                <span className="truncate">% Thu nhập</span>
               </button>
               <button
                 type="button"
-                onClick={() => setActiveTab('asset')}
-                className={`py-1.5 px-2 rounded-lg flex items-center justify-center gap-1 transition cursor-pointer ${
+                aria-pressed={activeTab === 'asset'}
+                onClick={() => { setActiveTab('asset'); }}
+                className={`min-h-[40px] sm:min-h-[34px] px-2 rounded-lg flex items-center justify-center gap-1 transition cursor-pointer ${
                   activeTab === 'asset'
                     ? 'bg-white text-family-accent shadow-2xs'
                     : 'text-family-textMuted hover:text-family-text'
                 }`}
               >
                 <Coins className="w-3.5 h-3.5 shrink-0" />
-                <span>Vàng · Lãi</span>
+                <span className="truncate">Vàng · Lãi</span>
               </button>
             </div>
           </div>
 
-          {/* Live Copy Status Toast (always accessible via aria-live) */}
-          <div role="status" aria-live="polite" className="px-4 pt-2 shrink-0 min-h-[24px]">
+          {/* Live Copy Status Toast (always accessible via aria-live, no dead gap when idle) */}
+          <div
+            role="status"
+            aria-live="polite"
+            className={copyStatus ? 'px-4 pt-2 shrink-0' : 'sr-only'}
+          >
             {copyStatus && (
-              <div className="px-3 py-1 rounded-lg bg-family-accent text-white text-[11px] font-bold flex items-center gap-1.5 shadow-2xs animate-fade-in">
+              <div className="px-3 py-1.5 rounded-xl bg-family-accent text-white text-xs sm:text-[11px] font-bold flex items-center gap-1.5 shadow-2xs animate-fade-in">
                 <Check className="w-3.5 h-3.5 shrink-0" />
                 <span className="truncate">{copyStatus.label}</span>
               </div>
             )}
           </div>
 
-          {/* Scrollable Body (Consistent fixed-height container across all 3 tabs) */}
-          <div className="flex-1 overflow-y-auto px-4 pb-4 pt-1 space-y-3">
+          {/* Scrollable Body (Consistent container across all 3 tabs + iOS safe-area bottom) */}
+          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 pt-2.5 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-3">
             {activeTab === 'calc' && (
               <>
                 {/* Input Unit Scale for bare numbers */}
                 <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <span className="text-[11px] font-bold text-family-textMuted">
+                  <span className="text-xs sm:text-[11px] font-bold text-family-textMuted">
                     Số nhập không kèm chữ là:
                   </span>
-                  <div className="inline-flex bg-white p-0.5 rounded-xl border border-family-accent/18 text-[11px] font-bold">
+                  <div className="inline-flex bg-white p-0.5 rounded-xl border border-family-accent/18 text-xs sm:text-[11px] font-bold">
                     {[
                       { id: 'million' as CalcInputUnit, label: 'Triệu' },
                       { id: 'thousand' as CalcInputUnit, label: 'Ngàn (k)' },
@@ -415,8 +432,8 @@ export const QuickCalculatorModal: React.FC<QuickCalculatorModalProps> = ({
                       <button
                         key={u.id}
                         type="button"
-                        onClick={() => setInputUnit(u.id)}
-                        className={`px-2.5 py-1 rounded-lg transition cursor-pointer ${
+                        onClick={() => { setInputUnit(u.id); }}
+                        className={`min-h-[34px] sm:min-h-0 px-2.5 py-1 rounded-lg transition cursor-pointer ${
                           inputUnit === u.id
                             ? 'bg-family-accent text-white shadow-2xs'
                             : 'text-family-textMuted hover:text-family-text'
@@ -433,9 +450,10 @@ export const QuickCalculatorModal: React.FC<QuickCalculatorModalProps> = ({
                   <input
                     ref={inputRef}
                     type="text"
+                    inputMode="text"
                     aria-label="Biểu thức tính toán"
                     value={expr}
-                    onChange={(e) => setExpr(e.target.value)}
+                    onChange={(e) => { setExpr(e.target.value); }}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter') {
                         e.preventDefault();
@@ -449,11 +467,11 @@ export const QuickCalculatorModal: React.FC<QuickCalculatorModalProps> = ({
                           ? 'VD: 450 + 320'
                           : 'VD: 450000 + 320000'
                     }
-                    className="w-full text-right text-sm sm:text-base font-sans font-bold text-family-text bg-family-bgDark/30 rounded-xl px-3 py-2 border border-family-accent/15 placeholder:text-family-textLight/60 focus:outline-none focus:border-family-accent focus:bg-white transition-colors"
+                    className="w-full text-right text-base font-sans font-bold text-family-text bg-family-bgDark/30 rounded-xl px-3 py-2.5 sm:py-2 border border-family-accent/15 placeholder:text-family-textLight/60 focus:outline-none focus:border-family-accent focus:bg-white transition-colors"
                   />
 
                   <div className="flex items-end justify-between gap-2 pt-0.5">
-                    <div className="text-left">
+                    <div className="text-left min-w-0">
                       {evalResult.ok ? (
                         <>
                           <div className="text-[11px] text-family-textMuted font-medium">
@@ -472,7 +490,7 @@ export const QuickCalculatorModal: React.FC<QuickCalculatorModalProps> = ({
                       )}
                     </div>
 
-                    <div className="text-right">
+                    <div className="text-right shrink-0">
                       <span className="text-[10px] font-bold uppercase tracking-wider text-family-textLight block">
                         Kết quả (Triệu VND)
                       </span>
@@ -492,10 +510,10 @@ export const QuickCalculatorModal: React.FC<QuickCalculatorModalProps> = ({
                       onClick={() => {
                         void handleCopyValue(evalResult.numericCopyText, 'số Triệu');
                       }}
-                      className="col-span-2 py-2 px-3 rounded-xl bg-family-accent hover:bg-family-accentDark text-white text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer active:scale-[0.98]"
+                      className="col-span-2 min-h-[44px] sm:min-h-[38px] py-2 px-3 rounded-xl bg-family-accent hover:bg-family-accentDark text-white text-xs sm:text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer active:scale-[0.98]"
                     >
                       <Copy className="w-3.5 h-3.5 shrink-0" />
-                      <span>Copy số ({evalResult.numericCopyText})</span>
+                      <span className="truncate">Copy số ({evalResult.numericCopyText})</span>
                     </button>
                     <button
                       type="button"
@@ -505,17 +523,17 @@ export const QuickCalculatorModal: React.FC<QuickCalculatorModalProps> = ({
                           'chữ chuẩn'
                         );
                       }}
-                      className="py-2 px-2 rounded-xl bg-family-accent/10 hover:bg-family-accent/18 border border-family-accent/25 text-family-accentDark text-[11px] font-bold flex items-center justify-center gap-1 transition cursor-pointer"
+                      className="min-h-[44px] sm:min-h-[38px] py-2 px-2 rounded-xl bg-family-accent/10 hover:bg-family-accent/18 border border-family-accent/25 text-family-accentDark text-xs sm:text-[11px] font-bold flex items-center justify-center gap-1 transition cursor-pointer"
                       title="Copy kèm đơn vị triệu / tỷ để dán tin nhắn"
                     >
-                      <Copy className="w-3 h-3 shrink-0" />
+                      <Copy className="w-3.5 h-3.5 sm:w-3 sm:h-3 shrink-0" />
                       <span>Copy chữ</span>
                     </button>
                   </div>
                 </div>
 
                 {/* Smart Quick Operations for Family Finance */}
-                <div className="flex flex-wrap items-center gap-1.5">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
                   {[
                     { label: '÷ 2 Vợ/Chồng', fn: (v: number) => `${roundMillion(v / 2)}` },
                     { label: '÷ 12 Tháng', fn: (v: number) => `${roundMillion(v / 12)}` },
@@ -525,15 +543,15 @@ export const QuickCalculatorModal: React.FC<QuickCalculatorModalProps> = ({
                     <button
                       key={pill.label}
                       type="button"
-                      onClick={() => handleApplyTransform(pill.fn)}
-                      className="px-2.5 py-1 rounded-lg bg-white hover:bg-family-bgDark/60 border border-family-accent/20 text-family-accentDark text-[11px] font-bold transition cursor-pointer"
+                      onClick={() => { handleApplyTransform(pill.fn); }}
+                      className="min-h-[38px] sm:min-h-[32px] px-2.5 py-1 rounded-xl sm:rounded-lg bg-white hover:bg-family-bgDark/60 border border-family-accent/20 text-family-accentDark text-xs sm:text-[11px] font-bold transition cursor-pointer whitespace-nowrap"
                     >
                       {pill.label}
                     </button>
                   ))}
                 </div>
 
-                {/* Compact Tactile Keypad */}
+                {/* Compact Tactile Keypad (44px touch targets on mobile) */}
                 <div className="grid grid-cols-4 gap-1.5">
                   {[
                     { label: 'AC', val: 'AC', cls: 'bg-rose-50/90 text-rose-700 border-rose-200 hover:bg-rose-100' },
@@ -556,15 +574,15 @@ export const QuickCalculatorModal: React.FC<QuickCalculatorModalProps> = ({
                     { label: '.', val: '.' },
                     { label: '%', val: '%' },
                     { label: '+', val: ' + ', cls: 'bg-amber-50/80 text-family-accentDark border-amber-200/80 hover:bg-amber-100 font-extrabold' },
-                    { label: 'k (×10⁻³)', val: 'k', cls: 'bg-family-accent/10 text-family-accentDark border-family-accent/20 hover:bg-family-accent/18 text-[11px]' },
-                    { label: 'tr (triệu)', val: 'tr', cls: 'bg-family-accent/10 text-family-accentDark border-family-accent/20 hover:bg-family-accent/18 text-[11px]' },
+                    { label: 'k (×10⁻³)', val: 'k', cls: 'bg-family-accent/10 text-family-accentDark border-family-accent/20 hover:bg-family-accent/18 text-xs sm:text-[11px]' },
+                    { label: 'tr (triệu)', val: 'tr', cls: 'bg-family-accent/10 text-family-accentDark border-family-accent/20 hover:bg-family-accent/18 text-xs sm:text-[11px]' },
                     { label: '= Lưu', val: '=', cls: 'col-span-2 bg-family-accent hover:bg-family-accentDark text-white border-family-accent' },
                   ].map((btn) => (
                     <button
                       key={btn.label}
                       type="button"
-                      onClick={() => handleKeyPressCalc(btn.val)}
-                      className={`h-9 rounded-xl border text-xs sm:text-sm font-bold flex items-center justify-center transition cursor-pointer active:scale-95 ${
+                      onClick={() => { handleKeyPressCalc(btn.val); }}
+                      className={`h-11 sm:h-10 rounded-xl border text-base sm:text-sm font-bold flex items-center justify-center transition cursor-pointer active:scale-95 ${
                         btn.cls || 'bg-white border-stone-200/90 text-family-text hover:bg-stone-50'
                       }`}
                     >
@@ -640,15 +658,15 @@ export const QuickCalculatorModal: React.FC<QuickCalculatorModalProps> = ({
                       step="any"
                       inputMode="decimal"
                       value={customBaseMillion}
-                      onChange={(e) => setCustomBaseMillion(e.target.value)}
+                      onChange={(e) => { setCustomBaseMillion(e.target.value); }}
                       placeholder={`Mặc định: ${roundMillion(periodIncome)} triệu`}
-                      className="flex-1 bg-family-bgDark/30 border border-family-accent/15 rounded-xl px-3 py-2 text-xs font-bold text-family-text focus:outline-none focus:border-family-accent focus:bg-white transition-colors"
+                      className="flex-1 min-h-[42px] sm:min-h-[36px] bg-family-bgDark/30 border border-family-accent/15 rounded-xl px-3 py-2 text-base sm:text-xs font-bold text-family-text focus:outline-none focus:border-family-accent focus:bg-white transition-colors"
                     />
                     {customBaseMillion && (
                       <button
                         type="button"
-                        onClick={() => setCustomBaseMillion('')}
-                        className="px-2.5 py-2 rounded-xl bg-family-bgDark/70 hover:bg-family-bgDark text-xs font-semibold text-family-textMuted cursor-pointer"
+                        onClick={() => { setCustomBaseMillion(''); }}
+                        className="min-h-[42px] sm:min-h-[36px] px-3 py-2 rounded-xl bg-family-bgDark/70 hover:bg-family-bgDark text-xs font-semibold text-family-textMuted cursor-pointer shrink-0"
                       >
                         Dùng thu nhập
                       </button>
@@ -661,15 +679,16 @@ export const QuickCalculatorModal: React.FC<QuickCalculatorModalProps> = ({
                   <span className="text-xs font-bold text-family-text block">
                     1. Từ % Ngân sách → Số tiền (triệu)
                   </span>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <input
                       type="number"
                       min={0}
                       max={100}
                       step="any"
+                      inputMode="decimal"
                       value={percentInput}
-                      onChange={(e) => setPercentInput(e.target.value)}
-                      className="w-24 bg-family-bgDark/30 border border-family-accent/15 rounded-xl px-3 py-2 text-xs font-bold text-right focus:outline-none focus:border-family-accent focus:bg-white transition-colors"
+                      onChange={(e) => { setPercentInput(e.target.value); }}
+                      className="w-24 min-h-[42px] sm:min-h-[36px] bg-family-bgDark/30 border border-family-accent/15 rounded-xl px-3 py-2 text-base sm:text-xs font-bold text-right focus:outline-none focus:border-family-accent focus:bg-white transition-colors"
                     />
                     <span className="text-xs font-bold text-family-textMuted">% của {formatTableMoneyVNDMillion(effectiveBaseMillion)} =</span>
                     <strong className="text-sm sm:text-base font-extrabold text-family-accent ml-auto">
@@ -681,7 +700,7 @@ export const QuickCalculatorModal: React.FC<QuickCalculatorModalProps> = ({
                     onClick={() => {
                       void handleCopyValue(String(pctToMillion), 'số tiền');
                     }}
-                    className="w-full py-2 rounded-xl bg-family-accent hover:bg-family-accentDark text-white text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer"
+                    className="w-full min-h-[44px] sm:min-h-[38px] py-2 rounded-xl bg-family-accent hover:bg-family-accentDark text-white text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer"
                   >
                     <Copy className="w-3.5 h-3.5" /> Copy số ({pctToMillion})
                   </button>
@@ -692,14 +711,15 @@ export const QuickCalculatorModal: React.FC<QuickCalculatorModalProps> = ({
                   <span className="text-xs font-bold text-family-text block">
                     2. Từ Số tiền (triệu) → Chiếm bao nhiêu %
                   </span>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <input
                       type="number"
                       min={0}
                       step="any"
+                      inputMode="decimal"
                       value={portionMillionInput}
-                      onChange={(e) => setPortionMillionInput(e.target.value)}
-                      className="w-24 bg-family-bgDark/30 border border-family-accent/15 rounded-xl px-3 py-2 text-xs font-bold text-right focus:outline-none focus:border-family-accent focus:bg-white transition-colors"
+                      onChange={(e) => { setPortionMillionInput(e.target.value); }}
+                      className="w-24 min-h-[42px] sm:min-h-[36px] bg-family-bgDark/30 border border-family-accent/15 rounded-xl px-3 py-2 text-base sm:text-xs font-bold text-right focus:outline-none focus:border-family-accent focus:bg-white transition-colors"
                     />
                     <span className="text-xs font-bold text-family-textMuted">triệu / {formatTableMoneyVNDMillion(effectiveBaseMillion)} =</span>
                     <strong className="text-sm sm:text-base font-extrabold text-family-accent ml-auto">
@@ -711,7 +731,7 @@ export const QuickCalculatorModal: React.FC<QuickCalculatorModalProps> = ({
                     onClick={() => {
                       void handleCopyValue(String(portionPercent), 'tỷ lệ %');
                     }}
-                    className="w-full py-2 rounded-xl bg-family-accent hover:bg-family-accentDark text-white text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer"
+                    className="w-full min-h-[44px] sm:min-h-[38px] py-2 rounded-xl bg-family-accent hover:bg-family-accentDark text-white text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer"
                   >
                     <Copy className="w-3.5 h-3.5" /> Copy tỷ lệ % ({portionPercent})
                   </button>
@@ -736,9 +756,10 @@ export const QuickCalculatorModal: React.FC<QuickCalculatorModalProps> = ({
                         type="number"
                         min={0}
                         step="any"
+                        inputMode="decimal"
                         value={qtyInput}
-                        onChange={(e) => setQtyInput(e.target.value)}
-                        className="w-full bg-family-bgDark/30 border border-family-accent/15 rounded-xl px-2.5 py-2 text-xs font-bold text-right focus:outline-none focus:border-family-accent focus:bg-white transition-colors"
+                        onChange={(e) => { setQtyInput(e.target.value); }}
+                        className="w-full min-h-[42px] sm:min-h-[36px] bg-family-bgDark/30 border border-family-accent/15 rounded-xl px-2.5 py-2 text-base sm:text-xs font-bold text-right focus:outline-none focus:border-family-accent focus:bg-white transition-colors"
                       />
                     </div>
                     <div>
@@ -749,9 +770,10 @@ export const QuickCalculatorModal: React.FC<QuickCalculatorModalProps> = ({
                         type="number"
                         min={0}
                         step="any"
+                        inputMode="decimal"
                         value={unitPriceMillion}
-                        onChange={(e) => setUnitPriceMillion(e.target.value)}
-                        className="w-full bg-family-bgDark/30 border border-family-accent/15 rounded-xl px-2.5 py-2 text-xs font-bold text-right focus:outline-none focus:border-family-accent focus:bg-white transition-colors"
+                        onChange={(e) => { setUnitPriceMillion(e.target.value); }}
+                        className="w-full min-h-[42px] sm:min-h-[36px] bg-family-bgDark/30 border border-family-accent/15 rounded-xl px-2.5 py-2 text-base sm:text-xs font-bold text-right focus:outline-none focus:border-family-accent focus:bg-white transition-colors"
                       />
                     </div>
                   </div>
@@ -766,7 +788,7 @@ export const QuickCalculatorModal: React.FC<QuickCalculatorModalProps> = ({
                     onClick={() => {
                       void handleCopyValue(String(assetTotalMillion), 'tổng vốn');
                     }}
-                    className="w-full py-2 rounded-xl bg-family-accent hover:bg-family-accentDark text-white text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer"
+                    className="w-full min-h-[44px] sm:min-h-[38px] py-2 rounded-xl bg-family-accent hover:bg-family-accentDark text-white text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer"
                   >
                     <Copy className="w-3.5 h-3.5" /> Copy tổng vốn ({assetTotalMillion})
                   </button>
@@ -778,7 +800,7 @@ export const QuickCalculatorModal: React.FC<QuickCalculatorModalProps> = ({
                     2. Ước tính nhanh Lãi Sổ Tiết Kiệm
                     <HelpTooltip text="Tính nhanh tiền lãi nhận được khi gửi sổ tiết kiệm hoặc Quỹ tích lũy mục tiêu theo kỳ hạn." />
                   </span>
-                  <div className="grid grid-cols-3 gap-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     <div>
                       <label className="text-[10px] font-bold text-family-textMuted block mb-0.5">
                         Gốc (triệu)
@@ -787,9 +809,10 @@ export const QuickCalculatorModal: React.FC<QuickCalculatorModalProps> = ({
                         type="number"
                         min={0}
                         step="any"
+                        inputMode="decimal"
                         value={ratePrincipal}
-                        onChange={(e) => setRatePrincipal(e.target.value)}
-                        className="w-full bg-family-bgDark/30 border border-family-accent/15 rounded-xl px-2 py-2 text-xs font-bold text-right focus:outline-none focus:border-family-accent focus:bg-white transition-colors"
+                        onChange={(e) => { setRatePrincipal(e.target.value); }}
+                        className="w-full min-h-[42px] sm:min-h-[36px] bg-family-bgDark/30 border border-family-accent/15 rounded-xl px-2.5 py-2 text-base sm:text-xs font-bold text-right focus:outline-none focus:border-family-accent focus:bg-white transition-colors"
                       />
                     </div>
                     <div>
@@ -800,9 +823,10 @@ export const QuickCalculatorModal: React.FC<QuickCalculatorModalProps> = ({
                         type="number"
                         min={0}
                         step="any"
+                        inputMode="decimal"
                         value={rateAnnual}
-                        onChange={(e) => setRateAnnual(e.target.value)}
-                        className="w-full bg-family-bgDark/30 border border-family-accent/15 rounded-xl px-2 py-2 text-xs font-bold text-right focus:outline-none focus:border-family-accent focus:bg-white transition-colors"
+                        onChange={(e) => { setRateAnnual(e.target.value); }}
+                        className="w-full min-h-[42px] sm:min-h-[36px] bg-family-bgDark/30 border border-family-accent/15 rounded-xl px-2.5 py-2 text-base sm:text-xs font-bold text-right focus:outline-none focus:border-family-accent focus:bg-white transition-colors"
                       />
                     </div>
                     <div>
@@ -813,9 +837,10 @@ export const QuickCalculatorModal: React.FC<QuickCalculatorModalProps> = ({
                         type="number"
                         min={1}
                         step="1"
+                        inputMode="numeric"
                         value={rateMonths}
-                        onChange={(e) => setRateMonths(e.target.value)}
-                        className="w-full bg-family-bgDark/30 border border-family-accent/15 rounded-xl px-2 py-2 text-xs font-bold text-right focus:outline-none focus:border-family-accent focus:bg-white transition-colors"
+                        onChange={(e) => { setRateMonths(e.target.value); }}
+                        className="w-full min-h-[42px] sm:min-h-[36px] bg-family-bgDark/30 border border-family-accent/15 rounded-xl px-2.5 py-2 text-base sm:text-xs font-bold text-right focus:outline-none focus:border-family-accent focus:bg-white transition-colors"
                       />
                     </div>
                   </div>
@@ -830,7 +855,7 @@ export const QuickCalculatorModal: React.FC<QuickCalculatorModalProps> = ({
                     onClick={() => {
                       void handleCopyValue(String(interestMillion), 'tiền lãi');
                     }}
-                    className="w-full py-2 rounded-xl bg-family-accent hover:bg-family-accentDark text-white text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer"
+                    className="w-full min-h-[44px] sm:min-h-[38px] py-2 rounded-xl bg-family-accent hover:bg-family-accentDark text-white text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer"
                   >
                     <Copy className="w-3.5 h-3.5" /> Copy tiền lãi ({interestMillion})
                   </button>
@@ -866,16 +891,16 @@ export const QuickCalculatorHeaderButton: React.FC = () => {
       <button
         type="button"
         data-capture-ignore="true"
-        onClick={() => setIsOpen(true)}
-        className="group inline-flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-full bg-family-accent/10 hover:bg-family-accent/18 border border-family-accent/25 text-family-accentDark btn-spring cursor-pointer active:scale-95 shadow-2xs"
+        onClick={() => { setIsOpen(true); }}
+        className="group inline-flex items-center justify-center gap-1 min-h-[36px] min-w-[36px] sm:min-h-0 sm:min-w-0 px-2.5 py-1.5 rounded-full bg-family-accent/10 hover:bg-family-accent/18 border border-family-accent/25 text-family-accentDark btn-spring cursor-pointer active:scale-95 shadow-2xs"
         title="Máy tính nhanh thông minh & Copy kết quả (Alt+C)"
         aria-label="Mở máy tính nhanh"
       >
-        <Calculator className="w-3.5 h-3.5 text-family-accent shrink-0 group-hover:scale-110 transition-transform duration-150" />
+        <Calculator className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-family-accent shrink-0 group-hover:scale-110 transition-transform duration-150" />
         <span className="hidden lg:inline text-[11px] font-bold">Máy tính</span>
       </button>
       {isOpen && (
-        <QuickCalculatorModal isOpen={isOpen} onClose={() => setIsOpen(false)} />
+        <QuickCalculatorModal isOpen={isOpen} onClose={() => { setIsOpen(false); }} />
       )}
     </>
   );

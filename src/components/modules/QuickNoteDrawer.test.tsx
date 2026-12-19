@@ -243,4 +243,52 @@ describe('QuickNoteDrawer Sticky Notes', () => {
     const composeInput = screen.getByLabelText<HTMLTextAreaElement>('Viết giấy nhớ mới');
     expect(composeInput.value).toMatch(/\d{2}:\d{2} \d{2}\/\d{2}\/\d{4}/);
   });
+
+  it('supports searching notes, filtering pinned notes, and undoing accidental deletion', () => {
+    const threeNotes: QuickNoteItem[] = [
+      ...sampleNotes,
+      {
+        id: 'n3',
+        text: 'Đổ xăng xe máy 80k',
+        color: 'emerald',
+        author: 'husband',
+        authorName: 'Hoài Phước',
+        createdAt: 3000,
+        pinned: false,
+      },
+    ];
+    (useAppContext as any).mockReturnValue({
+      state: {
+        profile: { husbandName: 'Hoài Phước', wifeName: 'Diệu Hồng' },
+        toolConfigs: { quick_notes: { notes: threeNotes } },
+      },
+      updateToolConfig: mockUpdateToolConfig,
+    });
+
+    render(<QuickNoteHeaderButton />);
+    fireEvent.click(screen.getByTitle('Sticky Notes vợ chồng'));
+
+    // Search filters visible cards
+    const searchInput = screen.getByLabelText('Tìm trong ghi chú');
+    fireEvent.change(searchInput, { target: { value: 'xăng' } });
+    expect(screen.getByDisplayValue('Đổ xăng xe máy 80k')).toBeInTheDocument();
+    expect(screen.queryByDisplayValue('Mua sữa cho con')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Xóa tìm kiếm ghi chú' }));
+    fireEvent.click(screen.getByRole('button', { name: /Đã ghim/i }));
+    expect(screen.getByDisplayValue('Mua sữa cho con')).toBeInTheDocument();
+    expect(screen.queryByDisplayValue('Đổ xăng xe máy 80k')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Tất cả/i }));
+
+    // Delete triggers Undo bar; clicking Hoàn tác restores the deleted note
+    const deleteButtons = screen.getAllByRole('button', { name: 'Xóa giấy nhớ' });
+    fireEvent.click(deleteButtons[0]);
+    expect(screen.getByRole('button', { name: /Hoàn tác/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Hoàn tác/i }));
+
+    expect(mockUpdateToolConfig).toHaveBeenCalledTimes(2);
+    const restoredList = mockUpdateToolConfig.mock.calls[1][1].notes as QuickNoteItem[];
+    expect(restoredList.some((n) => n.id === 'n2')).toBe(true);
+  });
 });

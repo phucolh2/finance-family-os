@@ -83,4 +83,43 @@ describe('QuickCalculatorDrawer', () => {
     expect(screen.getByLabelText('Biểu thức tính toán')).toHaveValue('450 + 320');
     expect(screen.getByTestId('calc-million-result')).toHaveTextContent('0.77 triệu');
   });
+
+  it('supports one-tap tactile keypad buttons on touch devices without forcing focus onto the text input', () => {
+    vi.useFakeTimers();
+    const originalMatchMedia = window.matchMedia;
+    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+      matches: query === '(pointer: coarse)',
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }));
+
+    try {
+      render(<QuickCalculatorHeaderButton />);
+      fireEvent.click(screen.getByRole('button', { name: /Mở máy tính nhanh/i }));
+      vi.advanceTimersByTime(100);
+
+      const exprInput = screen.getByLabelText('Biểu thức tính toán');
+      expect(document.activeElement).not.toBe(exprInput);
+
+      fireEvent.click(screen.getByRole('button', { name: '4' }));
+      fireEvent.click(screen.getByRole('button', { name: '5' }));
+      fireEvent.click(screen.getByRole('button', { name: '0' }));
+      fireEvent.click(screen.getByRole('button', { name: /k \(×10⁻³\)/i }));
+      fireEvent.click(screen.getByRole('button', { name: '+' }));
+      fireEvent.click(screen.getByRole('button', { name: '1' }));
+      fireEvent.click(screen.getByRole('button', { name: '0' }));
+      fireEvent.click(screen.getByRole('button', { name: '0' }));
+      fireEvent.click(screen.getByRole('button', { name: /k \(×10⁻³\)/i }));
+
+      expect(screen.getByTestId('calc-million-result')).toHaveTextContent('0.55 triệu');
+    } finally {
+      window.matchMedia = originalMatchMedia;
+      vi.useRealTimers();
+    }
+  });
 });

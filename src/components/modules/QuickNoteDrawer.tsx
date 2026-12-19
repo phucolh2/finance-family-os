@@ -11,6 +11,8 @@ import {
   Calculator,
   ChevronDown,
   ChevronUp,
+  Search,
+  RotateCcw,
 } from 'lucide-react';
 import { useAppContext } from '../../context/AppContext';
 import { getActiveActor } from '../../config/familyMembers';
@@ -206,6 +208,11 @@ function useQuickNotesState() {
     persistNotes(next);
   }, [persistNotes]);
 
+  const restoreNote = useCallback((item: QuickNoteItem) => {
+    if (notesRef.current.some((n) => n.id === item.id)) return;
+    persistNotes([item, ...notesRef.current]);
+  }, [persistNotes]);
+
   return {
     notes,
     actorName,
@@ -214,6 +221,7 @@ function useQuickNotesState() {
     changeColor,
     togglePin,
     deleteNote,
+    restoreNote,
   };
 }
 
@@ -364,13 +372,13 @@ const StickyCard: React.FC<StickyCardProps> = ({
     <div
       className={`rounded-2xl border p-3 shadow-xs transition flex flex-col justify-between min-h-[120px] ${theme.card}`}
     >
-      {/* Top tiny bar */}
-      <div className={`flex items-center justify-between gap-2 pb-1.5 mb-1.5 border-b ${theme.header}`}>
+      {/* Header row (wraps cleanly on narrow phones so timestamps stay clear and controls stay easy to tap) */}
+      <div className={`flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 pb-2 mb-2 border-b ${theme.header}`}>
         <span
-          className="text-[10px] font-semibold opacity-75 flex items-center gap-1 min-w-0"
+          className="text-[11px] sm:text-[10px] font-semibold opacity-80 flex items-center gap-1 min-w-0"
           title={fullTimestampTitle}
         >
-          <span className="truncate">
+          <span className="truncate max-w-[120px] sm:max-w-[110px]">
             {note.author === 'husband' ? '👨‍💼' : '👩‍💼'} {note.authorName}
           </span>
           <span className="shrink-0 opacity-85">
@@ -379,14 +387,14 @@ const StickyCard: React.FC<StickyCardProps> = ({
           </span>
         </span>
 
-        <div className="flex items-center gap-1 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-1 shrink-0">
           {(Object.keys(STICKY_COLORS) as StickyColor[]).map((c) => (
             <button
               key={c}
               type="button"
               onClick={() => { onChangeColor(note.id, c); }}
-              className={`w-2.5 h-2.5 rounded-full ${STICKY_COLORS[c].dot} cursor-pointer transition-transform ${
-                (note.color || 'amber') === c ? 'ring-1 ring-offset-1 ring-black/40 scale-110' : 'opacity-50 hover:opacity-100'
+              className={`w-4 h-4 sm:w-3 sm:h-3 rounded-full ${STICKY_COLORS[c].dot} cursor-pointer transition-transform ${
+                (note.color || 'amber') === c ? 'ring-2 ring-offset-1 ring-black/40 scale-110' : 'opacity-55 hover:opacity-100'
               }`}
               title={STICKY_COLORS[c].label}
               aria-label={`Đổi màu ${STICKY_COLORS[c].label}`}
@@ -398,25 +406,25 @@ const StickyCard: React.FC<StickyCardProps> = ({
             onClick={() => {
               void handleCopy();
             }}
-            className={`p-1 rounded-md transition-colors cursor-pointer ml-1 ${
-              copied ? 'bg-black/10 opacity-100 text-emerald-700' : 'opacity-45 hover:opacity-100 hover:bg-black/10'
+            className={`min-h-[32px] min-w-[32px] sm:min-h-[26px] sm:min-w-[26px] inline-flex items-center justify-center rounded-lg transition-colors cursor-pointer ml-0.5 ${
+              copied ? 'bg-black/10 opacity-100 text-emerald-700' : 'opacity-55 hover:opacity-100 hover:bg-black/10'
             }`}
             title={copied ? 'Đã copy' : 'Copy nội dung'}
             aria-label="Copy nội dung giấy nhớ"
           >
-            {copied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+            {copied ? <Check className="w-3.5 h-3.5 sm:w-3 sm:h-3" /> : <Copy className="w-3.5 h-3.5 sm:w-3 sm:h-3" />}
           </button>
 
           <button
             type="button"
             onClick={() => { onTogglePin(note.id); }}
-            className={`p-1 rounded-md transition-colors cursor-pointer ${
-              note.pinned ? 'bg-black/10 opacity-100' : 'opacity-45 hover:opacity-100'
+            className={`min-h-[32px] min-w-[32px] sm:min-h-[26px] sm:min-w-[26px] inline-flex items-center justify-center rounded-lg transition-colors cursor-pointer ${
+              note.pinned ? 'bg-black/10 opacity-100' : 'opacity-55 hover:opacity-100 hover:bg-black/10'
             }`}
             title={note.pinned ? 'Bỏ ghim' : 'Ghim giấy nhớ'}
             aria-label={note.pinned ? 'Bỏ ghim giấy nhớ' : 'Ghim giấy nhớ'}
           >
-            <Pin className="w-3 h-3" />
+            <Pin className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
           </button>
 
           <button
@@ -429,16 +437,16 @@ const StickyCard: React.FC<StickyCardProps> = ({
               }
               onDelete(note.id);
             }}
-            className="p-1 rounded-md opacity-45 hover:opacity-100 hover:bg-black/10 transition-colors cursor-pointer"
+            className="min-h-[32px] min-w-[32px] sm:min-h-[26px] sm:min-w-[26px] inline-flex items-center justify-center rounded-lg opacity-55 hover:opacity-100 hover:bg-black/10 transition-colors cursor-pointer"
             title="Xóa giấy nhớ"
             aria-label="Xóa giấy nhớ"
           >
-            <Trash2 className="w-3 h-3" />
+            <Trash2 className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
           </button>
         </div>
       </div>
 
-      {/* Editable Sticky Content */}
+      {/* Editable Sticky Content (16px on mobile prevents iOS Safari zoom) */}
       <textarea
         value={text}
         onFocus={() => {
@@ -455,14 +463,14 @@ const StickyCard: React.FC<StickyCardProps> = ({
         }}
         rows={cardRows}
         aria-label={`Nội dung giấy nhớ của ${note.authorName}`}
-        className="w-full flex-1 max-h-48 overflow-y-auto bg-transparent resize-none text-xs sm:text-sm font-medium leading-relaxed focus:outline-none placeholder:opacity-50"
+        className="w-full flex-1 max-h-52 overflow-y-auto bg-transparent resize-none text-base sm:text-sm font-medium leading-relaxed focus:outline-none placeholder:opacity-50"
         placeholder="Ghi chú..."
       />
 
       {/* Smart Total Suggestion Footer */}
       {summary.shouldSuggest && (
-        <div className={`mt-2 pt-1.5 border-t ${theme.header} space-y-1.5`}>
-          <div className="flex items-center justify-between gap-1.5 flex-wrap text-[11px]">
+        <div className={`mt-2 pt-2 sm:pt-1.5 border-t ${theme.header} space-y-1.5`}>
+          <div className="flex items-center justify-between gap-1.5 flex-wrap text-xs sm:text-[11px]">
             <div
               className="flex items-center gap-1.5 flex-wrap min-w-0"
               title={
@@ -471,7 +479,7 @@ const StickyCard: React.FC<StickyCardProps> = ({
                   : undefined
               }
             >
-              <Calculator className="w-3 h-3 opacity-70 shrink-0" />
+              <Calculator className="w-3.5 h-3.5 sm:w-3 sm:h-3 opacity-70 shrink-0" />
               {summary.hasMixedSigns ? (
                 <>
                   <span className="font-bold">
@@ -482,7 +490,7 @@ const StickyCard: React.FC<StickyCardProps> = ({
                     onClick={() => {
                       void handleCopySuggestedAmount(summary.expenseAbsMillion, 'expense');
                     }}
-                    className="px-1.5 py-0.5 rounded-md bg-black/8 hover:bg-black/14 font-semibold text-[10px] cursor-pointer transition-colors"
+                    className="min-h-[30px] sm:min-h-0 px-2 py-1 sm:px-1.5 sm:py-0.5 rounded-lg sm:rounded-md bg-black/8 hover:bg-black/14 font-semibold text-[11px] sm:text-[10px] cursor-pointer transition-colors"
                     title="Copy tổng các khoản chi âm (số dương)"
                   >
                     {copiedSumKind === 'expense'
@@ -501,7 +509,7 @@ const StickyCard: React.FC<StickyCardProps> = ({
               )}
             </div>
 
-            <div className="flex items-center gap-1 shrink-0">
+            <div className="flex items-center gap-1.5 sm:gap-1 shrink-0">
               <button
                 type="button"
                 onClick={() => {
@@ -510,18 +518,18 @@ const StickyCard: React.FC<StickyCardProps> = ({
                     : summary.netMillion;
                   void handleCopySuggestedAmount(copyTarget, 'net');
                 }}
-                className="px-1.5 py-0.5 rounded-md bg-black/10 hover:bg-black/18 font-bold text-[10px] inline-flex items-center gap-1 cursor-pointer transition-colors"
+                className="min-h-[32px] sm:min-h-0 px-2.5 py-1 sm:px-1.5 sm:py-0.5 rounded-lg sm:rounded-md bg-black/10 hover:bg-black/18 font-bold text-[11px] sm:text-[10px] inline-flex items-center gap-1 cursor-pointer transition-colors"
                 title="Copy số tổng (triệu) để dán vào ô Chi tiêu / Máy tính"
                 aria-label="Copy tổng gợi ý"
               >
                 {copiedSumKind === 'net' ? (
                   <>
-                    <Check className="w-2.5 h-2.5 text-emerald-700" />
+                    <Check className="w-3 h-3 sm:w-2.5 sm:h-2.5 text-emerald-700" />
                     <span>Đã copy</span>
                   </>
                 ) : (
                   <>
-                    <Copy className="w-2.5 h-2.5" />
+                    <Copy className="w-3 h-3 sm:w-2.5 sm:h-2.5" />
                     <span>
                       Copy {summary.hasNegativeOnly ? summary.expenseAbsMillion : summary.netMillion}
                     </span>
@@ -533,15 +541,15 @@ const StickyCard: React.FC<StickyCardProps> = ({
                 <button
                   type="button"
                   onClick={() => { setShowBreakdown((prev) => !prev); }}
-                  className="px-1.5 py-0.5 rounded-md bg-black/5 hover:bg-black/12 text-[10px] font-semibold inline-flex items-center gap-0.5 cursor-pointer transition-colors"
+                  className="min-h-[32px] sm:min-h-0 px-2 py-1 sm:px-1.5 sm:py-0.5 rounded-lg sm:rounded-md bg-black/5 hover:bg-black/12 text-[11px] sm:text-[10px] font-semibold inline-flex items-center gap-0.5 cursor-pointer transition-colors"
                   title="Xem & bật/tắt từng khoản nhận diện được"
                   aria-label="Xem chi tiết các khoản"
                 >
                   <span>{summary.includedCount}/{summary.items.length}</span>
                   {showBreakdown ? (
-                    <ChevronUp className="w-3 h-3" />
+                    <ChevronUp className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
                   ) : (
-                    <ChevronDown className="w-3 h-3" />
+                    <ChevronDown className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
                   )}
                 </button>
               )}
@@ -549,7 +557,7 @@ const StickyCard: React.FC<StickyCardProps> = ({
           </div>
 
           {showBreakdown && summary.items.length > 0 && (
-            <div className="pt-1 flex flex-wrap gap-1">
+            <div className="pt-1 flex flex-wrap gap-1.5 sm:gap-1">
               {summary.items.map((item) => {
                 const isChecked = toggledOverrides[item.id] ?? item.includedByDefault;
                 const signedStr =
@@ -566,7 +574,7 @@ const StickyCard: React.FC<StickyCardProps> = ({
                         [item.id]: !isChecked,
                       }));
                     }}
-                    className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] border transition cursor-pointer ${
+                    className={`min-h-[30px] sm:min-h-0 inline-flex items-center gap-1 px-2 py-1 sm:px-1.5 sm:py-0.5 rounded-lg sm:rounded-md text-[11px] sm:text-[10px] border transition cursor-pointer ${
                       isChecked
                         ? 'bg-white/75 border-black/15 font-semibold'
                         : 'bg-black/5 border-black/10 opacity-55 line-through'
@@ -580,7 +588,7 @@ const StickyCard: React.FC<StickyCardProps> = ({
                     <span>{isChecked ? '☑' : '☐'}</span>
                     <span>{signedStr}</span>
                     {item.lineLabel !== 'Khoản mục' && (
-                      <span className="opacity-70 max-w-[90px] truncate">· {item.lineLabel}</span>
+                      <span className="opacity-70 max-w-[110px] truncate">· {item.lineLabel}</span>
                     )}
                   </button>
                 );
@@ -599,10 +607,11 @@ interface QuickNoteModalProps {
 }
 
 export const QuickNoteModal: React.FC<QuickNoteModalProps> = ({ isOpen, onClose }) => {
-  const { notes, actorName, addNote, updateNoteText, changeColor, togglePin, deleteNote } =
+  const { notes, actorName, addNote, updateNoteText, changeColor, togglePin, deleteNote, restoreNote } =
     useQuickNotesState();
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const composeRef = useRef<HTMLTextAreaElement | null>(null);
+  const undoTimerRef = useRef<number | null>(null);
 
   const readSavedDraft = () => {
     try {
@@ -622,6 +631,9 @@ export const QuickNoteModal: React.FC<QuickNoteModalProps> = ({ isOpen, onClose 
 
   const [draft, setDraftState] = useState(readSavedDraft);
   const [color, setColorState] = useState<StickyColor>(readSavedColor);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [filterMode, setFilterMode] = useState<'all' | 'pinned'>('all');
+  const [lastDeleted, setLastDeleted] = useState<QuickNoteItem | null>(null);
   const setDraft = useCallback((val: string) => {
     setDraftState(val);
     try {
@@ -641,9 +653,20 @@ export const QuickNoteModal: React.FC<QuickNoteModalProps> = ({ isOpen, onClose 
   const { particles, triggerBurst } = useLoveBurst();
 
   useEffect(() => {
+    return () => {
+      if (undoTimerRef.current !== null) {
+        window.clearTimeout(undoTimerRef.current);
+        undoTimerRef.current = null;
+      }
+    };
+  }, []);
+
+  useEffect(() => {
     if (!isOpen) return undefined;
+    // Chỉ tự focus ô viết trên desktop (chuột/bàn phím cứng) để tránh bật bàn phím ảo che màn hình điện thoại
+    const isCoarsePointer = window.matchMedia?.('(pointer: coarse)').matches ?? false;
+    if (isCoarsePointer) return undefined;
     const t = window.setTimeout(() => {
-      // Chỉ focus ô viết mới nếu người dùng chưa chạm vào một thẻ ghi chú bên trong modal
       if (!dialogRef.current?.contains(document.activeElement)) {
         composeRef.current?.focus();
       }
@@ -690,6 +713,41 @@ export const QuickNoteModal: React.FC<QuickNoteModalProps> = ({ isOpen, onClose 
     }, 0);
   };
 
+  const handleDeleteWithUndo = useCallback((id: string) => {
+    const deletedItem = notes.find((n) => n.id === id) || null;
+    deleteNote(id);
+    if (!deletedItem) return;
+    setLastDeleted(deletedItem);
+    if (undoTimerRef.current !== null) window.clearTimeout(undoTimerRef.current);
+    undoTimerRef.current = window.setTimeout(() => {
+      undoTimerRef.current = null;
+      setLastDeleted(null);
+    }, 5000);
+  }, [notes, deleteNote]);
+
+  const handleUndoDelete = useCallback(() => {
+    if (!lastDeleted) return;
+    if (undoTimerRef.current !== null) {
+      window.clearTimeout(undoTimerRef.current);
+      undoTimerRef.current = null;
+    }
+    restoreNote(lastDeleted);
+    setLastDeleted(null);
+  }, [lastDeleted, restoreNote]);
+
+  const pinnedCount = useMemo(() => notes.filter((n) => Boolean(n.pinned)).length, [notes]);
+  const filteredNotes = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return notes.filter((n) => {
+      if (filterMode === 'pinned' && !n.pinned) return false;
+      if (!q) return true;
+      return (
+        n.text.toLowerCase().includes(q) ||
+        n.authorName.toLowerCase().includes(q)
+      );
+    });
+  }, [notes, filterMode, searchQuery]);
+
   return (
     <>
     <PortalOverlay
@@ -702,11 +760,17 @@ export const QuickNoteModal: React.FC<QuickNoteModalProps> = ({ isOpen, onClose 
       {({ panelAnimClass }) => (
         <div
           ref={dialogRef}
-          className={`relative z-10 w-full sm:max-w-2xl h-[85dvh] sm:h-auto sm:max-h-[85vh] bg-[#faf7f2] rounded-t-3xl sm:rounded-3xl border border-family-accent/20 shadow-family-md flex flex-col overflow-hidden ${panelAnimClass}`}
+          aria-label="Sticky Notes Vợ Chồng"
+          className={`relative z-10 w-full sm:max-w-3xl h-[92dvh] sm:h-auto sm:max-h-[88dvh] bg-[#faf7f2] rounded-t-3xl sm:rounded-3xl border border-family-accent/20 shadow-family-md flex flex-col overflow-hidden ${panelAnimClass}`}
           onClick={(e) => { e.stopPropagation(); }}
         >
-        {/* Minimal Header */}
-        <div className="px-4 sm:px-5 py-3 border-b border-family-accent/12 bg-white flex items-center justify-between gap-2 shrink-0">
+        {/* Mobile sheet grab handle */}
+        <div className="sm:hidden flex justify-center pt-2 pb-0.5 bg-white shrink-0" aria-hidden="true">
+          <span className="w-10 h-1 rounded-full bg-stone-300/80" />
+        </div>
+
+        {/* Sticky Header */}
+        <div className="px-4 sm:px-5 py-2.5 sm:py-3 border-b border-family-accent/12 bg-white flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-amber-500 to-family-accent text-white flex items-center justify-center shrink-0 shadow-2xs">
               <StickyNote className="w-4 h-4" />
@@ -729,7 +793,7 @@ export const QuickNoteModal: React.FC<QuickNoteModalProps> = ({ isOpen, onClose 
               type="button"
               onClick={handleClose}
               aria-label="Đóng Sticky Notes"
-              className="p-1.5 rounded-xl text-stone-400 hover:text-family-text hover:bg-family-bgDark/60 transition-colors cursor-pointer"
+              className="p-2.5 sm:p-1.5 rounded-xl text-stone-400 hover:text-family-text hover:bg-family-bgDark/60 transition-colors cursor-pointer"
               title="Đóng"
             >
               <X className="w-4 h-4" />
@@ -737,105 +801,191 @@ export const QuickNoteModal: React.FC<QuickNoteModalProps> = ({ isOpen, onClose 
           </div>
         </div>
 
-        {/* Compose New Sticky Note */}
-        <form onSubmit={handleSubmit} className="p-3.5 sm:p-4 border-b border-stone-200/70 bg-white/70 shrink-0">
-          <div className={`rounded-2xl border p-3 transition-colors ${STICKY_COLORS[color].card}`}>
-            <textarea
-              ref={composeRef}
-              rows={2}
-              value={draft}
-              onChange={(e) => { setDraft(e.target.value); }}
-              onKeyDown={(e) => {
-                if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
-                  e.preventDefault();
-                  commitDraft();
-                }
-              }}
-              placeholder="Viết giấy nhớ mới... (VD: Chiều nhớ mua sữa cho con, tối chuyển 2 triệu tiền điện)"
-              autoFocus
-              aria-label="Viết giấy nhớ mới"
-              className="w-full bg-transparent resize-none text-xs sm:text-sm font-medium leading-relaxed focus:outline-none placeholder:opacity-55"
-            />
-            {draftAnalysis.shouldSuggest && (
-              <div className="mt-1.5 pt-1.5 border-t border-black/10 flex items-center gap-1.5 flex-wrap text-[11px]">
-                <Calculator className="w-3 h-3 opacity-70 shrink-0" />
-                {draftAnalysis.hasMixedSigns ? (
-                  <span className="font-bold">
-                    Gợi ý còn: {formatTableMoneyVNDMillion(draftAnalysis.netMillion)} · Chi:{' '}
-                    {formatTableMoneyVNDMillion(draftAnalysis.expenseAbsMillion)}
-                  </span>
-                ) : draftAnalysis.hasNegativeOnly ? (
-                  <span className="font-bold">
-                    Gợi ý tổng chi: {formatTableMoneyVNDMillion(draftAnalysis.expenseAbsMillion)}
-                  </span>
-                ) : (
-                  <span className="font-bold">
-                    Gợi ý tổng: {formatTableMoneyVNDMillion(draftAnalysis.netMillion)}
-                  </span>
-                )}
-              </div>
-            )}
-            <div className="flex items-center justify-between gap-2 pt-2 mt-1 border-t border-black/10">
-              <div className="flex items-center gap-1.5">
-                {(Object.keys(STICKY_COLORS) as StickyColor[]).map((c) => (
+        {/* Undo Toast after accidental mobile tap delete */}
+        {lastDeleted && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="px-4 py-2 bg-amber-100/95 border-b border-amber-200 flex items-center justify-between gap-2 text-xs shrink-0"
+          >
+            <span className="text-amber-950 font-medium truncate">
+              Đã xóa ghi chú “{lastDeleted.text.slice(0, 32)}{lastDeleted.text.length > 32 ? '…' : ''}”
+            </span>
+            <button
+              type="button"
+              onClick={handleUndoDelete}
+              className="min-h-[32px] px-2.5 py-1 rounded-lg bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold inline-flex items-center gap-1 shrink-0 cursor-pointer"
+            >
+              <RotateCcw className="w-3 h-3" />
+              <span>Hoàn tác</span>
+            </button>
+          </div>
+        )}
+
+        {/* Unified Scrollable Body: Compose + Search/Filter + Sticky Cards */}
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain pb-[max(1rem,env(safe-area-inset-bottom))]">
+          {/* Compose New Sticky Note */}
+          <form onSubmit={handleSubmit} className="p-3.5 sm:p-4 border-b border-stone-200/70 bg-white/75">
+            <div className={`rounded-2xl border p-3 transition-colors ${STICKY_COLORS[color].card}`}>
+              <textarea
+                ref={composeRef}
+                rows={2}
+                value={draft}
+                onChange={(e) => { setDraft(e.target.value); }}
+                onKeyDown={(e) => {
+                  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                    e.preventDefault();
+                    commitDraft();
+                  }
+                }}
+                placeholder="Viết giấy nhớ mới... (VD: Chiều nhớ mua sữa cho con, tối chuyển 2 triệu tiền điện)"
+                aria-label="Viết giấy nhớ mới"
+                className="w-full bg-transparent resize-none text-base sm:text-sm font-medium leading-relaxed focus:outline-none placeholder:opacity-55"
+              />
+              {draftAnalysis.shouldSuggest && (
+                <div className="mt-1.5 pt-1.5 border-t border-black/10 flex items-center gap-1.5 flex-wrap text-xs sm:text-[11px]">
+                  <Calculator className="w-3.5 h-3.5 sm:w-3 sm:h-3 opacity-70 shrink-0" />
+                  {draftAnalysis.hasMixedSigns ? (
+                    <span className="font-bold">
+                      Gợi ý còn: {formatTableMoneyVNDMillion(draftAnalysis.netMillion)} · Chi:{' '}
+                      {formatTableMoneyVNDMillion(draftAnalysis.expenseAbsMillion)}
+                    </span>
+                  ) : draftAnalysis.hasNegativeOnly ? (
+                    <span className="font-bold">
+                      Gợi ý tổng chi: {formatTableMoneyVNDMillion(draftAnalysis.expenseAbsMillion)}
+                    </span>
+                  ) : (
+                    <span className="font-bold">
+                      Gợi ý tổng: {formatTableMoneyVNDMillion(draftAnalysis.netMillion)}
+                    </span>
+                  )}
+                </div>
+              )}
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 mt-1.5 border-t border-black/10">
+                <div className="flex items-center gap-2 sm:gap-1.5">
+                  {(Object.keys(STICKY_COLORS) as StickyColor[]).map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      onClick={() => { setColor(c); }}
+                      className={`w-5 h-5 sm:w-4 sm:h-4 rounded-full ${STICKY_COLORS[c].dot} cursor-pointer transition-transform ${
+                        color === c ? 'ring-2 ring-offset-1 ring-black/40 scale-110' : 'opacity-60 hover:opacity-100'
+                      }`}
+                      title={STICKY_COLORS[c].label}
+                      aria-label={`Chọn màu ${STICKY_COLORS[c].label}`}
+                    />
+                  ))}
                   <button
-                    key={c}
                     type="button"
-                    onClick={() => { setColor(c); }}
-                    className={`w-4 h-4 rounded-full ${STICKY_COLORS[c].dot} cursor-pointer transition-transform ${
-                      color === c ? 'ring-2 ring-offset-1 ring-black/40 scale-110' : 'opacity-60 hover:opacity-100'
-                    }`}
-                    title={STICKY_COLORS[c].label}
-                    aria-label={`Chọn màu ${STICKY_COLORS[c].label}`}
-                  />
-                ))}
+                    onClick={handleInsertTimestamp}
+                    className="ml-1 min-h-[34px] sm:min-h-[28px] inline-flex items-center gap-1 px-2.5 sm:px-2 py-1 sm:py-0.5 rounded-xl sm:rounded-lg bg-black/8 hover:bg-black/14 text-xs sm:text-[10px] font-semibold transition-colors cursor-pointer"
+                    title="Chèn ngày giờ hiện tại vào nội dung ghi chú"
+                    aria-label="Chèn ngày giờ hiện tại"
+                  >
+                    <Clock className="w-3.5 h-3.5 sm:w-3 sm:h-3 shrink-0" />
+                    <span>Ngày giờ</span>
+                  </button>
+                </div>
                 <button
-                  type="button"
-                  onClick={handleInsertTimestamp}
-                  className="ml-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-black/8 hover:bg-black/14 text-[10px] font-semibold transition-colors cursor-pointer"
-                  title="Chèn ngày giờ hiện tại vào nội dung ghi chú"
-                  aria-label="Chèn ngày giờ hiện tại"
+                  type="submit"
+                  disabled={!draft.trim()}
+                  className="min-h-[40px] sm:min-h-[34px] px-4 sm:px-3.5 py-1.5 rounded-xl bg-family-text hover:bg-black disabled:opacity-40 text-white text-xs font-bold flex items-center gap-1 transition cursor-pointer ml-auto"
                 >
-                  <Clock className="w-3 h-3 shrink-0" />
-                  <span>Ngày giờ</span>
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Dán giấy nhớ</span>
                 </button>
               </div>
-              <button
-                type="submit"
-                disabled={!draft.trim()}
-                className="px-3.5 py-1.5 rounded-xl bg-family-text hover:bg-black disabled:opacity-40 text-white text-xs font-bold flex items-center gap-1 transition cursor-pointer"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Dán giấy nhớ</span>
-              </button>
             </div>
-          </div>
-        </form>
+          </form>
 
-        {/* Sticky Notes Board */}
-        <div className="flex-1 overflow-y-auto p-3.5 sm:p-4">
-          {notes.length === 0 ? (
-            <div className="py-10 text-center space-y-1.5">
-              <StickyNote className="w-8 h-8 text-stone-300 mx-auto" />
-              <p className="text-xs font-medium text-family-textMuted">
-                Chưa có tờ giấy nhớ nào. Viết ở trên để dán lên bảng chung!
-              </p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {notes.map((note) => (
-                <StickyCard
-                  key={note.id}
-                  note={note}
-                  isParentOpen={isOpen}
-                  onSaveText={updateNoteText}
-                  onChangeColor={changeColor}
-                  onTogglePin={togglePin}
-                  onDelete={deleteNote}
+          {/* Compact Search & Filter Bar when there are 3+ notes */}
+          {notes.length >= 3 && (
+            <div className="px-3.5 sm:px-4 pt-3 flex flex-wrap items-center gap-2">
+              <div className="relative flex-1 min-w-[170px]">
+                <Search className="w-3.5 h-3.5 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => { setSearchQuery(e.target.value); }}
+                  placeholder="Tìm trong ghi chú (VD: xăng, sữa, thẻ)..."
+                  aria-label="Tìm trong ghi chú"
+                  className="w-full min-h-[38px] sm:min-h-[32px] pl-8 pr-7 py-1.5 rounded-xl bg-white border border-stone-200/85 text-base sm:text-xs text-family-text placeholder:text-stone-400 focus:outline-none focus:border-amber-400"
                 />
-              ))}
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => { setSearchQuery(''); }}
+                    aria-label="Xóa tìm kiếm ghi chú"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-stone-400 hover:text-stone-700 cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+              <div className="inline-flex bg-white p-0.5 rounded-xl border border-stone-200/85 text-xs sm:text-[11px] font-bold">
+                <button
+                  type="button"
+                  onClick={() => { setFilterMode('all'); }}
+                  className={`min-h-[34px] sm:min-h-[28px] px-2.5 rounded-lg transition cursor-pointer ${
+                    filterMode === 'all' ? 'bg-amber-100 text-amber-900' : 'text-family-textMuted hover:text-family-text'
+                  }`}
+                >
+                  Tất cả ({notes.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setFilterMode('pinned'); }}
+                  className={`min-h-[34px] sm:min-h-[28px] px-2.5 rounded-lg transition cursor-pointer ${
+                    filterMode === 'pinned' ? 'bg-amber-100 text-amber-900' : 'text-family-textMuted hover:text-family-text'
+                  }`}
+                >
+                  Đã ghim ({pinnedCount})
+                </button>
+              </div>
             </div>
           )}
+
+          {/* Sticky Notes Board */}
+          <div className="p-3.5 sm:p-4">
+            {notes.length === 0 ? (
+              <div className="py-10 text-center space-y-1.5">
+                <StickyNote className="w-8 h-8 text-stone-300 mx-auto" />
+                <p className="text-xs font-medium text-family-textMuted">
+                  Chưa có tờ giấy nhớ nào. Viết ở trên để dán lên bảng chung!
+                </p>
+              </div>
+            ) : filteredNotes.length === 0 ? (
+              <div className="py-8 text-center space-y-2">
+                <p className="text-xs font-medium text-family-textMuted">
+                  Không tìm thấy tờ giấy nhớ nào phù hợp.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery('');
+                    setFilterMode('all');
+                  }}
+                  className="px-3 py-1.5 rounded-lg bg-white border border-stone-200 text-xs font-bold text-family-accent cursor-pointer"
+                >
+                  Xem tất cả ({notes.length})
+                </button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {filteredNotes.map((note) => (
+                  <StickyCard
+                    key={note.id}
+                    note={note}
+                    isParentOpen={isOpen}
+                    onSaveText={updateNoteText}
+                    onChangeColor={changeColor}
+                    onTogglePin={togglePin}
+                    onDelete={handleDeleteWithUndo}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </div>
       )}
@@ -869,11 +1019,11 @@ export const QuickNoteHeaderButton: React.FC = () => {
         type="button"
         data-capture-ignore="true"
         onClick={() => { setIsOpen(true); }}
-        className="relative inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full bg-amber-50/90 hover:bg-amber-100/90 border border-amber-200/80 text-amber-900 transition cursor-pointer active:scale-95 shadow-2xs"
+        className="relative inline-flex items-center justify-center gap-1.5 min-h-[36px] min-w-[36px] sm:min-h-0 sm:min-w-0 px-2.5 sm:px-3 py-1.5 rounded-full bg-amber-50/90 hover:bg-amber-100/90 border border-amber-200/80 text-amber-900 transition cursor-pointer active:scale-95 shadow-2xs"
         title="Sticky Notes vợ chồng"
         aria-label="Mở Sticky Notes vợ chồng"
       >
-        <StickyNote className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+        <StickyNote className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-amber-600 shrink-0" />
         <span className="hidden sm:inline text-[11px] font-bold">Note</span>
         {notes.length > 0 && (
           <span className="min-w-[16px] h-4 px-1 rounded-full bg-amber-600 text-white text-[10px] font-extrabold flex items-center justify-center leading-none">
