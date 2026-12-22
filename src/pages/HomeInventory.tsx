@@ -343,10 +343,12 @@ export const HomeInventory: React.FC = () => {
                 <div>
                   <label className="block text-xs font-semibold text-family-textLight uppercase tracking-wider mb-2">Bảo hành (Số tháng)</label>
                   <input 
-                    type="number"
+                    type="text"
+                    inputMode="numeric"
                     name="warrantyMonths"
                     defaultValue={editingItem?.warrantyMonths}
                     placeholder="VD: 12, 24..."
+                    onInput={(e) => { e.currentTarget.value = e.currentTarget.value.replace(/\D/g, ''); }}
                     className="w-full bg-family-bgDark/50 border border-family-accent/20 rounded-xl px-4 py-2.5 text-sm text-family-text focus:outline-none focus:border-family-accent/50"
                   />
                 </div>
@@ -356,10 +358,12 @@ export const HomeInventory: React.FC = () => {
                 <div>
                   <label className="block text-xs font-semibold text-family-textLight uppercase tracking-wider mb-2">Chu kỳ bảo dưỡng (Tháng)</label>
                   <input 
-                    type="number"
+                    type="text"
+                    inputMode="numeric"
                     name="maintenanceCycleMonths"
                     defaultValue={editingItem?.maintenanceCycleMonths}
                     placeholder="VD: 6 (Rửa máy lạnh định kỳ)"
+                    onInput={(e) => { e.currentTarget.value = e.currentTarget.value.replace(/\D/g, ''); }}
                     className="w-full bg-family-bgDark/50 border border-family-accent/20 rounded-xl px-4 py-2.5 text-sm text-family-text focus:outline-none focus:border-family-accent/50"
                   />
                 </div>

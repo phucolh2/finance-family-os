@@ -105,10 +105,13 @@ export const useSinkingFundAutoBalancer = (setBlinkingField: (val: string | null
               };
               setBlinkingField(`${fund.id}-${iterPKey}`);
               setTimeout(() => setBlinkingField(null), 4000);
-              updateSinkingFund({
-                 ...fund,
-                 periodConfigs: updatedConfigs,
-              });
+              updateSinkingFund(
+                {
+                  ...fund,
+                  periodConfigs: updatedConfigs,
+                },
+                { skipLog: true }
+              );
               return; // Trigger re-render to check next one
            }
         }

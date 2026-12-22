@@ -218,6 +218,7 @@ export const LifestyleAssets: React.FC = () => {
               <label className="text-xs font-semibold text-family-textMuted uppercase">Năm mua</label>
               <Input 
                 type="number"
+                inputMode="numeric"
                 value={formData.purchaseYear || ''} 
                 onChange={(e) => setFormData({ ...formData, purchaseYear: parseInt(e.target.value) || 2024 })}
               />

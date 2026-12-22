@@ -400,8 +400,8 @@ export const ExpenseScheduleView: React.FC = () => {
             <div className="p-3 border rounded-xl bg-gray-50 flex flex-col gap-3 mb-4 text-sm shadow-inner">
               <h4 className="font-semibold text-family-text">Thêm Mốc Mới</h4>
               <div className="grid grid-cols-2 gap-2">
-                <Input type="number" placeholder="Tháng" value={newMonth} onChange={e => { setNewMonth(Number(e.target.value)); }} />
-                <Input type="number" placeholder="Năm" value={newYear} onChange={e => { setNewYear(Number(e.target.value)); }} />
+                <Input type="number" inputMode="numeric" placeholder="Tháng" value={newMonth} onChange={e => { setNewMonth(Number(e.target.value)); }} />
+                <Input type="number" inputMode="numeric" placeholder="Năm" value={newYear} onChange={e => { setNewYear(Number(e.target.value)); }} />
               </div>
               <Input placeholder="Ghi chú (tùy chọn)" value={newNote} onChange={e => { setNewNote(e.target.value); }} />
               <div className="flex justify-end gap-2 mt-2 items-center">

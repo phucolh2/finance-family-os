@@ -11,6 +11,11 @@ import { WarningBox } from '../components/ui/WarningBox';
 import { HelpTooltip } from '../components/ui/HelpTooltip';
 import { formatTableMoneyVNDMillion } from '../utils/format';
 import { isWithinObservationPeriod, getPeriodGuardMessage } from '../utils/periodGuard';
+import {
+  formatExactVietnameseDateTime,
+  getFundingSourceDisplayName,
+  getLifeEventOriginLabel,
+} from '../utils/activityLog';
 import { resolveBudgetCategoryInfo } from '../utils/categoryLabel';
 import { safeNumber } from '../utils/math';
 import { EmptyState } from '../components/ui/EmptyState';
@@ -222,7 +227,7 @@ export const LifeStages: React.FC = () => {
 
   const executeSave = (formattedData: any) => {
     if (isAdding) {
-      addLifeEvent(formattedData);
+      addLifeEvent({ ...formattedData, origin: formattedData.origin || 'manual' });
       setIsAdding(false);
     } else if (editingId) {
       updateLifeEvent({
@@ -577,7 +582,7 @@ export const LifeStages: React.FC = () => {
   };
 
   const getSourceLabel = (source: string) => {
-    return sourceTypes.find(t => t.value === source)?.label || source;
+    return sourceTypes.find(t => t.value === source)?.label || getFundingSourceDisplayName(source);
   };
 
   const getCategoryLabel = (catKey: string) => {
@@ -924,6 +929,7 @@ export const LifeStages: React.FC = () => {
                     <Input
                       label="Số kỳ tác động *"
                       type="number"
+                      inputMode="numeric"
                       min={0}
                       placeholder="VD: 12"
                       value={safeNumber(formData.recurringDurationMonths) || ''}
@@ -1117,6 +1123,7 @@ export const LifeStages: React.FC = () => {
                     <Input
                       label="Số kỳ tác động *"
                       type="number"
+                      inputMode="numeric"
                       min={0}
                       placeholder="VD: 24"
                       value={safeNumber(formData.recurringDurationMonthsFund) || ''}
@@ -1753,6 +1760,29 @@ export const LifeStages: React.FC = () => {
                             <div>
                               <h4 className="text-2xl font-black text-family-text leading-tight mb-2">{event.name}</h4>
                               {event.note && <p className="text-sm text-family-textMuted/90 leading-relaxed max-w-2xl">{event.note}</p>}
+                              {(() => {
+                                const originLabel = getLifeEventOriginLabel(event.origin, event.note);
+                                if (!originLabel && !event.createdBy && !event.createdAt) return null;
+                                return (
+                                  <div className="flex flex-wrap items-center gap-1.5 mt-2 text-[11px]">
+                                    {originLabel && (
+                                      <span className="font-semibold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md border border-indigo-200/70">
+                                        {originLabel}
+                                      </span>
+                                    )}
+                                    {event.createdBy && (
+                                      <span className="font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-md border border-blue-200/60">
+                                        👤 {event.createdBy}
+                                      </span>
+                                    )}
+                                    {event.createdAt && (
+                                      <span className="font-mono text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200/70 tabular-nums">
+                                        🕒 {formatExactVietnameseDateTime(event.createdAt)}
+                                      </span>
+                                    )}
+                                  </div>
+                                );
+                              })()}
                             </div>
                           </div>
                           

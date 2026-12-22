@@ -383,7 +383,7 @@ export const VacationPlanner: React.FC = () => {
                   <div className="space-y-2">
                     <label className="text-sm font-medium text-family-text">Người lớn</label>
                     <Input 
-                      type="number" min="1"
+                      type="number" inputMode="numeric" min="1"
                       value={formData.adults || 2}
                       onChange={e => setFormData({...formData, adults: parseInt(e.target.value) || 0})}
                     />
@@ -391,7 +391,7 @@ export const VacationPlanner: React.FC = () => {
                   <div className="space-y-2">
                     <label className="text-sm font-medium text-family-text">Trẻ em</label>
                     <Input 
-                      type="number" min="0"
+                      type="number" inputMode="numeric" min="0"
                       value={formData.children || 0}
                       onChange={e => setFormData({...formData, children: parseInt(e.target.value) || 0})}
                     />

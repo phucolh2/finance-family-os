@@ -3,6 +3,8 @@ import { useAppContext } from '../context/AppContext';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
+import { DecimalNumberInput } from '../components/ui/DecimalInput';
+import { sanitizeIntegerDraft } from '../utils/budgetAmount';
 import { WarningBox } from '../components/ui/WarningBox';
 import { Download, Upload, ShieldAlert, CheckCircle2, Plus, Trash2, Edit2, X, Save, Cloud, MessageCircle, ExternalLink } from 'lucide-react';
 import { validateAppState } from '../utils/migration';
@@ -396,9 +398,9 @@ const AssumptionsSettings: React.FC = () => {
                   <td className="py-3">
                     {editingIndex === idx && editingPeriod ? (
                        <div className="flex gap-2">
-                         <input type="number" min={1} max={12} value={editingPeriod.startMonth} onChange={e => { setEditingPeriod({...editingPeriod, startMonth: Number(e.target.value)}); }} className="w-16 bg-family-bg border border-family-accent/30 rounded px-2 py-1 text-xs outline-none" />
+                         <input type="text" inputMode="numeric" value={editingPeriod.startMonth || ''} onChange={e => { const clean = sanitizeIntegerDraft(e.target.value, false); setEditingPeriod({...editingPeriod, startMonth: clean === '' ? 0 : Number(clean)}); }} className="w-16 bg-family-bg border border-family-accent/30 rounded px-2 py-1 text-xs outline-none" />
                          <span>/</span>
-                         <input type="number" min={2000} max={2060} value={editingPeriod.startYear} onChange={e => { setEditingPeriod({...editingPeriod, startYear: Number(e.target.value)}); }} className="w-20 bg-family-bg border border-family-accent/30 rounded px-2 py-1 text-xs outline-none" />
+                         <input type="text" inputMode="numeric" value={editingPeriod.startYear || ''} onChange={e => { const clean = sanitizeIntegerDraft(e.target.value, false); setEditingPeriod({...editingPeriod, startYear: clean === '' ? 0 : Number(clean)}); }} className="w-20 bg-family-bg border border-family-accent/30 rounded px-2 py-1 text-xs outline-none" />
                        </div>
                     ) : (
                       `Từ Tháng ${p.startMonth}/${p.startYear}`
@@ -406,7 +408,7 @@ const AssumptionsSettings: React.FC = () => {
                   </td>
                   <td className="py-3 text-emerald-500 font-semibold">
                     {editingIndex === idx && editingPeriod ? (
-                       <input type="number" step="0.1" value={editingPeriod.rateAnnual} onChange={e => { setEditingPeriod({...editingPeriod, rateAnnual: Number(e.target.value)}); }} className="w-20 bg-family-bg border border-family-accent/30 rounded px-2 py-1 text-xs outline-none text-emerald-500" />
+                       <DecimalNumberInput value={editingPeriod.rateAnnual} onValueChange={val => { setEditingPeriod({...editingPeriod, rateAnnual: val}); }} className="w-20 bg-family-bg border border-family-accent/30 rounded px-2 py-1 text-xs outline-none text-emerald-500" />
                     ) : (
                       `${p.rateAnnual}%`
                     )}
@@ -506,14 +508,11 @@ const AssetAllocationSettings: React.FC = () => {
                 <td className="py-3 text-xs text-family-textMuted max-w-xs">{asset.notes}</td>
                 <td className="py-3 text-right">
                   {isEditing ? (
-                    <input
-                      type="number"
-                      min={0}
-                      max={100}
+                    <DecimalNumberInput
                       value={asset.targetAllocationPercent}
-                      onChange={e => {
+                      onValueChange={val => {
                         const newAssets = [...localAssets];
-                        newAssets[idx] = { ...newAssets[idx], targetAllocationPercent: Number(e.target.value) };
+                        newAssets[idx] = { ...newAssets[idx], targetAllocationPercent: val };
                         setLocalAssets(newAssets);
                       }}
                       className="w-20 text-right bg-family-bg border border-family-accent/30 rounded px-2 py-1 text-sm outline-none font-bold text-sky-700"

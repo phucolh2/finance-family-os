@@ -84,8 +84,8 @@ export function runProjection(input: ProjectionEngineInput): ProjectionOutput {
     crypto: 0,
   };
 
-  const sinkingFundStates: Record<string, { buckets: { principal: number; termStart: number; termMonths?: number; interestRateAnnual?: number; contribAmount?: number; }[]; balance: number; contribution: number; interest: number; currentMonthlyContrib?: number; currentTerm?: number; currentRate?: number; }> = {};
-  const savingsStates: Record<string, { buckets: { principal: number; termStart: number }[]; balance: number; contribution: number; interest: number }> = {};
+  const sinkingFundStates: Record<string, { buckets: { principal: number; termStart: number; termMonths?: number; interestRateAnnual?: number; contribAmount?: number; _isPendingContrib?: boolean; }[]; balance: number; contribution: number; interest: number; currentMonthlyContrib?: number; currentTerm?: number; currentRate?: number; }> = {};
+  const savingsStates: Record<string, { buckets: { principal: number; termStart: number; _isPendingContrib?: boolean }[]; balance: number; contribution: number; interest: number }> = {};
   const debtStates: Record<string, { remainingPrincipal: number }> = {};
 
   const groupBalances: Record<string, number> = {};
@@ -441,31 +441,12 @@ export function runProjection(input: ProjectionEngineInput): ProjectionOutput {
            state.interest += safeNumber(dep.realizedInterest, 0);
            state.balance = 0;
         } else {
-           // Handle withdrawals in this month
-           const currentWithdrawals = (dep.withdrawals || []).filter(w => w.month === period.month && w.year === period.year);
-           if (currentWithdrawals.length > 0) {
-              currentWithdrawals.forEach(w => {
-                 let amountToDeduct = w.amount;
-                 for (let i = 0; i < state.buckets.length && amountToDeduct > 0; i++) {
-                    if (state.buckets[i].principal >= amountToDeduct) {
-                      state.buckets[i].principal -= amountToDeduct;
-                      amountToDeduct = 0;
-                    } else {
-                       amountToDeduct -= state.buckets[i].principal;
-                       state.buckets[i].principal = 0;
-                    }
-                 }
-                 maturingAmount += w.amount + safeNumber(w.realizedInterest, 0);
-                 maturedInterest += safeNumber(w.realizedInterest, 0);
-                 state.interest += safeNumber(w.realizedInterest, 0);
-              });
-              state.buckets = state.buckets.filter(b => b.principal > 0);
-           }
-
+           // 1. Check matured buckets first before processing same-month withdrawals
+           let maturedPool = 0;
            state.buckets = state.buckets.filter(b => {
               if (current - b.termStart === term && current > b.termStart) {
                  const interest = b.principal * ((dep.interestRateAnnual || 0) / 100 / 12) * term;
-                 maturingAmount += b.principal + interest;
+                 maturedPool += b.principal + interest;
                  maturedInterest += interest;
                  state.interest += interest;
                  return false;
@@ -473,6 +454,7 @@ export function runProjection(input: ProjectionEngineInput): ProjectionOutput {
               return true;
            });
 
+           // 2. Process deposits for this period so same-month withdrawals can deduct from them
            let newContrib = 0;
            if (current === depStart) newContrib += (dep.principal || 0);
            
@@ -485,11 +467,52 @@ export function runProjection(input: ProjectionEngineInput): ProjectionOutput {
 
            state.contribution += newContrib;
            if (newContrib > 0) {
-              state.buckets.push({ principal: newContrib, termStart: current });
+              state.buckets.push({ principal: newContrib, termStart: current, _isPendingContrib: true });
               if (dep.pool === 'liquidity') {
                   currentLiquidityBalance -= newContrib;
               }
            }
+
+           // 3. Handle withdrawals in this month (matured pool first, then newest active bucket)
+           const currentWithdrawals = (dep.withdrawals || []).filter(w => w.month === period.month && w.year === period.year);
+           if (currentWithdrawals.length > 0) {
+              currentWithdrawals.forEach(w => {
+                 const requested = Math.max(0, safeNumber(w.amount, 0));
+                 let amountToDeduct = requested;
+
+                 if (maturedPool > 0 && amountToDeduct > 0) {
+                    const takeMatured = Math.min(maturedPool, amountToDeduct);
+                    maturedPool -= takeMatured;
+                    amountToDeduct -= takeMatured;
+                 }
+
+                 if (amountToDeduct > 0) {
+                    state.buckets.sort((a, b) => {
+                       if (b.termStart !== a.termStart) return b.termStart - a.termStart;
+                       return (b._isPendingContrib ? 1 : 0) - (a._isPendingContrib ? 1 : 0);
+                    });
+                    for (let i = 0; i < state.buckets.length && amountToDeduct > 0; i++) {
+                       if (state.buckets[i].principal >= amountToDeduct) {
+                          state.buckets[i].principal -= amountToDeduct;
+                          amountToDeduct = 0;
+                       } else {
+                          amountToDeduct -= state.buckets[i].principal;
+                          state.buckets[i].principal = 0;
+                       }
+                    }
+                    state.buckets = state.buckets.filter(b => b.principal > 1e-9);
+                 }
+
+                 const actualDeducted = Math.max(0, requested - amountToDeduct);
+                 maturingAmount += actualDeducted + safeNumber(w.realizedInterest, 0);
+                 maturedInterest += safeNumber(w.realizedInterest, 0);
+                 state.interest += safeNumber(w.realizedInterest, 0);
+              });
+           }
+
+           // Clear temporary flag & sweep remaining unwithdrawn matured pool into maturingAmount
+           state.buckets.forEach(b => { delete b._isPendingContrib; });
+           maturingAmount += maturedPool;
            state.balance = state.buckets.reduce((sum, b) => sum + b.principal, 0);
         }
 
@@ -551,40 +574,22 @@ export function runProjection(input: ProjectionEngineInput): ProjectionOutput {
             state.buckets = [];
             state.balance = 0;
         } else {
-            // Handle withdrawals in this month
-            const currentWithdrawals = (sf.withdrawals || []).filter(w => w.month === period.month && w.year === period.year);
-            if (currentWithdrawals.length > 0) {
-               currentWithdrawals.forEach(w => {
-                  let amountToDeduct = w.amount;
-                  for (let i = 0; i < state.buckets.length && amountToDeduct > 0; i++) {
-                     if (state.buckets[i].principal >= amountToDeduct) {
-                        state.buckets[i].principal -= amountToDeduct;
-                        amountToDeduct = 0;
-                     } else {
-                        amountToDeduct -= state.buckets[i].principal;
-                        state.buckets[i].principal = 0;
-                     }
-                  }
-                  withdrawnAmount += w.amount + safeNumber(w.realizedInterest, 0);
-                  maturedInterest += safeNumber(w.realizedInterest, 0);
-                  state.interest += safeNumber(w.realizedInterest, 0);
-               });
-               state.buckets = state.buckets.filter(b => b.principal > 0);
-            }
-
+            // 1. Check maturing buckets first before processing same-month withdrawals
+            let maturedPool = 0;
             state.buckets = state.buckets.filter(b => {
                 const bTerm = b.termMonths ?? (sf.termMonths || 1);
                 const bRate = b.interestRateAnnual ?? (sf.interestRateAnnual || 0);
                 if (current - b.termStart === bTerm && current > b.termStart) {
                    const interest = b.principal * (bRate / 100 / 12) * bTerm;
-                   rolloverAmount += b.principal + interest;
+                   maturedPool += b.principal + interest;
                    maturedInterest += interest;
                    state.interest += interest;
                    return false;
                 }
                 return true;
              });
-             
+
+             // 2. Deposit new contributions for this period before withdrawals so same-month withdrawals deduct properly
              if (current === start) {
                 newContrib += (sf.initialDeposit || 0);
              }
@@ -606,13 +611,83 @@ export function runProjection(input: ProjectionEngineInput): ProjectionOutput {
                 bTerm = state.currentTerm || 1;
                 bRate = state.currentRate || 5.5;
              }
-             
+
              state.contribution += newContrib;
-             
-             if (newContrib > 0 || rolloverAmount > 0) {
-                state.buckets.push({ principal: newContrib + rolloverAmount, termStart: current, termMonths: bTerm, interestRateAnnual: bRate, contribAmount: periodContrib });
+
+             if (newContrib > 0) {
+                state.buckets.push({
+                   principal: newContrib,
+                   termStart: current,
+                   termMonths: bTerm,
+                   interestRateAnnual: bRate,
+                   contribAmount: periodContrib,
+                   _isPendingContrib: true,
+                });
              }
-            
+
+            // 3. Handle withdrawals in this month (matured pool first, then newest active bucket)
+            const currentWithdrawals = (sf.withdrawals || []).filter(w => w.month === period.month && w.year === period.year);
+            if (currentWithdrawals.length > 0) {
+               currentWithdrawals.forEach(w => {
+                  const requested = Math.max(0, safeNumber(w.amount, 0));
+                  let amountToDeduct = requested;
+
+                  if (maturedPool > 0 && amountToDeduct > 0) {
+                     const takeMatured = Math.min(maturedPool, amountToDeduct);
+                     maturedPool -= takeMatured;
+                     amountToDeduct -= takeMatured;
+                  }
+
+                  if (amountToDeduct > 0) {
+                     state.buckets.sort((a, b) => {
+                        if (b.termStart !== a.termStart) return b.termStart - a.termStart;
+                        return (b._isPendingContrib ? 1 : 0) - (a._isPendingContrib ? 1 : 0);
+                     });
+                     for (let i = 0; i < state.buckets.length && amountToDeduct > 0; i++) {
+                        if (state.buckets[i].principal >= amountToDeduct) {
+                           const residual = state.buckets[i].principal - amountToDeduct;
+                           state.buckets[i].principal = residual > 1e-9 ? residual : 0;
+                           if (!state.buckets[i]._isPendingContrib && residual > 1e-9) {
+                              state.buckets[i].termStart = current;
+                           }
+                           amountToDeduct = 0;
+                        } else {
+                           amountToDeduct -= state.buckets[i].principal;
+                           state.buckets[i].principal = 0;
+                        }
+                     }
+                     state.buckets = state.buckets.filter(b => b.principal > 1e-9);
+                  }
+
+                  const actualDeducted = Math.max(0, requested - amountToDeduct);
+                  withdrawnAmount += actualDeducted + safeNumber(w.realizedInterest, 0);
+                  maturedInterest += safeNumber(w.realizedInterest, 0);
+                  state.interest += safeNumber(w.realizedInterest, 0);
+               });
+            }
+
+            // 4. Combine remaining same-month contribution and leftover matured rollover
+            let remainingContrib = 0;
+            state.buckets = state.buckets.filter(b => {
+               if (b._isPendingContrib) {
+                  remainingContrib += b.principal;
+                  return false;
+               }
+               return true;
+            });
+            rolloverAmount = maturedPool;
+
+            const combined = remainingContrib + rolloverAmount;
+            if (combined > 1e-9) {
+               state.buckets.push({
+                  principal: combined,
+                  termStart: current,
+                  termMonths: bTerm,
+                  interestRateAnnual: bRate,
+                  contribAmount: periodContrib,
+               });
+            }
+
             state.balance = state.buckets.reduce((sum, b) => sum + b.principal, 0);
         }
         if (withdrawnAmount > 0) {

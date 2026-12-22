@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import {
   roundMillion,
   parseNonNegativeDecimal,
+  sanitizeDecimalDraft,
 } from '../../utils/budgetAmount';
 
 interface AmountInputProps {
@@ -51,7 +52,7 @@ export const AmountInput: React.FC<AmountInputProps> = ({
         : roundMillion(numericMillion);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const raw = e.target.value;
+    const raw = sanitizeDecimalDraft(e.target.value, false);
     setDraft(raw);
     if (raw.trim() === '') {
       onChangeMillion(0, '');
@@ -71,10 +72,12 @@ export const AmountInput: React.FC<AmountInputProps> = ({
       <div className="relative rounded-xl">
         <input
           id={id}
-          type="number"
+          type="text"
           inputMode="decimal"
-          min={0}
-          step="any"
+          autoComplete="off"
+          autoCorrect="off"
+          autoCapitalize="off"
+          spellCheck={false}
           required={required}
           disabled={disabled}
           readOnly={readOnly}

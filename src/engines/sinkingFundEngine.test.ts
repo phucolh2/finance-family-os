@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { simulateSinkingFund } from './sinkingFundEngine';
+import { simulateSinkingFund, getSinkingFundSnapshot } from './sinkingFundEngine';
 import type { SinkingFund } from '../types/finance';
 
 describe('sinkingFundEngine', () => {
@@ -129,5 +129,101 @@ describe('sinkingFundEngine', () => {
     const m2Bucket = result.buckets.find(b => b.termStart === 24314); 
     expect(m2Bucket?.termMonths).toBe(6);
     expect(m2Bucket?.depositBank).toBe('TCB');
+  });
+
+  it('should deduct same-month partial withdrawal in start month without inflating balance or interest', () => {
+    const fptsFund: SinkingFund = {
+      ...baseFund,
+      name: 'Tài khoản tại FPTS',
+      fundType: 'investment',
+      sourceOfFund: 'investment',
+      targetAssetType: 'stocks',
+      targetAmount: 0,
+      startMonth: 12,
+      startYear: 2026,
+      initialDeposit: 15,
+      monthlyContribution: 0,
+      termMonths: 1,
+      interestRateAnnual: 0.02,
+      withdrawals: [
+        { id: 'w_fpts', month: 12, year: 2026, amount: 14.52, note: 'Tài khoản tại FPTS' }
+      ],
+    };
+
+    const sim = simulateSinkingFund(fptsFund, 12, 2026);
+    expect(sim.totalPrincipal).toBeCloseTo(0.48, 6);
+    expect(sim.buckets).toHaveLength(1);
+    expect(sim.buckets[0].principal).toBeCloseTo(0.48, 6);
+    expect(sim.totalDeposited).toBe(15);
+    expect(sim.totalDisbursed).toBeCloseTo(14.52, 6);
+
+    const snap = getSinkingFundSnapshot(fptsFund, 12, 2026, []);
+    expect(snap.balance).toBeCloseTo(0.48, 6);
+    expect(snap.balance + snap.totalDisbursed - snap.totalDeposited).toBeCloseTo(0, 6);
+  });
+
+  it('should handle multiple same-month withdrawals and full withdrawal in start month', () => {
+    const multiWithdrawFund: SinkingFund = {
+      ...baseFund,
+      startMonth: 12,
+      startYear: 2026,
+      initialDeposit: 15,
+      monthlyContribution: 0,
+      termMonths: 1,
+      withdrawals: [
+        { id: 'w1', month: 12, year: 2026, amount: 10 },
+        { id: 'w2', month: 12, year: 2026, amount: 4.52 },
+      ],
+    };
+
+    const multiRes = simulateSinkingFund(multiWithdrawFund, 12, 2026);
+    expect(multiRes.totalPrincipal).toBeCloseTo(0.48, 6);
+    expect(multiRes.totalDisbursed).toBeCloseTo(14.52, 6);
+
+    const fullWithdrawFund: SinkingFund = {
+      ...multiWithdrawFund,
+      withdrawals: [{ id: 'w_all', month: 12, year: 2026, amount: 15 }],
+    };
+    const fullRes = simulateSinkingFund(fullWithdrawFund, 12, 2026);
+    expect(fullRes.totalPrincipal).toBe(0);
+    expect(fullRes.buckets).toHaveLength(0);
+    expect(fullRes.totalDisbursed).toBe(15);
+  });
+
+  it('should handle same-month non-term (termMonths = 0) deposit and withdrawal', () => {
+    const nonTermFund: SinkingFund = {
+      ...baseFund,
+      startMonth: 12,
+      startYear: 2026,
+      initialDeposit: 15,
+      monthlyContribution: 0,
+      termMonths: 0,
+      withdrawals: [{ id: 'w_nt', month: 12, year: 2026, amount: 14.52 }],
+    };
+
+    const snap = getSinkingFundSnapshot(nonTermFund, 12, 2026, []);
+    expect(snap.nonTermCash).toBeCloseTo(0.48, 6);
+    expect(snap.balance).toBeCloseTo(0.48, 6);
+    expect(snap.buckets).toHaveLength(0);
+  });
+
+  it('should withdraw from matured pool before month contribution when both occur in maturity month', () => {
+    const fund: SinkingFund = {
+      ...baseFund,
+      startMonth: 1,
+      startYear: 2026,
+      initialDeposit: 1000,
+      monthlyContribution: 100,
+      termMonths: 3,
+      interestRateAnnual: 6,
+      withdrawals: [{ id: 'w_m4', month: 4, year: 2026, amount: 500 }],
+    };
+
+    // Month 1 bucket (1100) matures at Month 4 to 1116.5; 500 withdrawn from matured -> 616.5 rolls over + 100 contrib = 716.5
+    const res = simulateSinkingFund(fund, 4, 2026);
+    const m4Bucket = res.buckets.find(b => b.termStart === 24316);
+    expect(m4Bucket?.principal).toBeCloseTo(716.5, 4);
+    expect(res.totalDisbursed).toBe(500);
+    expect(res.totalDeposited).toBe(1400);
   });
 });

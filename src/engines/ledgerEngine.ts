@@ -1,5 +1,6 @@
 import type { AppState } from '../types/finance';
 import type { LedgerEvent } from '../types/ledger';
+import { getAssetTypeDisplayName, getFundingSourceDisplayName, getLifeEventOriginLabel } from '../utils/activityLog';
 
 export const buildEventLedger = (state: AppState): LedgerEvent[] => {
   const events: LedgerEvent[] = [];
@@ -76,6 +77,7 @@ export const buildEventLedger = (state: AppState): LedgerEvent[] => {
     state.savingsDeposits.forEach(dep => {
       const endMonth = ((dep.startMonth - 1 + dep.termMonths) % 12) + 1;
       const endYear = dep.startYear + Math.floor((dep.startMonth - 1 + dep.termMonths) / 12);
+      const sourceLabel = dep.pool === 'idle' ? 'Chưa có kế hoạch' : 'Quỹ tích lũy mục tiêu';
       events.push({
         id: `dep_${dep.id}`,
         category: 'savings',
@@ -87,7 +89,8 @@ export const buildEventLedger = (state: AppState): LedgerEvent[] => {
         status: dep.status === 'matured' ? 'settled' : 'active',
         refId: dep.id,
         amountVnd: dep.principal,
-        note: `Nguồn vốn: ${dep.pool === 'idle' ? 'Chưa có kế hoạch' : 'Quỹ tích lũy mục tiêu'}`
+        sourceLabel,
+        note: `Nguồn vốn: ${sourceLabel}`,
       });
     });
   }
@@ -95,6 +98,10 @@ export const buildEventLedger = (state: AppState): LedgerEvent[] => {
   // 3.8. Sinking Funds
   if (state.sinkingFunds) {
     state.sinkingFunds.forEach(sf => {
+      const assetLabel = getAssetTypeDisplayName(sf.targetAssetType);
+      const sourceLabel = getFundingSourceDisplayName(sf.sourceOfFund);
+      const withdrawnTotal = (sf.withdrawals || []).reduce((sum, w) => sum + w.amount, 0);
+      const withdrawSummary = withdrawnTotal > 0 ? ` · Đã rút ${withdrawnTotal} tr` : '';
       events.push({
         id: `sf_${sf.id}`,
         category: 'savings',
@@ -105,8 +112,11 @@ export const buildEventLedger = (state: AppState): LedgerEvent[] => {
         endYear: sf.disbursedYear,
         status: sf.status === 'disbursed' ? 'settled' : 'active',
         refId: sf.id,
-        amountVnd: sf.targetAmount,
-        note: `Mục tiêu: ${sf.targetAssetType}, Đóng góp: ${sf.monthlyContribution}M/tháng`
+        amountVnd: sf.targetAmount > 0 ? sf.targetAmount : sf.initialDeposit,
+        sourceLabel,
+        createdBy: sf.createdBy,
+        createdAt: sf.createdAt,
+        note: `Mục tiêu: ${assetLabel} · Vốn đầu ${sf.initialDeposit ?? 0} tr · Đóng góp ${sf.monthlyContribution} tr/tháng${withdrawSummary}`,
       });
     });
   }
@@ -114,6 +124,8 @@ export const buildEventLedger = (state: AppState): LedgerEvent[] => {
   // 4. Life Events
   if (state.lifeEvents) {
     state.lifeEvents.forEach(evt => {
+      const sourceLabel = getFundingSourceDisplayName(evt.source);
+      const originLabel = getLifeEventOriginLabel(evt.origin, evt.note);
       events.push({
         id: `evt_${evt.id}`,
         category: 'life_event',
@@ -125,7 +137,11 @@ export const buildEventLedger = (state: AppState): LedgerEvent[] => {
         status: evt.status || 'settled',
         refId: evt.id,
         amountVnd: evt.amount,
-        note: evt.note
+        sourceLabel,
+        originLabel,
+        createdBy: evt.createdBy,
+        createdAt: evt.createdAt,
+        note: evt.note,
       });
     });
   }

@@ -271,10 +271,11 @@ export const ChoreChart: React.FC = () => {
                 <label className="block text-xs font-semibold text-family-textLight uppercase tracking-wider mb-2">Điểm thưởng (Stars) *</label>
                 <input 
                   required
-                  type="number"
+                  type="text"
+                  inputMode="numeric"
                   name="points"
-                  min="1"
                   defaultValue="1"
+                  onInput={(e) => { e.currentTarget.value = e.currentTarget.value.replace(/\D/g, ''); }}
                   className="w-full bg-family-bgDark/50 border border-family-accent/20 rounded-xl px-4 py-2.5 text-sm text-family-text focus:outline-none focus:border-indigo-500/50"
                 />
               </div>

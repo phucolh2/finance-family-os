@@ -10,6 +10,7 @@ import {
   roundMillion,
   roundRatio,
   parseNonNegativeDecimal,
+  sanitizeDecimalDraft,
   isValidBase,
   hasFixedAmount,
   resolveDisplayNodeAmount,
@@ -217,13 +218,15 @@ export const BudgetTreeNodeRow: React.FC<BudgetTreeNodeRowProps> = ({
                 <span className="hidden sm:inline text-xs text-family-textMuted">Số tiền:</span>
                 <div className="inline-flex items-center rounded-lg border border-family-accent/25 bg-white focus-within:border-family-accent focus-within:ring-2 focus-within:ring-family-accent/20 px-2 py-1">
                   <input
-                    type="number"
+                    type="text"
                     inputMode="decimal"
-                    min={0}
-                    step="any"
+                    autoComplete="off"
+                    autoCorrect="off"
+                    autoCapitalize="off"
+                    spellCheck={false}
                     value={amountDraft ?? amountValue}
                     onChange={(e) => {
-                      const raw = e.target.value;
+                      const raw = sanitizeDecimalDraft(e.target.value, false);
                       setAmountDraft(raw);
                       const parsed = roundMillion(parseNonNegativeDecimal(raw));
                       const nextRatio = isValidBase(allocationBase)
@@ -263,16 +266,18 @@ export const BudgetTreeNodeRow: React.FC<BudgetTreeNodeRowProps> = ({
                 <span className="hidden sm:inline text-xs text-family-textMuted">Tỷ lệ:</span>
                 <div className="inline-flex items-center rounded-lg border border-family-accent/25 bg-white focus-within:border-family-accent focus-within:ring-2 focus-within:ring-family-accent/20 px-2 py-1">
                   <input
-                    type="number"
-                    min={0}
-                    max={100}
-                    step="any"
+                    type="text"
+                    inputMode="decimal"
+                    autoComplete="off"
+                    autoCorrect="off"
+                    autoCapitalize="off"
+                    spellCheck={false}
                     value={percentDraft ?? percentDisplayValue}
                     onChange={(e) => {
-                      const raw = e.target.value;
+                      const raw = sanitizeDecimalDraft(e.target.value, false);
                       setPercentDraft(raw);
-                      const val = Number(raw);
-                      const clamped = Math.max(0, Math.min(100, isNaN(val) ? 0 : val));
+                      const val = parseNonNegativeDecimal(raw);
+                      const clamped = Math.max(0, Math.min(100, val));
                       onUpdate(node.id, { ratioPercent: clamped });
                     }}
                     onBlur={() => { setPercentDraft(null); }}

@@ -5,12 +5,13 @@ import type { FundCardProps } from './types';
 import type { FundingSourceId } from '../../../constants/fundingSources';
 
 export const SavingsFundCard: React.FC<FundCardProps> = ({
-  fund, balance, progress, totalDisbursed, isDisbursing,
+  fund, balance, progress, totalDisbursed, totalDeposited, isDisbursing,
   currentObservedMonth, currentObservedYear,
   expandedFundId, setExpandedFundId, onEdit, onDelete, onDisburse,
   renderDisburseForm, renderCashflowDetails,
   dynamicSources, FUNDING_SOURCES, formatMoney
 }) => {
+  const accruedInterest = balance + totalDisbursed - totalDeposited;
   return (
     <div className="border-2 border-emerald-100 rounded-2xl p-5 bg-gradient-to-b from-emerald-50/50 to-white hover:border-emerald-300/50 transition-colors relative overflow-hidden group flex flex-col justify-between shadow-sm">
       
@@ -72,9 +73,9 @@ export const SavingsFundCard: React.FC<FundCardProps> = ({
                 </span>
               </div>
               <p className="text-[11px] text-emerald-800/70 mt-1.5 flex items-center gap-1">
-                Gốc nộp vào: <span className="font-bold text-emerald-900">{formatMoney(totalDisbursed)}</span>
+                Gốc nộp vào: <span className="font-bold text-emerald-900">{formatMoney(totalDeposited)}</span>
                 <span className="text-emerald-400">|</span>
-                Lãi sinh ra: <span className="font-bold text-emerald-500">+{formatMoney(Math.max(0, balance - totalDisbursed))}</span>
+                Lãi sinh ra: <span className="font-bold text-emerald-500">{accruedInterest >= 0 ? '+' : ''}{formatMoney(accruedInterest)}</span>
               </p>
             </div>
             

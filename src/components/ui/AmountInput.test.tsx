@@ -37,4 +37,31 @@ describe('AmountInput', () => {
     fireEvent.change(input, { target: { value: '' } });
     expect(onChangeMillion).toHaveBeenCalledWith(0, '');
   });
+
+  it('uses type="text" + inputMode="decimal" and accepts both English dot and Vietnamese comma without losing intermediate drafts', () => {
+    const onChangeMillion = vi.fn();
+    render(
+      <AmountInput
+        label="Chi tiêu"
+        valueMillion={0}
+        onChangeMillion={onChangeMillion}
+      />
+    );
+
+    const input = screen.getByDisplayValue<HTMLInputElement>('0');
+    expect(input.type).toBe('text');
+    expect(input).toHaveAttribute('inputmode', 'decimal');
+
+    fireEvent.change(input, { target: { value: '0.' } });
+    expect(input.value).toBe('0.');
+
+    fireEvent.change(input, { target: { value: '0.055' } });
+    expect(onChangeMillion).toHaveBeenLastCalledWith(0.055, '0.055');
+
+    fireEvent.change(input, { target: { value: '12,' } });
+    expect(input.value).toBe('12,');
+
+    fireEvent.change(input, { target: { value: '12,75' } });
+    expect(onChangeMillion).toHaveBeenLastCalledWith(12.75, '12.75');
+  });
 });

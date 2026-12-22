@@ -136,6 +136,7 @@ export const BankStatementImporterModal: React.FC<BankStatementImporterModalProp
         source: 'cashflow',
         spendingCategory: 'living_daily',
         affectsNetWorth: true,
+        origin: 'bank_import',
         note: `Sao kê tự động: ${tx.description} (${tx.date})`
       });
     });

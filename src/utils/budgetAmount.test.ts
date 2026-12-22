@@ -9,6 +9,10 @@ import {
   thousandToMillion,
   millionToThousand,
   parseNonNegativeDecimal,
+  parseDecimalInput,
+  sanitizeDecimalDraft,
+  sanitizeIntegerDraft,
+  normalizeDecimalDraftForCaller,
 } from './budgetAmount';
 
 describe('budgetAmount', () => {
@@ -74,5 +78,19 @@ describe('budgetAmount', () => {
     expect(parseNonNegativeDecimal('0,055')).toBe(0.055);
     expect(parseNonNegativeDecimal('-5')).toBe(0);
     expect(parseNonNegativeDecimal('')).toBe(0);
+  });
+
+  it('sanitizes English dot and Vietnamese comma decimal drafts safely on iOS', () => {
+    expect(sanitizeDecimalDraft('12.45')).toBe('12.45');
+    expect(sanitizeDecimalDraft('12,45')).toBe('12,45');
+    expect(sanitizeDecimalDraft('12.4.5')).toBe('12.45');
+    expect(sanitizeDecimalDraft('-12,5', true)).toBe('-12,5');
+    expect(sanitizeDecimalDraft('-12,5', false)).toBe('12,5');
+    expect(sanitizeIntegerDraft('12.5a')).toBe('125');
+    expect(normalizeDecimalDraftForCaller('.')).toBe('0');
+    expect(normalizeDecimalDraftForCaller(',')).toBe('0');
+    expect(normalizeDecimalDraftForCaller('12,5')).toBe('12.5');
+    expect(parseDecimalInput('-12,5', true)).toBe(-12.5);
+    expect(parseDecimalInput('0.055')).toBe(0.055);
   });
 });

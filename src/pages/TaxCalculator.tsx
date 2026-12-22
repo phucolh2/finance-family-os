@@ -139,6 +139,7 @@ export const TaxCalculator: React.FC = () => {
                   </span>
                   <Input 
                     type="number" 
+                    inputMode="numeric"
                     value={dependents}
                     onChange={(e) => setDependents(Number(e.target.value))}
                     min={0}

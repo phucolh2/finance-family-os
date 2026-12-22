@@ -3,6 +3,8 @@ import { useAppContext } from '../../context/AppContext';
 import { Card, CardHeader, CardTitle, CardContent } from '../ui/Card';
 import { formatTableMoneyVNDMillion } from '../../utils/format';
 import { safeNumber } from '../../utils/math';
+import { parseNonNegativeDecimal } from '../../utils/budgetAmount';
+import { DecimalNumberInput } from '../ui/DecimalInput';
 import { Calculator, Wallet, PiggyBank, CircleDollarSign } from 'lucide-react';
 
 import type { BudgetGroup } from '../../types/budget';
@@ -73,7 +75,8 @@ export const MonthlyReconciliation: React.FC = () => {
 
   const handleActualChange = (row: typeof gridData[0], newTotalActualText: string) => {
     if (!resolvedDbItem) return;
-    const newTotalActual = safeNumber(Number(newTotalActualText));
+    if (newTotalActualText.trim() === '') return;
+    const newTotalActual = parseNonNegativeDecimal(newTotalActualText);
     if (isNaN(newTotalActual) || newTotalActual < 0) return;
 
     const categoryKey = `${row.groupId}/${row.itemId}`;
@@ -105,6 +108,7 @@ export const MonthlyReconciliation: React.FC = () => {
           recurringMonthlyImpact: 0,
           affectsNetWorth: true,
           note: 'Tự động tạo từ Bảng đối chiếu',
+          origin: 'reconciliation',
           isMilestone: false
         });
       }
@@ -159,14 +163,11 @@ export const MonthlyReconciliation: React.FC = () => {
                       {formatTableMoneyVNDMillion(row.actualAmount)}
                     </td>
                     <td className="px-4 py-3 flex justify-end">
-                      <input 
-                        type="number" 
-                        inputMode="decimal"
+                      <DecimalNumberInput
+                        key={`${row.groupId}-${row.itemId}-${row.actualAmount}`}
+                        value={Number(row.actualAmount.toFixed(3))}
                         className="w-24 px-2 py-1 text-right border border-gray-300 rounded text-sm focus:outline-none focus:ring-1 focus:ring-family-accent focus:border-family-accent tabular-nums"
-                        defaultValue={Number(row.actualAmount.toFixed(3))}
                         onBlur={(e) => { handleActualChange(row, e.target.value); }}
-                        step="any"
-                        min="0"
                       />
                     </td>
                     <td className={`px-4 py-3 text-right font-bold ${remaining < 0 ? 'text-red-500' : 'text-green-500'}`}>

@@ -24,4 +24,8 @@ export interface LedgerEvent {
   
   amountVnd?: number;
   note?: string;
+  createdBy?: string;
+  createdAt?: string;
+  originLabel?: string;
+  sourceLabel?: string;
 }

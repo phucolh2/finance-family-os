@@ -1,8 +1,29 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useAppContext } from '../../context/AppContext';
-import { Heart, Plus, Trash2, ArrowRightLeft, Edit3, HeartHandshake, Clock, UserCheck, Filter, Download } from 'lucide-react';
+import {
+  Heart,
+  Plus,
+  Trash2,
+  ArrowRightLeft,
+  Edit3,
+  HeartHandshake,
+  Clock,
+  UserCheck,
+  Filter,
+  Download,
+  RotateCcw,
+  Sparkles,
+  CheckCircle2,
+  Wallet,
+  Search,
+} from 'lucide-react';
 import type { SystemActivityLog } from '../../types/finance';
 import { exportSystemAuditLogsCsv } from '../../utils/exportReports';
+import {
+  formatExactVietnameseDateTime,
+  getActionBadgeMeta,
+  type AuditBadgeIconType,
+} from '../../utils/activityLog';
 
 // Hàm tính khoảng thời gian tương đối
 const timeAgo = (dateStr: string) => {
@@ -10,7 +31,7 @@ const timeAgo = (dateStr: string) => {
     const date = new Date(dateStr);
     const now = new Date();
     const seconds = Math.floor((now.getTime() - date.getTime()) / 1000);
-    
+
     if (seconds < 60) return 'Vừa xong';
     const minutes = Math.floor(seconds / 60);
     if (minutes < 60) return `${minutes} phút trước`;
@@ -24,22 +45,39 @@ const timeAgo = (dateStr: string) => {
   }
 };
 
-// Hàm định dạng ngày giờ chính xác đến từng giây
-const formatExactDateTime = (dateStr: string) => {
-  try {
-    const d = new Date(dateStr);
-    if (isNaN(d.getTime())) return dateStr;
-    const time = d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-    const date = d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
-    return `${time} • ${date}`;
-  } catch {
-    return dateStr;
+type ModuleCategoryFilter =
+  | 'all'
+  | 'events'
+  | 'funds'
+  | 'investments'
+  | 'transfers'
+  | 'cashflow'
+  | 'decisions';
+
+function matchesModuleFilter(mod: string, filter: ModuleCategoryFilter): boolean {
+  if (filter === 'all') return true;
+  const m = (mod || '').toLowerCase();
+  switch (filter) {
+    case 'events':
+      return m.includes('chi tiêu linh hoạt') || m.includes('quản lý chi tiêu') || m.includes('sao kê');
+    case 'funds':
+      return m.includes('quỹ tích lũy') || m.includes('tiết kiệm');
+    case 'investments':
+      return m.includes('đầu tư') || m.includes('tài sản');
+    case 'transfers':
+      return m.includes('điều chuyển');
+    case 'cashflow':
+      return m.includes('thu nhập') || m.includes('ngân sách') || m.includes('chi tiêu định kỳ') || m.includes('nợ');
+    case 'decisions':
+      return m.includes('quyết định') || m.includes('yêu thương') || m.includes('hồ sơ') || m.includes('giả định') || m.includes('hệ thống');
+    default:
+      return true;
   }
-};
+}
 
 export const SystemAuditTab: React.FC = () => {
   const { state, clearSystemLogs } = useAppContext();
-  
+
   // Chỉ dùng dữ liệu thật từ state.systemLogs, TUYỆT ĐỐI KHÔNG dùng mock logs
   const rawLogs: SystemActivityLog[] = state.systemLogs || [];
 
@@ -47,11 +85,11 @@ export const SystemAuditTab: React.FC = () => {
   const currentActor = (localStorage.getItem('family_active_actor') as 'husband' | 'wife') || 'husband';
 
   const [filterActor, setFilterActor] = useState<'all' | 'husband' | 'wife'>('all');
-  const [filterAction, setFilterAction] = useState<string>('all');
+  const [filterModule, setFilterModule] = useState<ModuleCategoryFilter>('all');
+  const [searchQuery, setSearchQuery] = useState('');
 
-  const husbandName = state.profile?.husbandName || 'Chồng';
-  const wifeName = state.profile?.wifeName || 'Vợ';
-
+  const husbandName = state.profile?.husbandName || 'Hoài Phước';
+  const wifeName = state.profile?.wifeName || 'Diệu Hồng';
 
   const handleClearHistory = () => {
     if (window.confirm('Bạn có chắc chắn muốn xóa toàn bộ lịch sử hoạt động chung tay này không? Thao tác này không thể hoàn tác.')) {
@@ -62,38 +100,40 @@ export const SystemAuditTab: React.FC = () => {
   };
 
   // Lọc danh sách nhật ký
-  const filteredLogs = rawLogs.filter(log => {
-    if (filterActor === 'husband') {
-      const isHusband = log.actor.includes('Chồng') || log.actor.includes(husbandName);
-      if (!isHusband) return false;
-    }
-    if (filterActor === 'wife') {
-      const isWife = log.actor.includes('Vợ') || log.actor.includes(wifeName);
-      if (!isWife) return false;
-    }
-    if (filterAction !== 'all' && log.action !== filterAction) {
-      return false;
-    }
-    return true;
-  });
+  const filteredLogs = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return rawLogs.filter(log => {
+      if (filterActor === 'husband') {
+        const isHusband = log.actor.includes('Chồng') || log.actor.includes(husbandName);
+        if (!isHusband) return false;
+      }
+      if (filterActor === 'wife') {
+        const isWife = log.actor.includes('Vợ') || log.actor.includes(wifeName);
+        if (!isWife) return false;
+      }
+      if (!matchesModuleFilter(log.module, filterModule)) {
+        return false;
+      }
+      if (q) {
+        const badgeLabel = getActionBadgeMeta(log.action).label.toLowerCase();
+        const hay = `${log.actor} ${log.module} ${log.description} ${log.action} ${badgeLabel}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [rawLogs, filterActor, filterModule, searchQuery, husbandName, wifeName]);
 
-  const getActionIcon = (action: string) => {
-    switch (action) {
-      case 'THÊM MỚI': return <Plus className="w-4 h-4 text-emerald-500" />;
-      case 'CẬP NHẬT': return <Edit3 className="w-4 h-4 text-amber-500" />;
-      case 'XÓA': return <Trash2 className="w-4 h-4 text-rose-500" />;
-      case 'ĐIỀU CHUYỂN': return <ArrowRightLeft className="w-4 h-4 text-indigo-500" />;
+  const renderBadgeIcon = (iconType: AuditBadgeIconType) => {
+    switch (iconType) {
+      case 'add': return <Plus className="w-4 h-4 text-emerald-500" />;
+      case 'update': return <Edit3 className="w-4 h-4 text-amber-500" />;
+      case 'delete': return <Trash2 className="w-4 h-4 text-rose-500" />;
+      case 'transfer': return <ArrowRightLeft className="w-4 h-4 text-indigo-500" />;
+      case 'withdraw': return <Wallet className="w-4 h-4 text-orange-500" />;
+      case 'settle': return <CheckCircle2 className="w-4 h-4 text-teal-600" />;
+      case 'undo': return <RotateCcw className="w-4 h-4 text-slate-600" />;
+      case 'ai': return <Sparkles className="w-4 h-4 text-violet-500" />;
       default: return <Heart className="w-4 h-4 text-rose-400" />;
-    }
-  };
-
-  const getActionTagColor = (action: string) => {
-    switch (action) {
-      case 'THÊM MỚI': return 'text-emerald-700 bg-emerald-50 border border-emerald-200';
-      case 'CẬP NHẬT': return 'text-amber-700 bg-amber-50 border border-amber-200';
-      case 'XÓA': return 'text-rose-700 bg-rose-50 border border-rose-200';
-      case 'ĐIỀU CHUYỂN': return 'text-indigo-700 bg-indigo-50 border border-indigo-200';
-      default: return 'text-slate-700 bg-slate-50 border border-slate-200';
     }
   };
 
@@ -108,7 +148,7 @@ export const SystemAuditTab: React.FC = () => {
         <HeartHandshake className="w-6 h-6 text-rose-400 shrink-0 mt-0.5" />
         <div className="text-sm text-slate-700 leading-relaxed">
           <strong className="text-rose-600 font-bold block mb-1">💕 Góc nhìn yêu thương:</strong>
-          Đây là nơi lưu giữ <strong>những hoạt động thực tế</strong> của cả hai vợ chồng trong việc vun đắp tài chính và gia đình. Mọi hành động (điều chuyển quỹ, gửi thiệp yêu thương, cập nhật tài sản...) đều được ghi nhận tự động với mốc thời gian và người thực hiện chính xác.
+          Đây là nơi lưu giữ <strong>những hoạt động thực tế</strong> của cả hai vợ chồng trong việc vun đắp tài chính và gia đình. Mọi thao tác (thêm/sửa/xóa chi tiêu linh hoạt, mở/rút quỹ tích lũy, mở/chốt thương vụ đầu tư, điều chuyển quỹ, quyết định...) đều được ghi nhận tự động kèm người thực hiện và giờ:phút:giây chính xác.
         </div>
       </div>
 
@@ -136,74 +176,114 @@ export const SystemAuditTab: React.FC = () => {
 
       {/* Bộ lọc và thao tác */}
       {rawLogs.length > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-3 pb-2 border-b border-slate-100">
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="text-xs font-bold text-slate-400 flex items-center gap-1 mr-1">
-              <Filter className="w-3.5 h-3.5" /> Lọc:
-            </span>
-            <button
-              onClick={() => setFilterActor('all')}
-              className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition ${
-                filterActor === 'all'
-                  ? 'bg-slate-800 text-white shadow-sm'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-              }`}
-            >
-              Tất cả ({rawLogs.length})
-            </button>
-            <button
-              onClick={() => setFilterActor('husband')}
-              className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition flex items-center gap-1 ${
-                filterActor === 'husband'
-                  ? 'bg-blue-600 text-white shadow-sm'
-                  : 'bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200/60'
-              }`}
-            >
-              <span>👨‍💼</span> {husbandName}
-            </button>
-            <button
-              onClick={() => setFilterActor('wife')}
-              className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition flex items-center gap-1 ${
-                filterActor === 'wife'
-                  ? 'bg-rose-500 text-white shadow-sm'
-                  : 'bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200/60'
-              }`}
-            >
-              <span>👩‍💼</span> {wifeName}
-            </button>
+        <div className="space-y-3 pb-3 border-b border-slate-100">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span className="text-xs font-bold text-slate-400 flex items-center gap-1 mr-1">
+                <Filter className="w-3.5 h-3.5" /> Người làm:
+              </span>
+              <button
+                onClick={() => {
+                  setFilterActor('all');
+                }}
+                className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                  filterActor === 'all'
+                    ? 'bg-slate-800 text-white shadow-sm'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`}
+              >
+                Tất cả ({rawLogs.length})
+              </button>
+              <button
+                onClick={() => {
+                  setFilterActor('husband');
+                }}
+                className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition flex items-center gap-1 cursor-pointer ${
+                  filterActor === 'husband'
+                    ? 'bg-blue-600 text-white shadow-sm'
+                    : 'bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200/60'
+                }`}
+              >
+                <span>👨‍💼</span> {husbandName}
+              </button>
+              <button
+                onClick={() => {
+                  setFilterActor('wife');
+                }}
+                className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition flex items-center gap-1 cursor-pointer ${
+                  filterActor === 'wife'
+                    ? 'bg-rose-500 text-white shadow-sm'
+                    : 'bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200/60'
+                }`}
+              >
+                <span>👩‍💼</span> {wifeName}
+              </button>
+            </div>
 
-            <span className="text-slate-200 mx-1">|</span>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => {
+                  exportSystemAuditLogsCsv(filteredLogs);
+                }}
+                className="text-xs text-slate-600 hover:text-indigo-600 font-medium transition-colors flex items-center gap-1 cursor-pointer bg-slate-100 hover:bg-indigo-50 border border-slate-200 px-2.5 py-1 rounded-lg"
+                title="Xuất nhật ký đã lọc ra file CSV"
+              >
+                <Download className="w-3.5 h-3.5 text-indigo-500" />
+                <span>Xuất CSV</span>
+              </button>
 
-            <button
-              onClick={() => setFilterAction(filterAction === 'ĐIỀU CHUYỂN' ? 'all' : 'ĐIỀU CHUYỂN')}
-              className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition flex items-center gap-1 cursor-pointer ${
-                filterAction === 'ĐIỀU CHUYỂN'
-                  ? 'bg-indigo-600 text-white shadow-sm'
-                  : 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200/60'
-              }`}
-            >
-              <span>🔄</span> Điều chuyển dòng tiền
-            </button>
+              <button
+                onClick={handleClearHistory}
+                className="text-xs text-slate-400 hover:text-rose-500 font-medium transition-colors flex items-center gap-1 cursor-pointer px-2 py-1"
+                title="Xóa sạch lịch sử để ghi nhận lại từ đầu"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Xóa nhật ký</span>
+              </button>
+            </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => exportSystemAuditLogsCsv(filteredLogs)}
-              className="text-xs text-slate-600 hover:text-indigo-600 font-medium transition-colors flex items-center gap-1 cursor-pointer bg-slate-100 hover:bg-indigo-50 border border-slate-200 px-2.5 py-1 rounded-lg"
-              title="Xuất nhật ký đã lọc ra file CSV"
-            >
-              <Download className="w-3.5 h-3.5 text-indigo-500" />
-              <span>Xuất CSV</span>
-            </button>
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2 justify-between">
+            <div className="flex items-center gap-1.5 flex-wrap">
+              {(
+                [
+                  { id: 'all', label: 'Mọi mục' },
+                  { id: 'events', label: 'Chi tiêu & Sự kiện' },
+                  { id: 'funds', label: 'Quỹ & Tiết kiệm' },
+                  { id: 'investments', label: 'Đầu tư' },
+                  { id: 'transfers', label: 'Điều chuyển' },
+                  { id: 'cashflow', label: 'Thu nhập & Ngân sách' },
+                  { id: 'decisions', label: 'Quyết định & Khác' },
+                ] as { id: ModuleCategoryFilter; label: string }[]
+              ).map(m => (
+                <button
+                  key={m.id}
+                  onClick={() => {
+                    setFilterModule(m.id);
+                  }}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer ${
+                    filterModule === m.id
+                      ? 'bg-family-accent text-white shadow-2xs'
+                      : 'bg-white text-slate-600 border border-slate-200/80 hover:bg-slate-50'
+                  }`}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </div>
 
-            <button
-              onClick={handleClearHistory}
-              className="text-xs text-slate-400 hover:text-rose-500 font-medium transition-colors flex items-center gap-1 cursor-pointer px-2 py-1"
-              title="Xóa sạch lịch sử để ghi nhận lại từ đầu"
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-              <span>Xóa nhật ký</span>
-            </button>
+            <div className="relative w-full sm:w-56 shrink-0">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                }}
+                placeholder="Tìm tên quỹ, sự kiện, số tiền..."
+                className="w-full pl-8 pr-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-family-accent"
+              />
+            </div>
           </div>
         </div>
       )}
@@ -219,8 +299,8 @@ export const SystemAuditTab: React.FC = () => {
           </h4>
           <p className="text-sm text-slate-500 max-w-md mb-6 leading-relaxed">
             {rawLogs.length === 0
-              ? 'Khi hai vợ chồng thực hiện các thao tác tài chính như Điều chuyển quỹ, Mở/đổi sổ tiết kiệm, Viết thiệp yêu thương... lịch sử sẽ tự động được ghi nhận tại đây kèm thời gian chính xác.'
-              : 'Thử chuyển sang bộ lọc "Tất cả" để xem toàn bộ lịch sử hoạt động của gia đình.'}
+              ? 'Khi hai vợ chồng thực hiện các thao tác tài chính như Thêm/sửa sự kiện chi tiêu, Rút/tạo quỹ tích lũy, Mở/tất toán đầu tư, Điều chuyển quỹ... lịch sử sẽ tự động được ghi nhận tại đây kèm thời gian chính xác.'
+              : 'Thử chuyển bộ lọc hoặc xóa từ khóa tìm kiếm để xem toàn bộ lịch sử hoạt động của gia đình.'}
           </p>
           <div className="flex flex-wrap gap-2 text-xs text-slate-400">
             <span className="bg-slate-100 px-3 py-1 rounded-full font-medium">✨ Tự động ghi nhận</span>
@@ -231,50 +311,51 @@ export const SystemAuditTab: React.FC = () => {
       ) : (
         <div className="relative">
           <div className="absolute top-4 bottom-4 left-[1.125rem] w-px border-l-2 border-dashed border-rose-100 z-0"></div>
-          
+
           <div className="space-y-6">
             {filteredLogs.map((log) => {
               const isWife = isWifeActor(log.actor);
+              const badge = getActionBadgeMeta(log.action);
 
               return (
-                <div key={log.id} className="relative flex gap-5 items-start group">
+                <div key={log.id} className="relative flex gap-4 sm:gap-5 items-start group">
                   <div className="w-9 h-9 shrink-0 rounded-full bg-white border-2 border-rose-100 shadow-sm flex items-center justify-center relative z-10 group-hover:border-rose-300 transition-colors">
-                    {getActionIcon(log.action)}
+                    {renderBadgeIcon(badge.iconType)}
                   </div>
-                  
-                  <div className="flex-1 mt-0.5">
+
+                  <div className="flex-1 min-w-0 mt-0.5">
                     {/* Header thông tin: Người thực hiện + Thời gian chính xác */}
                     <div className="flex flex-wrap items-center gap-2 mb-2">
                       <span className={`text-xs font-bold px-2.5 py-0.5 rounded-full flex items-center gap-1 shadow-sm ${
-                        isWife 
-                          ? 'bg-rose-50 text-rose-700 border border-rose-200' 
+                        isWife
+                          ? 'bg-rose-50 text-rose-700 border border-rose-200'
                           : 'bg-blue-50 text-blue-700 border border-blue-200'
                       }`}>
                         {log.actor}
                       </span>
-                      
+
                       <span className="text-xs text-slate-300">•</span>
-                      
+
                       {/* Mốc thời gian chính xác đến từng giây */}
-                      <span className="text-xs font-mono font-semibold text-slate-600 bg-slate-100/90 border border-slate-200/80 px-2 py-0.5 rounded-md flex items-center gap-1.5 shadow-2xs">
+                      <span className="text-xs font-mono font-semibold text-slate-600 bg-slate-100/90 border border-slate-200/80 px-2 py-0.5 rounded-md flex items-center gap-1.5 shadow-2xs tabular-nums">
                         <Clock className="w-3 h-3 text-slate-400" />
-                        {formatExactDateTime(log.timestamp)}
+                        {formatExactVietnameseDateTime(log.timestamp)}
                       </span>
-                      
+
                       {/* Khoảng thời gian tương đối */}
                       <span className="text-xs text-slate-400 font-medium italic">
                         ({timeAgo(log.timestamp)})
                       </span>
                     </div>
-                    
+
                     {/* Nội dung chi tiết hoạt động */}
                     <div className="bg-white/90 backdrop-blur-md rounded-2xl border border-slate-100 p-4 sm:p-5 shadow-sm hover:shadow-md transition-shadow inline-block max-w-full">
-                      <div className="flex items-center gap-2 mb-2">
-                        <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${getActionTagColor(log.action)}`}>
-                          {log.action === 'ĐIỀU CHUYỂN' ? 'Chuyển tiền' : log.action === 'CẬP NHẬT' ? 'Đổi thông tin' : log.action === 'THÊM MỚI' ? 'Thêm mới' : log.action === 'XÓA' ? 'Đã gác lại' : log.action}
+                      <div className="flex flex-wrap items-center gap-2 mb-2">
+                        <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${badge.badgeClass}`}>
+                          {badge.label}
                         </span>
                         {log.module && (
-                          <span className="text-[10px] font-semibold text-slate-400 bg-slate-50 px-2 py-0.5 rounded-md border border-slate-100">
+                          <span className="text-[10px] font-semibold text-slate-600 bg-slate-50 px-2 py-0.5 rounded-md border border-slate-200/70">
                             {log.module}
                           </span>
                         )}

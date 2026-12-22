@@ -124,4 +124,100 @@ describe('projectionEngine', () => {
 
     expect(output.monthlyRows.length).toBeGreaterThan(0);
   });
+
+  it('should deduct same-month sinking fund withdrawal and conserve total portfolio NAV', () => {
+    const commonInput = {
+      profile: { ...DEFAULT_FAMILY_PROFILE, planningStartMonth: 11, planningStartYear: 2026, planningEndYear: 2027, startingCapital: 200 },
+      incomeSchedule: [],
+      budgetSchedule: [],
+      expenseSchedule: [],
+      lifeEvents: [],
+      assets: DEFAULT_ASSETS,
+      assumptions: DEFAULT_ASSUMPTIONS,
+      investmentDeals: [],
+      debts: [],
+      fundTransfers: [],
+    };
+
+    const baseline = runProjection({ ...commonInput, sinkingFunds: [] });
+    const withPartialWithdraw = runProjection({
+      ...commonInput,
+      sinkingFunds: [
+        {
+          id: 'sf_fpts',
+          name: 'Tài khoản tại FPTS',
+          fundType: 'investment',
+          sourceOfFund: 'investment',
+          targetAssetType: 'stocks',
+          targetAmount: 0,
+          initialDeposit: 15,
+          monthlyContribution: 0,
+          interestRateAnnual: 0.02,
+          termMonths: 1,
+          startMonth: 12,
+          startYear: 2026,
+          status: 'active',
+          rolloverStrategy: 'principal_and_interest',
+          withdrawals: [
+            { id: 'w1', month: 12, year: 2026, amount: 14.52, note: 'Tài khoản tại FPTS' }
+          ],
+        },
+      ],
+    });
+
+    const baseDec = baseline.monthlyRows.find(r => r.period.key === '2026-12')!;
+    const outDec = withPartialWithdraw.monthlyRows.find(r => r.period.key === '2026-12')!;
+
+    expect(outDec.portfolio.assets.stocks.earmarkedEndingBalance).toBeCloseTo(0.48, 6);
+    expect(outDec.portfolio.unallocatedEndingBalance).toBeCloseTo((baseDec.portfolio.unallocatedEndingBalance ?? 0) - 0.48, 6);
+    const totalNavWithFund = outDec.portfolio.totalEndingBalance + (outDec.portfolio.assets.stocks.earmarkedEndingBalance ?? 0);
+    expect(totalNavWithFund).toBeCloseTo(baseDec.portfolio.totalEndingBalance, 6);
+  });
+
+  it('should cap same-month sinking fund withdrawal at actual balance without creating phantom cash', () => {
+    const commonInput = {
+      profile: { ...DEFAULT_FAMILY_PROFILE, planningStartMonth: 11, planningStartYear: 2026, planningEndYear: 2027, startingCapital: 200 },
+      incomeSchedule: [],
+      budgetSchedule: [],
+      expenseSchedule: [],
+      lifeEvents: [],
+      assets: DEFAULT_ASSETS,
+      assumptions: DEFAULT_ASSUMPTIONS,
+      investmentDeals: [],
+      debts: [],
+      fundTransfers: [],
+    };
+
+    const baseline = runProjection({ ...commonInput, sinkingFunds: [] });
+    const withOverWithdraw = runProjection({
+      ...commonInput,
+      sinkingFunds: [
+        {
+          id: 'sf_over',
+          name: 'Test Over Withdraw',
+          fundType: 'investment',
+          sourceOfFund: 'investment',
+          targetAssetType: 'stocks',
+          targetAmount: 0,
+          initialDeposit: 10,
+          monthlyContribution: 0,
+          interestRateAnnual: 0,
+          termMonths: 1,
+          startMonth: 12,
+          startYear: 2026,
+          status: 'active',
+          rolloverStrategy: 'principal_and_interest',
+          withdrawals: [
+            { id: 'w_over', month: 12, year: 2026, amount: 25 }
+          ],
+        },
+      ],
+    });
+
+    const baseDec = baseline.monthlyRows.find(r => r.period.key === '2026-12')!;
+    const outDec = withOverWithdraw.monthlyRows.find(r => r.period.key === '2026-12')!;
+
+    expect(outDec.portfolio.assets.stocks.earmarkedEndingBalance).toBe(0);
+    expect(outDec.portfolio.totalEndingBalance).toBeCloseTo(baseDec.portfolio.totalEndingBalance, 6);
+  });
 });

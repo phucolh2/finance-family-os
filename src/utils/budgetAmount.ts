@@ -189,10 +189,63 @@ export const millionToThousand = (million: number): number => {
   return Math.round(million * 1000);
 };
 
-/** Chuẩn hóa chuỗi số thập phân (hỗ trợ cả dấu ',' trên bàn phím tiếng Việt) thành số >= 0. */
-export const parseNonNegativeDecimal = (raw: string): number => {
-  const normalized = raw.replace(/,/g, '.').trim();
+/**
+ * Lọc chuỗi đang gõ cho ô số thập phân (chấp nhận cả dấu '.' của bàn phím Tiếng Anh
+ * lẫn dấu ',' của bàn phím Tiếng Việt trên iOS/Android, tối đa 1 dấu ngăn cách thập phân).
+ */
+export const sanitizeDecimalDraft = (raw: string, allowNegative = false): string => {
+  if (!raw) return '';
+  let result = '';
+  let hasSeparator = false;
+  for (const ch of raw) {
+    if (ch >= '0' && ch <= '9') {
+      result += ch;
+    } else if ((ch === '.' || ch === ',') && !hasSeparator) {
+      hasSeparator = true;
+      result += ch;
+    } else if (allowNegative && ch === '-' && result === '') {
+      result += ch;
+    }
+  }
+  return result;
+};
+
+/**
+ * Lọc chuỗi đang gõ cho ô số nguyên (chỉ giữ chữ số, tùy chọn dấu '-' ở đầu).
+ */
+export const sanitizeIntegerDraft = (raw: string, allowNegative = false): string => {
+  if (!raw) return '';
+  let result = '';
+  for (const ch of raw) {
+    if (ch >= '0' && ch <= '9') {
+      result += ch;
+    } else if (allowNegative && ch === '-' && result === '') {
+      result += ch;
+    }
+  }
+  return result;
+};
+
+/**
+ * Chuyển draft đang gõ thành chuỗi số hợp lệ cho Number(...), tránh NaN khi người dùng mới gõ '.' hoặc ','.
+ */
+export const normalizeDecimalDraftForCaller = (raw: string): string => {
+  if (raw === '') return '';
+  const dotRaw = raw.replace(/,/g, '.');
+  if (dotRaw === '.' || dotRaw === '-' || dotRaw === '-.') return '0';
+  return dotRaw;
+};
+
+/**
+ * Chuẩn hóa chuỗi số thập phân (hỗ trợ cả '.' trên iOS Tiếng Anh lẫn ',' trên iOS Tiếng Việt).
+ */
+export const parseDecimalInput = (raw: string, allowNegative = false): number => {
+  const normalized = normalizeDecimalDraftForCaller(raw.trim());
   if (normalized === '') return 0;
   const val = Number(normalized);
-  return Number.isFinite(val) && val > 0 ? val : 0;
+  if (!Number.isFinite(val)) return 0;
+  return allowNegative ? val : Math.max(0, val);
 };
+
+/** Chuẩn hóa chuỗi số thập phân (hỗ trợ cả dấu ',' trên bàn phím tiếng Việt) thành số >= 0. */
+export const parseNonNegativeDecimal = (raw: string): number => parseDecimalInput(raw, false);

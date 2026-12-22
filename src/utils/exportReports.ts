@@ -1,4 +1,5 @@
 import type { AppState, SystemActivityLog } from '../types/finance';
+import { formatExactVietnameseDateTime, getActionBadgeMeta } from './activityLog';
 
 /**
  * Tải file CSV về máy với mã hóa UTF-8 BOM (để mở trong Excel tiếng Việt không bị lỗi font)
@@ -78,10 +79,10 @@ export function exportSavingsAndDebtsCsv(state: AppState): void {
 export function exportSystemAuditLogsCsv(logs: SystemActivityLog[]): void {
   const headers = ['Thoi gian', 'Nguoi thuc hien', 'Hanh dong', 'Module', 'Chi tiet'];
   const rows = logs.map(l => [
-    `"${l.timestamp}"`,
+    `"${formatExactVietnameseDateTime(l.timestamp) || l.timestamp}"`,
     `"${l.actor.replace(/"/g, '""')}"`,
-    `"${l.action}"`,
-    `"${l.module}"`,
+    `"${getActionBadgeMeta(l.action).label}"`,
+    `"${l.module.replace(/"/g, '""')}"`,
     `"${l.description.replace(/"/g, '""')}"`
   ]);
 

@@ -306,6 +306,7 @@ export const SmartAllocationAdvisorModal: React.FC<Props> = ({
       recurringDurationMonths: expenseResult.durationMonths,
       affectsNetWorth: false,
       source: 'cashflow',
+      origin: 'ai_advisor',
       note: `Trợ lý AI phân bổ: Trả trước ${expenseResult.upfrontPayment}tr, phần còn lại ${expenseResult.remainingToFinance}tr trả góp ${expenseResult.monthlyPayment.toFixed(1)}tr/tháng trong ${expenseResult.durationMonths} tháng.`
     });
 

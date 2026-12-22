@@ -110,7 +110,8 @@ describe('Portfolio Component', () => {
     fireEvent.change(priceInput, { target: { value: '15000' } });
 
     // Capital should be calculated as (1000 * 15000) / 1000000 = 15
-    expect(capitalInput).toHaveValue(15);
+    expect(capitalInput).toHaveValue('15');
+    expect(capitalInput).toHaveAttribute('inputmode', 'decimal');
     expect(capitalInput).toHaveAttribute('readonly');
   });
   

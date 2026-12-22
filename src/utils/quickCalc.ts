@@ -37,12 +37,25 @@ function suffixFactorToMillion(suffix: string): number | null {
   return null;
 }
 
-function tokenizeCalcExpression(rawExpr: string): Token[] {
-  const normalized = rawExpr
-    .trim()
-    .replace(/[×✕]/g, '*')
-    .replace(/[÷]/g, '/')
-    .replace(/,/g, '');
+function normalizeCommaSeparators(rawExpr: string, unit: CalcInputUnit): string {
+  // Collapse explicit multi-group thousands formatting like "1,500,000"
+  let out = rawExpr.replace(/\b\d{1,3}(?:,\d{3}){2,}\b/g, (match) => match.replace(/,/g, ''));
+  // In VND mode, single ",000" (e.g. "450,000") represents thousands separator
+  if (unit === 'vnd') {
+    out = out.replace(/\b(\d{1,3}),(\d{3})\b/g, '$1$2');
+  }
+  // Treat remaining commas (e.g. "0,5", "1,25", "0,055" from Vietnamese iOS keyboard) as decimal point
+  return out.replace(/,/g, '.');
+}
+
+function tokenizeCalcExpression(rawExpr: string, unit: CalcInputUnit): Token[] {
+  const normalized = normalizeCommaSeparators(
+    rawExpr
+      .trim()
+      .replace(/[×✕]/g, '*')
+      .replace(/[÷]/g, '/'),
+    unit
+  );
 
   const tokens: Token[] = [];
   let i = 0;
@@ -166,7 +179,7 @@ export function evaluateCalcExpression(
   }
 
   try {
-    const tokens = tokenizeCalcExpression(rawExpr);
+    const tokens = tokenizeCalcExpression(rawExpr, inputUnit);
     if (tokens.length === 0) {
       return {
         ok: false,

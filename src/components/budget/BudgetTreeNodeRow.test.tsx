@@ -89,4 +89,22 @@ describe('BudgetTreeNodeRow input modes', () => {
     fireEvent.change(input, { target: { value: '0.125' } });
     expect(onUpdate).toHaveBeenCalledWith('n1', { fixedAmount: 0.125, ratioPercent: (0.125 / 59) * 100 });
   });
+
+  it('accepts both dot (English iOS) and comma (Vietnamese iOS) decimal typing in amount and percent modes', () => {
+    const onAmountUpdate = renderRow({ node: makeNode({ fixedAmount: 0 }), allocationBase: 100 });
+    const amountInput = screen.getByDisplayValue<HTMLInputElement>('0');
+    expect(amountInput.type).toBe('text');
+    expect(amountInput).toHaveAttribute('inputmode', 'decimal');
+    fireEvent.change(amountInput, { target: { value: '14,' } });
+    expect(amountInput.value).toBe('14,');
+    fireEvent.change(amountInput, { target: { value: '14,52' } });
+    expect(onAmountUpdate).toHaveBeenLastCalledWith('n1', { fixedAmount: 14.52, ratioPercent: 14.52 });
+
+    const onPctUpdate = renderRow({ node: makeNode({ ratioPercent: 5 }), inputMode: 'percent' });
+    const pctInput = screen.getByDisplayValue<HTMLInputElement>('5');
+    expect(pctInput.type).toBe('text');
+    expect(pctInput).toHaveAttribute('inputmode', 'decimal');
+    fireEvent.change(pctInput, { target: { value: '7,5' } });
+    expect(onPctUpdate).toHaveBeenLastCalledWith('n1', { ratioPercent: 7.5 });
+  });
 });

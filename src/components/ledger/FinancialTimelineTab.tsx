@@ -2,8 +2,9 @@ import React, { useMemo, useState } from 'react';
 import { useAppContext } from '../../context/AppContext';
 import { buildEventLedger } from '../../engines/ledgerEngine';
 import { formatTableMoneyVNDMillion } from '../../utils/format';
-import { DollarSign, Briefcase, PieChart, Activity, CalendarDays, AlertCircle, PiggyBank } from 'lucide-react';
+import { DollarSign, Briefcase, PieChart, Activity, CalendarDays, AlertCircle, PiggyBank, Clock, User } from 'lucide-react';
 import type { LedgerEvent } from '../../types/ledger';
+import { formatExactVietnameseDateTime } from '../../utils/activityLog';
 
 export const FinancialTimelineTab: React.FC = () => {
   const { state } = useAppContext();
@@ -50,7 +51,9 @@ export const FinancialTimelineTab: React.FC = () => {
         {(['all', 'income', 'budget_allocation', 'investment', 'savings', 'life_event'] as const).map(f => (
           <button
             key={f}
-            onClick={() => setFilter(f)}
+            onClick={() => {
+              setFilter(f);
+            }}
             className={`px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition border ${
               filter === f 
                 ? 'bg-family-accent text-white border-family-accent shadow-sm' 
@@ -103,12 +106,23 @@ export const FinancialTimelineTab: React.FC = () => {
                     {/* Content Card */}
                     <div className="flex-1 bg-white/70 backdrop-blur-md rounded-2xl border border-family-accent/10 p-4 sm:p-5 shadow-sm hover:shadow-md transition-shadow group-hover/event:border-family-accent/30">
                       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                        <div>
-                          <div className="flex items-center gap-2 mb-2">
-                            <span className="text-[11px] font-bold uppercase tracking-wider text-family-textMuted/70">
-                              Tháng {evt.startMonth}
-                              {evt.endMonth && evt.endYear && ` - ${evt.endMonth}/${evt.endYear}`}
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2 mb-2">
+                            <span className="text-[11px] font-bold uppercase tracking-wider text-family-textMuted/80">
+                              Tháng {evt.startMonth}/{evt.startYear}
+                              {evt.endMonth && evt.endYear && ` → ${evt.endMonth}/${evt.endYear}`}
                             </span>
+                            <span className="text-[10px] font-semibold text-slate-600 bg-slate-100/90 px-2 py-0.5 rounded-full border border-slate-200/70">
+                              {evt.category === 'income' ? 'Thu nhập' :
+                               evt.category === 'budget_allocation' ? 'Ngân sách' :
+                               evt.category === 'investment' ? 'Đầu tư' :
+                               evt.category === 'savings' ? 'Tiết kiệm & Quỹ' : 'Sự kiện chi tiêu'}
+                            </span>
+                            {evt.originLabel && (
+                              <span className="text-[10px] font-semibold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-full border border-indigo-200/70">
+                                {evt.originLabel}
+                              </span>
+                            )}
                             {evt.status === 'cancelled' && (
                               <span className="text-[10px] font-bold text-rose-500 bg-rose-50 px-2 py-0.5 rounded-full">Hủy</span>
                             )}
@@ -118,12 +132,38 @@ export const FinancialTimelineTab: React.FC = () => {
                           </div>
                           <h4 className="text-base font-bold text-family-text mb-1">{evt.name}</h4>
                           {evt.note && <p className="text-sm text-family-textMuted leading-relaxed">{evt.note}</p>}
+                          {(evt.sourceLabel || evt.createdBy || evt.createdAt) && (
+                            <div className="flex flex-wrap items-center gap-2 mt-2 text-[11px] text-slate-500">
+                              {evt.sourceLabel && (
+                                <span className="bg-stone-100/90 text-slate-600 px-2 py-0.5 rounded-md border border-stone-200/70 font-medium">
+                                  Nguồn: {evt.sourceLabel}
+                                </span>
+                              )}
+                              {evt.createdBy && (
+                                <span className="inline-flex items-center gap-1 bg-blue-50/80 text-blue-700 px-2 py-0.5 rounded-md border border-blue-200/60 font-semibold">
+                                  <User className="w-3 h-3" />
+                                  Tạo bởi: {evt.createdBy}
+                                </span>
+                              )}
+                              {evt.createdAt && (
+                                <span className="inline-flex items-center gap-1 bg-slate-100/80 text-slate-600 px-2 py-0.5 rounded-md border border-slate-200/60 font-mono tabular-nums">
+                                  <Clock className="w-3 h-3 text-slate-400" />
+                                  {formatExactVietnameseDateTime(evt.createdAt)}
+                                </span>
+                              )}
+                            </div>
+                          )}
                         </div>
                         
-                        {evt.amountVnd !== undefined && evt.amountVnd > 0 && (
+                        {evt.amountVnd !== undefined && evt.amountVnd !== 0 && (
                           <div className="text-left sm:text-right shrink-0">
-                            <span className={`text-lg font-black ${evt.category === 'income' ? 'text-emerald-600' : 'text-family-text'}`}>
-                              {evt.category === 'income' ? '+' : ''}{formatTableMoneyVNDMillion(evt.amountVnd)}
+                            <span className={`text-lg font-black tabular-nums ${
+                              evt.category === 'income' || evt.amountVnd > 0
+                                ? (evt.category === 'life_event' ? 'text-emerald-600' : evt.category === 'income' ? 'text-emerald-600' : 'text-family-text')
+                                : 'text-rose-600'
+                            }`}>
+                              {evt.category === 'income' || (evt.category === 'life_event' && evt.amountVnd > 0) ? '+' : ''}
+                              {formatTableMoneyVNDMillion(evt.amountVnd)}
                             </span>
                           </div>
                         )}

@@ -5,6 +5,7 @@ import { HelpTooltip } from '../components/ui/HelpTooltip';
 import { Button } from '../components/ui/Button';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
 import { PortalOverlay } from '../components/ui/Modal';
+import { parseNonNegativeDecimal, sanitizeDecimalDraft } from '../utils/budgetAmount';
 
 interface GrowthRecord {
   id: string;
@@ -74,8 +75,8 @@ export const ChildGrowth: React.FC = () => {
       id: crypto.randomUUID(),
       childName: activeChild,
       date: formData.get('date') as string,
-      height: Number(formData.get('height')),
-      weight: Number(formData.get('weight'))
+      height: parseNonNegativeDecimal(String(formData.get('height') || '')),
+      weight: parseNonNegativeDecimal(String(formData.get('weight') || ''))
     };
     saveConfig(childrenNames, [...records, newRecord], milestones);
     setIsRecordModalOpen(false);
@@ -271,11 +272,11 @@ export const ChildGrowth: React.FC = () => {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-semibold text-family-textLight mb-1">Chiều cao (cm)</label>
-                  <input required type="number" step="0.1" name="height" className="w-full bg-family-bgDark/50 border border-family-accent/20 rounded-xl px-3 py-2 text-sm text-family-text"/>
+                  <input required type="text" inputMode="decimal" name="height" onInput={(e) => { e.currentTarget.value = sanitizeDecimalDraft(e.currentTarget.value, false); }} className="w-full bg-family-bgDark/50 border border-family-accent/20 rounded-xl px-3 py-2 text-sm text-family-text"/>
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-family-textLight mb-1">Cân nặng (kg)</label>
-                  <input required type="number" step="0.1" name="weight" className="w-full bg-family-bgDark/50 border border-family-accent/20 rounded-xl px-3 py-2 text-sm text-family-text"/>
+                  <input required type="text" inputMode="decimal" name="weight" onInput={(e) => { e.currentTarget.value = sanitizeDecimalDraft(e.currentTarget.value, false); }} className="w-full bg-family-bgDark/50 border border-family-accent/20 rounded-xl px-3 py-2 text-sm text-family-text"/>
                 </div>
               </div>
               <Button type="submit" className="w-full bg-sky-600 hover:bg-sky-700 text-white mt-2">Lưu Chỉ số</Button>

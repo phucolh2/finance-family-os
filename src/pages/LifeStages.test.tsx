@@ -109,5 +109,39 @@ describe('LifeStages Component', () => {
     // The form should appear with "Lưu khoản chi" button
     expect(screen.getByText('Lưu khoản chi')).toBeInTheDocument();
   });
-  
+
+  it('displays translated saving source, creator attribution, timestamp, and origin badge on timeline cards', () => {
+    (useAppContext as any).mockReturnValue({
+      state: {
+        ...baseState,
+        lifeEvents: [
+          {
+            id: 'evt_med',
+            name: 'Y tế',
+            month: 12,
+            year: 2026,
+            type: 'other',
+            amount: -5,
+            source: 'saving',
+            affectsNetWorth: true,
+            origin: 'sinking_fund',
+            createdBy: '👩‍💼 Vợ (Diệu Hồng)',
+            createdAt: '2026-12-22T14:00:00.000Z',
+          },
+        ],
+      },
+      addLifeEvent: mockAddLifeEvent,
+      updateLifeEvent: mockUpdateLifeEvent,
+      deleteLifeEvent: mockDeleteLifeEvent,
+      selectedPeriodKey: '2026-12',
+    });
+
+    render(<LifeStages />);
+    fireEvent.click(screen.getByText('Chi tiêu linh hoạt'));
+
+    expect(screen.getByText('Y tế')).toBeInTheDocument();
+    expect(screen.getByText(/Từ Quỹ\/Nguồn: Số dư Quỹ Tiết Kiệm & Dự phòng/)).toBeInTheDocument();
+    expect(screen.getByText('Từ rút Quỹ tích lũy')).toBeInTheDocument();
+    expect(screen.getByText(/Vợ \(Diệu Hồng\)/)).toBeInTheDocument();
+  });
 });

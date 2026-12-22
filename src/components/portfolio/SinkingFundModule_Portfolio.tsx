@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useAppContext } from '../../context/AppContext';
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
+import { DecimalNumberInput } from '../ui/DecimalInput';
 import { EmptyState } from '../ui/EmptyState';
 import { LifestyleFundCard } from './fund-cards/LifestyleFundCard';
 import { PortfolioFundCard } from './fund-cards/PortfolioFundCard';
@@ -12,8 +13,9 @@ import { CompactFundRow } from './fund-cards/CompactFundRow';
 import { HelpTooltip } from '../ui/HelpTooltip';
 import { Target, Plus, CheckCircle, RotateCcw, AlertCircle } from 'lucide-react';
 import { formatTableMoneyVNDMillion } from '../../utils/format';
-import { safeNumber, calculateNonTermInterest } from '../../utils/math';
+import { safeNumber } from '../../utils/math';
 import { runProjection } from '../../engines/projectionEngine';
+import { getSinkingFundSnapshot } from '../../engines/sinkingFundEngine';
 import { useSinkingFundAutoBalancer } from '../../hooks/useSinkingFundAutoBalancer';
 import type { AssetType } from '../../types/portfolio';
 import { FUNDING_SOURCES, SCREEN_FUNDING_CONSTRAINTS } from '../../constants/fundingSources';
@@ -128,7 +130,7 @@ export const SinkingFundModule_Portfolio: React.FC<SinkingFundModule_PortfolioPr
     disbursedYear: initYear,
     dealName: '',
     realizedInterest: 0,
-    disburseDestination: variant === 'portfolio' ? 'none' : 'life_event',
+    disburseDestination: 'none',
     disburseSource: '',
   });
 
@@ -206,243 +208,11 @@ export const SinkingFundModule_Portfolio: React.FC<SinkingFundModule_PortfolioPr
   const currentObservedMonth = activeRow ? activeRow.period.month : initMonth;
   const currentObservedYear = activeRow ? activeRow.period.year : initYear;
 
-  // Helper to find latest state of a fund from projection
+  // Helper to find latest state of a fund from shared simulation engine
   const getFundBalance = (fundId: string) => {
-
     const fund = activeFunds.find(f => f.id === fundId);
     if (!fund) return { balance: 0, progress: 0, buckets: [], nonTermCash: 0, totalDisbursed: 0, autoRefundsByMonth: {}, totalDeposited: 0 };
-    
-    let buckets: { id: string; parentId?: string; principal: number; termStart: number; termMonths: number; interestRateAnnual: number; periodKey: string; contribAmount?: number; rolledOverPrincipal?: number; rolledOverInterest?: number }[] = [];
-    let nonTermCash = 0;
-    
-    const start = fund.startYear * 12 + fund.startMonth;
-    const current = currentObservedYear * 12 + currentObservedMonth;
-    
-    let totalDeposited = 0;
-    let totalDisbursed = 0;
-    
-    if (current >= start) {
-       for (let m = start; m <= current; m++) {
-          const maturingBuckets: { principal: number; parentId: string; rolledOverPrincipal?: number; rolledOverInterest?: number }[] = [];
-          
-          const mo = ((m - 1) % 12) + 1;
-          const yr = Math.floor((m - 1) / 12);
-          const periodKey = `${yr}-${String(mo).padStart(2, '0')}`;
-          const periodCfg = fund.periodConfigs?.[periodKey];
-          
-          // Accrue non-term interest for nonTermCash this month
-          const monthlyNonTermRate = [...(state.assumptions.nonTermInterestRateSchedule || [])]
-            .sort((a, b) => (b.startYear * 12 + b.startMonth) - (a.startYear * 12 + a.startMonth))
-            .find(s => (s.startYear * 12 + s.startMonth) <= (yr * 12 + mo))?.rateAnnual || 0.1;
-          nonTermCash += nonTermCash * (monthlyNonTermRate / 100 / 12);
-
-          const maturedCashPool: { 
-             id: string; 
-             principal: number; 
-             interestAccrued: number; 
-             maturedTotal: number; 
-             termStart: number; 
-             termMonths: number; 
-             interestRateAnnual: number; 
-             periodKey: string;
-          }[] = [];
-
-          // 1. Kiểm tra đáo hạn trước khi rút tiền
-          buckets = buckets.filter(b => {
-             if (m - b.termStart === b.termMonths && m > b.termStart) {
-                const interest = b.principal * (b.interestRateAnnual / 100 / 12) * b.termMonths;
-                maturedCashPool.push({
-                   id: b.id,
-                   principal: b.principal,
-                   interestAccrued: interest,
-                   maturedTotal: b.principal + interest,
-                   termStart: b.termStart,
-                   termMonths: b.termMonths,
-                   interestRateAnnual: b.interestRateAnnual,
-                   periodKey: b.periodKey
-                });
-                return false;
-             }
-             return true;
-          });
-
-          // 2. Xử lý rút tiền
-          const currentWithdrawals = (fund.withdrawals || []).filter(w => w.month === mo && w.year === yr);
-          if (currentWithdrawals.length > 0) {
-             currentWithdrawals.forEach(w => {
-                totalDisbursed += w.amount;
-                let amountToDeduct = w.amount;
-                
-                // 2.1 Rút từ nonTermCash trước
-                if (nonTermCash >= amountToDeduct) {
-                   nonTermCash -= amountToDeduct;
-                   amountToDeduct = 0;
-                } else {
-                   amountToDeduct -= nonTermCash;
-                   nonTermCash = 0;
-                }
-                
-                // 2.2 Rút từ maturedCashPool (sổ đã đáo hạn hưởng trọn lãi suất)
-                if (amountToDeduct > 0 && maturedCashPool.length > 0) {
-                   for (let i = 0; i < maturedCashPool.length && amountToDeduct > 0; i++) {
-                      const item = maturedCashPool[i];
-                      if (item.maturedTotal >= amountToDeduct) {
-                         item.maturedTotal -= amountToDeduct;
-                         amountToDeduct = 0;
-                      } else {
-                         amountToDeduct -= item.maturedTotal;
-                         item.maturedTotal = 0;
-                      }
-                   }
-                }
-                
-                // 2.3 Rút từ các sổ đang gửi chưa đáo hạn, ưu tiên sổ mới gửi nhất (termStart lớn nhất)
-                if (amountToDeduct > 0) {
-                   buckets.sort((a, b) => b.termStart - a.termStart);
-                   const newResidualBuckets: typeof buckets = [];
-                   for (let i = 0; i < buckets.length && amountToDeduct > 0; i++) {
-                      if (buckets[i].principal >= amountToDeduct) {
-                         const residual = buckets[i].principal - amountToDeduct;
-                         buckets[i].principal = 0;
-                         amountToDeduct = 0;
-                         if (residual > 0) {
-                            newResidualBuckets.push({
-                               id: `residual_${buckets[i].id}_${m}`,
-                               parentId: `Dôi dư từ kỳ T${((buckets[i].termStart-1)%12)+1}/${Math.floor((buckets[i].termStart-1)/12)}`,
-                               principal: residual,
-                               termStart: m,
-                               termMonths: buckets[i].termMonths,
-                               interestRateAnnual: buckets[i].interestRateAnnual,
-                               periodKey,
-                               contribAmount: 0
-                            });
-                         }
-                      } else {
-                         amountToDeduct -= buckets[i].principal;
-                         buckets[i].principal = 0;
-                      }
-                   }
-                   buckets.push(...newResidualBuckets);
-                   buckets = buckets.filter(b => b.principal > 0);
-                }
-             });
-          }
-
-          // 3. Xử lý tái tục cho phần dư còn lại của các sổ đáo hạn
-          maturedCashPool.forEach(item => {
-             if (item.maturedTotal > 0) {
-                let rolloverPrincipal = 0;
-                const strat = fund.rolloverStrategy;
-                
-                const totalMaturedBeforeWithdrawal = item.principal + item.interestAccrued;
-                const principalRatio = totalMaturedBeforeWithdrawal > 0 ? (item.principal / totalMaturedBeforeWithdrawal) : 1;
-                const remainingPrincipal = item.maturedTotal * principalRatio;
-                const remainingInterest = item.maturedTotal - remainingPrincipal;
-
-                if (strat === 'none') {
-                   nonTermCash += item.maturedTotal;
-                } else if (strat === 'principal_only') {
-                   rolloverPrincipal = remainingPrincipal;
-                   nonTermCash += remainingInterest;
-                } else { // default or principal_and_interest
-                   rolloverPrincipal = item.maturedTotal;
-                }
-                
-                if (rolloverPrincipal > 0) {
-                   const pId = `Tái tục từ kỳ T${((item.termStart-1)%12)+1}/${Math.floor((item.termStart-1)/12)}`;
-                   const existing = maturingBuckets.find(x => x.parentId === pId);
-                   if (existing) {
-                      existing.principal += rolloverPrincipal;
-                      existing.rolledOverPrincipal = (existing.rolledOverPrincipal || 0) + remainingPrincipal;
-                      existing.rolledOverInterest = (existing.rolledOverInterest || 0) + remainingInterest;
-                   } else {
-                      maturingBuckets.push({
-                         principal: rolloverPrincipal,
-                         parentId: pId,
-                         rolledOverPrincipal: remainingPrincipal,
-                         rolledOverInterest: remainingInterest
-                      });
-                   }
-                }
-             }
-          });
-          
-          let newContrib = 0;
-          if (m === start) newContrib += fund.initialDeposit;
-          
-          let periodContrib = 0;
-          let bTerm = fund.termMonths || 1;
-          let bRate = fund.interestRateAnnual || 5.5;
-
-          if (m >= start) {
-             periodContrib = periodCfg?.contribution !== undefined ? periodCfg.contribution : (fund.monthlyContribution || 0);
-             newContrib += periodContrib;
-
-             bTerm = periodCfg?.termMonths !== undefined ? periodCfg.termMonths : (fund.termMonths || 1);
-             bRate = periodCfg?.interestRateAnnual !== undefined ? periodCfg.interestRateAnnual : (fund.interestRateAnnual || 5.5);
-          }
-          
-          if (bTerm > 0) {
-             let combinedPrincipal = newContrib;
-             let totalRolledOverPrincipal = 0;
-             let totalRolledOverInterest = 0;
-             let hasRollover = false;
-             const parentIds: string[] = [];
-
-             maturingBuckets.forEach((mb) => {
-                 combinedPrincipal += mb.principal;
-                 totalRolledOverPrincipal += (mb.rolledOverPrincipal || 0);
-                 totalRolledOverInterest += (mb.rolledOverInterest || 0);
-                 if (mb.parentId && !parentIds.includes(mb.parentId)) {
-                     parentIds.push(mb.parentId);
-                 }
-                 hasRollover = true;
-             });
-
-             if (combinedPrincipal > 0) {
-                 buckets.push({
-                     id: `T${mo}-${yr}_combined`,
-                     parentId: hasRollover ? (parentIds.length > 0 ? parentIds.join(', ') : `Tái tục kỳ trước`) : undefined,
-                     principal: combinedPrincipal,
-                     termStart: m,
-                     termMonths: bTerm,
-                     interestRateAnnual: bRate,
-                     periodKey,
-                     contribAmount: periodContrib,
-                     rolledOverPrincipal: hasRollover ? totalRolledOverPrincipal : undefined,
-                     rolledOverInterest: hasRollover ? totalRolledOverInterest : undefined
-                 });
-             }
-          } else if (bTerm === 0) {
-              let maturingSum = 0;
-              maturingBuckets.forEach(mb => maturingSum += mb.principal);
-              nonTermCash += newContrib + maturingSum;
-           }
-           totalDeposited += newContrib;
-        }
-    }
-    
-    let totalNonTermInterestForActiveBuckets = 0;
-    const currentMonth = currentObservedMonth;
-    const currentYear = currentObservedYear;
-    buckets.forEach(b => {
-       const bMonth = ((b.termStart - 1) % 12) + 1;
-       const bYear = Math.floor((b.termStart - 1) / 12);
-       // Tính lãi không kỳ hạn cho các bucket chưa đáo hạn (giả định tất toán hôm nay)
-       totalNonTermInterestForActiveBuckets += calculateNonTermInterest(b.principal, bMonth, bYear, currentMonth, currentYear, state.assumptions.nonTermInterestRateSchedule);
-    });
-
-    const bal = buckets.reduce((sum, b) => sum + b.principal, 0) + nonTermCash + totalNonTermInterestForActiveBuckets;
-     // totalDeposited and totalDisbursed are accumulated accurately during the simulation loop.
-
-    return { 
-       balance: bal, 
-       totalDisbursed,
-       totalDeposited,
-       progress: fund.targetAmount > 0 ? (bal / fund.targetAmount) * 100 : 0,
-       buckets,
-       nonTermCash
-    };
+    return getSinkingFundSnapshot(fund, currentObservedMonth, currentObservedYear, state.assumptions.nonTermInterestRateSchedule);
   };
 
   return (
@@ -773,7 +543,9 @@ export const SinkingFundModule_Portfolio: React.FC<SinkingFundModule_PortfolioPr
                                                 recurringMonthlyImpact: 0,
                                                 source: fund.sourceOfFund || 'expense_surplus',
                                                 type: 'other' as const,
-                                                affectsNetWorth: true
+                                                affectsNetWorth: true,
+                                                origin: 'sinking_fund' as const,
+                                                note: `Tạo lại sự kiện từ khoản rút Quỹ "${fund.name}" (Kỳ T${w.month}/${w.year})`,
                                               };
                                               // Cập nhật withdrawal với eventId + id mới, đồng thời tạo LifeEvent
                                               const updatedFund = JSON.parse(JSON.stringify(fund));
@@ -898,10 +670,10 @@ export const SinkingFundModule_Portfolio: React.FC<SinkingFundModule_PortfolioPr
                                                           )}
                                                           <span className="text-gray-300 font-light">+</span>
                                                           <div className={`flex items-center gap-1 bg-white px-1.5 py-0.5 rounded border shadow-sm ${blinkingField === `${fund.id}-${pKey}` ? 'animate-pulse bg-red-100 border-red-500 ring-2 ring-red-400' : 'border-slate-200'}`}>
-                                                             <input type="number" inputMode="decimal" step="any" min="0" disabled={isPast}
+                                                             <DecimalNumberInput disabled={isPast}
                                                                 value={fund.periodConfigs?.[pKey]?.contribution !== undefined ? fund.periodConfigs[pKey].contribution : fund.monthlyContribution}
-                                                                onChange={(e) => {
-                                                                   const newContrib = Math.max(0, safeNumber(Number(e.target.value), 0));
+                                                                onValueChange={(val) => {
+                                                                   const newContrib = Math.max(0, safeNumber(val, 0));
                                                                    setBlinkingField(null);
                                                                    const updatedConfigs = {
                                                                       ...(fund.periodConfigs || {}),
@@ -922,10 +694,10 @@ export const SinkingFundModule_Portfolio: React.FC<SinkingFundModule_PortfolioPr
                                                        </div>
                                                     ) : (
                                                        <div className={`flex items-center gap-1.5 px-2 py-1 rounded-md border ${blinkingField === `${fund.id}-${pKey}` ? 'animate-pulse bg-red-100 border-red-500 ring-2 ring-red-400' : 'bg-slate-50 border-slate-100'}`}>
-                                                          <input type="number" inputMode="decimal" step="any" min="0" disabled={isPast}
+                                                          <DecimalNumberInput disabled={isPast}
                                                              value={fund.periodConfigs?.[pKey]?.contribution !== undefined ? fund.periodConfigs[pKey].contribution : fund.monthlyContribution}
-                                                             onChange={(e) => {
-                                                                const newContrib = Math.max(0, safeNumber(Number(e.target.value), 0));
+                                                             onValueChange={(val) => {
+                                                                const newContrib = Math.max(0, safeNumber(val, 0));
                                                                 setBlinkingField(null);
                                                                 const updatedConfigs = {
                                                                    ...(fund.periodConfigs || {}),
@@ -981,10 +753,10 @@ export const SinkingFundModule_Portfolio: React.FC<SinkingFundModule_PortfolioPr
 
                                            <div className="flex items-center gap-1">
                                               <span className="text-[10px] text-family-textMuted">Lãi suất:</span>
-                                              <input type="number" step="0.1" min="0" disabled={isPast}
+                                              <DecimalNumberInput disabled={isPast}
                                                  value={b.interestRateAnnual}
-                                                 onChange={(e) => {
-                                                    const newRate = safeNumber(Number(e.target.value), 0);
+                                                 onValueChange={(val) => {
+                                                    const newRate = safeNumber(val, 0);
                                                     const updatedConfigs = {
                                                        ...(fund.periodConfigs || {}),
                                                        [pKey]: {
@@ -1064,18 +836,18 @@ export const SinkingFundModule_Portfolio: React.FC<SinkingFundModule_PortfolioPr
                         <div className="flex items-center gap-2">
                           <label className="text-xs font-semibold text-family-text">Tháng chốt:</label>
                           <input
-                            type="number" min={1} max={12}
-                            value={disburseForm.disbursedMonth}
-                            onChange={(e) => { setDisburseForm({ ...disburseForm, disbursedMonth: safeNumber(Number(e.target.value), 12) }); }}
+                            type="text" inputMode="numeric"
+                            value={disburseForm.disbursedMonth || ''}
+                            onChange={(e) => { const clean = e.target.value.replace(/\D/g, ''); setDisburseForm({ ...disburseForm, disbursedMonth: clean === '' ? 0 : Math.min(12, Math.max(1, Number(clean))) }); }}
                             className="w-14 text-center text-xs bg-white rounded-md border border-green-200 p-1"
                           />
                         </div>
                         <div className="flex items-center gap-2">
                           <label className="text-xs font-semibold text-family-text">Năm chốt:</label>
                           <input
-                            type="number" min={2020} max={2060}
-                            value={disburseForm.disbursedYear}
-                            onChange={(e) => { setDisburseForm({ ...disburseForm, disbursedYear: safeNumber(Number(e.target.value), 2026) }); }}
+                            type="text" inputMode="numeric"
+                            value={disburseForm.disbursedYear || ''}
+                            onChange={(e) => { const clean = e.target.value.replace(/\D/g, ''); setDisburseForm({ ...disburseForm, disbursedYear: clean === '' ? 0 : safeNumber(Number(clean), 2026) }); }}
                             className="w-16 text-center text-xs bg-white rounded-md border border-green-200 p-1"
                           />
                         </div>
@@ -1091,9 +863,9 @@ export const SinkingFundModule_Portfolio: React.FC<SinkingFundModule_PortfolioPr
                               <option value="amount">Số tiền (triệu)</option>
                               <option value="percentage">% quỹ</option>
                             </select>
-                            <input type="number" inputMode="decimal" step="any" min="0" max={partialWithdrawType === 'percentage' ? 100 : balance}
+                            <DecimalNumberInput
                               value={partialWithdrawValue}
-                              onChange={(e) => { setPartialWithdrawValue(safeNumber(Number(e.target.value), 0)); }}
+                              onValueChange={(val) => { setPartialWithdrawValue(safeNumber(val, 0)); }}
                               className="w-16 text-center text-xs bg-white rounded-md border border-green-200 p-1 font-bold text-green-700"
                             />
                           </div>
@@ -1256,7 +1028,9 @@ export const SinkingFundModule_Portfolio: React.FC<SinkingFundModule_PortfolioPr
                                         recurringMonthlyImpact: 0,
                                         source: disburseForm.disburseSource || fund.sourceOfFund || 'expense_surplus',
                                         type: 'other',
-                                        affectsNetWorth: true
+                                        affectsNetWorth: true,
+                                        origin: 'sinking_fund',
+                                        note: `Tất toán Quỹ "${fund.name}" (Kỳ T${disburseForm.disbursedMonth}/${disburseForm.disbursedYear})`
                                     };
                                 }
                                 disburseSinkingFundWithEvent(fund.id, disburseForm.disbursedMonth, disburseForm.disbursedYear, ev);
@@ -1285,7 +1059,9 @@ export const SinkingFundModule_Portfolio: React.FC<SinkingFundModule_PortfolioPr
                                         recurringMonthlyImpact: 0,
                                         source: disburseForm.disburseSource || fund.sourceOfFund || 'expense_surplus',
                                         type: 'other',
-                                        affectsNetWorth: true
+                                        affectsNetWorth: true,
+                                        origin: 'sinking_fund',
+                                        note: `Rút từ Quỹ "${fund.name}" (Kỳ T${disburseForm.disbursedMonth}/${disburseForm.disbursedYear})`
                                     };
                                 }
                               }
@@ -1348,7 +1124,7 @@ export const SinkingFundModule_Portfolio: React.FC<SinkingFundModule_PortfolioPr
                      disbursedYear: currentObservedYear,
                      dealName: fund.name,
                      realizedInterest: 0,
-                     disburseDestination: variant === 'portfolio' ? 'none' : 'life_event',
+                     disburseDestination: 'none',
                      disburseSource: fund.sourceOfFund || (activeSources.length > 0 ? activeSources[0] : 'idle'),
                    });
                },

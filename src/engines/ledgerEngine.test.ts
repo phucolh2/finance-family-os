@@ -82,4 +82,56 @@ describe('ledgerEngine', () => {
     expect(events.find(e => e.id === 'inc_3')?.name).toContain('Thu nhập thụ động');
     expect(events.find(e => e.id === 'inc_4')?.name).toContain('Thu nhập không cố định');
   });
+
+  it('enriches ledger events with readable Vietnamese source, asset, creator, and origin metadata', () => {
+    const state: Partial<AppState> = {
+      sinkingFunds: [
+        {
+          id: 'sf_fpts',
+          name: 'Tài khoản tại FPTS',
+          startMonth: 12,
+          startYear: 2026,
+          initialDeposit: 15,
+          targetAmount: 0,
+          targetAssetType: 'stocks',
+          sourceOfFund: 'investment',
+          monthlyContribution: 0,
+          interestRateAnnual: 0.02,
+          status: 'active',
+          createdBy: '👨‍💼 Chồng (Hoài Phước)',
+          createdAt: '2026-12-22T12:00:00.000Z',
+          withdrawals: [{ id: 'w1', month: 12, year: 2026, amount: 14.52 }],
+        } as any,
+      ],
+      lifeEvents: [
+        {
+          id: 'evt_med',
+          name: 'Y tế',
+          month: 12,
+          year: 2026,
+          type: 'other',
+          amount: -5,
+          source: 'saving',
+          affectsNetWorth: true,
+          origin: 'sinking_fund',
+          createdBy: '👩‍💼 Vợ (Diệu Hồng)',
+          createdAt: '2026-12-22T13:00:00.000Z',
+        },
+      ],
+    };
+
+    const events = buildEventLedger(state as AppState);
+    const sfEvent = events.find(e => e.id === 'sf_sf_fpts');
+    const medEvent = events.find(e => e.id === 'evt_evt_med');
+
+    expect(sfEvent?.note).toContain('Chứng Khoán');
+    expect(sfEvent?.note).toContain('Đã rút 14.52 tr');
+    expect(sfEvent?.amountVnd).toBe(15);
+    expect(sfEvent?.createdBy).toBe('👨‍💼 Chồng (Hoài Phước)');
+
+    expect(medEvent?.amountVnd).toBe(-5);
+    expect(medEvent?.sourceLabel).toBe('Số dư Quỹ Tiết Kiệm & Dự phòng');
+    expect(medEvent?.originLabel).toBe('Từ rút Quỹ tích lũy');
+    expect(medEvent?.createdBy).toBe('👩‍💼 Vợ (Diệu Hồng)');
+  });
 });

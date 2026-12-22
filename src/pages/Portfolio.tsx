@@ -16,7 +16,10 @@ import type { AssetType } from '../types/portfolio';
 import { ObservationControls } from '../components/ui/ObservationControls';
 import { PageHeader } from '../components/ui/PageHeader';
 import { HelpTooltip } from '../components/ui/HelpTooltip';
+import { DecimalNumberInput } from '../components/ui/DecimalInput';
+import { sanitizeIntegerDraft } from '../utils/budgetAmount';
 import { isWithinObservationPeriod, getPeriodGuardMessage } from '../utils/periodGuard';
+import { resolveActorLabel, prependSystemLog, getAssetTypeDisplayName } from '../utils/activityLog';
 
 import { SinkingFundModule_Portfolio } from '../components/portfolio/SinkingFundModule_Portfolio';
 
@@ -652,7 +655,11 @@ export const Portfolio: React.FC = () => {
                   
                   nextState.investmentDeals = [...(nextState.investmentDeals || []), newDeal];
 
+                  const actorLabel = resolveActorLabel(state.profile, undefined, state.toolConfigs);
+                  let sourceSummary = 'Tiền nhàn rỗi (Chưa có kế hoạch)';
+
                   if (dealForm.sourceFundId !== 'idle') {
+                    const fundObj = state.sinkingFunds?.find(f => f.id === dealForm.sourceFundId);
                     const fundBalance = getAvailableFundingFor(dealForm.sourceFundId);
                     
                     if (dealForm.capital < fundBalance) {
@@ -662,13 +669,16 @@ export const Portfolio: React.FC = () => {
                         month: dealForm.startMonth,
                         year: dealForm.startYear,
                         amount: dealForm.capital,
-                        note: `Giải ngân một phần vào thương vụ: ${dealForm.name}`
+                        note: `Giải ngân một phần vào thương vụ: ${dealForm.name}`,
+                        createdBy: actorLabel,
+                        createdAt: new Date().toISOString(),
                       };
                       nextState.sinkingFunds = (nextState.sinkingFunds || []).map(f => 
                         f.id === dealForm.sourceFundId 
                           ? { ...f, withdrawals: [...(f.withdrawals || []), newWithdrawal] } 
                           : f
                       );
+                      sourceSummary = `Rút từng phần từ Quỹ "${fundObj?.name || dealForm.sourceFundId}"`;
                     } else {
                       // Nếu đầu tư >= số dư quỹ -> Tất toán (khóa) toàn bộ quỹ
                       nextState.sinkingFunds = (nextState.sinkingFunds || []).map(f => 
@@ -676,8 +686,15 @@ export const Portfolio: React.FC = () => {
                           ? { ...f, status: 'disbursed', disbursedMonth: dealForm.startMonth, disbursedYear: dealForm.startYear } 
                           : f
                       );
+                      sourceSummary = `Giải ngân toàn bộ Quỹ "${fundObj?.name || dealForm.sourceFundId}"`;
                     }
                   }
+                  nextState.systemLogs = prependSystemLog(nextState.systemLogs, {
+                    actor: actorLabel,
+                    action: 'THÊM MỚI',
+                    module: 'Đầu tư',
+                    description: `Mở thương vụ "${dealForm.name}" (${getAssetTypeDisplayName(dealForm.assetType)}, vốn ${dealForm.capital} triệu, từ ${sourceSummary}, T${dealForm.startMonth}/${dealForm.startYear})`,
+                  });
                   updateAppState(nextState);
                 }
                 setDealForm({ name: '', assetType: 'stocks', capital: 0, startMonth: 10, startYear: 2026, notes: '', sourceFundId: 'idle', dealType: 'capital_gain', cashflowYieldAnnual: 5, createPassiveIncome: false, quantity: '', purchasePrice: '' });
@@ -726,16 +743,13 @@ export const Portfolio: React.FC = () => {
                       <label className="block text-xs font-semibold text-family-text mb-1">
                         {dealForm.assetType === 'stocks' ? 'Số lượng (Cổ phiếu)' : dealForm.assetType === 'crypto' ? 'Số lượng (Coin/Token)' : 'Số lượng (Chỉ/Lượng)'}
                       </label>
-                      <input
-                        type="number"
-                        min={0}
-                        step="any"
+                      <DecimalNumberInput
                         value={dealForm.quantity}
-                        onChange={(e) => {
-                          const q = e.target.value === '' ? '' : Number(e.target.value);
+                        onValueChange={(q, raw) => {
+                          const qtyVal = raw === '' ? '' : q;
                           const p = dealForm.purchasePrice;
-                          const newCap = (q !== '' && p !== '') ? Number(((q * Number(p)) / 1000000).toFixed(2)) : dealForm.capital;
-                          setDealForm({ ...dealForm, quantity: q, capital: newCap });
+                          const newCap = (qtyVal !== '' && p !== '') ? Number(((qtyVal * Number(p)) / 1000000).toFixed(2)) : dealForm.capital;
+                          setDealForm({ ...dealForm, quantity: qtyVal, capital: newCap });
                         }}
                         placeholder="VD: 1000"
                         className="w-full text-xs bg-white rounded-xl border border-family-accent/15 px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-family-accent"
@@ -743,16 +757,13 @@ export const Portfolio: React.FC = () => {
                     </div>
                     <div>
                       <label className="block text-xs font-semibold text-family-text mb-1">Đơn giá mua (VND)</label>
-                      <input
-                        type="number"
-                        min={0}
-                        step="any"
+                      <DecimalNumberInput
                         value={dealForm.purchasePrice}
-                        onChange={(e) => {
-                          const p = e.target.value === '' ? '' : Number(e.target.value);
+                        onValueChange={(p, raw) => {
+                          const priceVal = raw === '' ? '' : p;
                           const q = dealForm.quantity;
-                          const newCap = (q !== '' && p !== '') ? Number(((Number(q) * p) / 1000000).toFixed(2)) : dealForm.capital;
-                          setDealForm({ ...dealForm, purchasePrice: p, capital: newCap });
+                          const newCap = (q !== '' && priceVal !== '') ? Number(((Number(q) * priceVal) / 1000000).toFixed(2)) : dealForm.capital;
+                          setDealForm({ ...dealForm, purchasePrice: priceVal, capital: newCap });
                         }}
                         placeholder="VD: 25000"
                         className="w-full text-xs bg-white rounded-xl border border-family-accent/15 px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-family-accent"
@@ -765,15 +776,12 @@ export const Portfolio: React.FC = () => {
                   <label className="block text-xs font-semibold text-family-text mb-1">
                     Vốn đầu tư (triệu VND)
                   </label>
-                  <input
-                    type="number"
-                    inputMode="decimal"
-                    step="any"
-                    min="0"
-                    value={dealForm.capital === 0 ? '' : dealForm.capital}
+                  <DecimalNumberInput
+                    value={dealForm.capital}
+                    emptyWhenZero
                     placeholder="VD: 500"
-                    onChange={(e) => { 
-                      setDealForm({ ...dealForm, capital: Math.max(0, safeNumber(Number(e.target.value), 0)) }); 
+                    onValueChange={(val) => {
+                      setDealForm({ ...dealForm, capital: Math.max(0, safeNumber(val, 0)) });
                     }}
                     required
                     readOnly={dealForm.assetType !== 'real_estate' && dealForm.assetType !== 'fx_reserve_usd' && dealForm.quantity !== '' && dealForm.purchasePrice !== ''}
@@ -787,11 +795,10 @@ export const Portfolio: React.FC = () => {
                 <div>
                   <label className="block text-xs font-semibold text-family-text mb-1">Tháng bắt đầu</label>
                   <input
-                    type="number"
-                    min={1}
-                    max={12}
+                    type="text"
+                    inputMode="numeric"
                     value={dealForm.startMonth || ''}
-                    onChange={(e) => { setDealForm({ ...dealForm, startMonth: safeNumber(Number(e.target.value), 10) }); }}
+                    onChange={(e) => { const clean = sanitizeIntegerDraft(e.target.value, false); setDealForm({ ...dealForm, startMonth: clean === '' ? 0 : safeNumber(Number(clean), 10) }); }}
                     required
                     className="w-full text-xs bg-white rounded-xl border border-family-accent/15 px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-family-accent"
                   />
@@ -799,11 +806,10 @@ export const Portfolio: React.FC = () => {
                 <div>
                   <label className="block text-xs font-semibold text-family-text mb-1">Năm bắt đầu</label>
                   <input
-                    type="number"
-                    min={2020}
-                    max={2060}
+                    type="text"
+                    inputMode="numeric"
                     value={dealForm.startYear || ''}
-                    onChange={(e) => { setDealForm({ ...dealForm, startYear: safeNumber(Number(e.target.value), 2026) }); }}
+                    onChange={(e) => { const clean = sanitizeIntegerDraft(e.target.value, false); setDealForm({ ...dealForm, startYear: clean === '' ? 0 : safeNumber(Number(clean), 2026) }); }}
                     required
                     className="w-full text-xs bg-white rounded-xl border border-family-accent/15 px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-family-accent"
                   />
@@ -828,11 +834,10 @@ export const Portfolio: React.FC = () => {
                   <>
                     <div>
                       <label className="block text-xs font-semibold text-family-text mb-1">Tỷ suất dòng tiền hàng năm (%)</label>
-                      <input
-                        type="number"
-                        step="0.1"
-                        value={dealForm.cashflowYieldAnnual || ''}
-                        onChange={(e) => { setDealForm({ ...dealForm, cashflowYieldAnnual: Math.max(0, safeNumber(Number(e.target.value), 0)) }); }}
+                      <DecimalNumberInput
+                        value={dealForm.cashflowYieldAnnual}
+                        emptyWhenZero
+                        onValueChange={(val) => { setDealForm({ ...dealForm, cashflowYieldAnnual: Math.max(0, safeNumber(val, 0)) }); }}
                         className="w-full text-xs bg-white rounded-xl border border-family-accent/15 px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-family-accent"
                         placeholder="Không bắt buộc với Cổ phiếu"
                       />
@@ -1098,19 +1103,19 @@ export const Portfolio: React.FC = () => {
                                         <div className="flex items-center gap-2">
                                           <label className="font-semibold text-family-text">Thời điểm:</label>
                                           <input
-                                            type="number"
-                                            min={1} max={12}
-                                            value={settleForm.endMonth}
-                                            onChange={(e) => { setSettleForm({ ...settleForm, endMonth: safeNumber(Number(e.target.value), 12) }); }}
+                                            type="text"
+                                            inputMode="numeric"
+                                            value={settleForm.endMonth || ''}
+                                            onChange={(e) => { const clean = sanitizeIntegerDraft(e.target.value, false); setSettleForm({ ...settleForm, endMonth: clean === '' ? 0 : safeNumber(Number(clean), 12) }); }}
                                             className="w-14 text-center bg-white rounded-lg border border-family-accent/15 p-1"
                                             required
                                           />
                                           <span>/</span>
                                           <input
-                                            type="number"
-                                            min={2020} max={2060}
-                                            value={settleForm.endYear}
-                                            onChange={(e) => { setSettleForm({ ...settleForm, endYear: safeNumber(Number(e.target.value), 2026) }); }}
+                                            type="text"
+                                            inputMode="numeric"
+                                            value={settleForm.endYear || ''}
+                                            onChange={(e) => { const clean = sanitizeIntegerDraft(e.target.value, false); setSettleForm({ ...settleForm, endYear: clean === '' ? 0 : safeNumber(Number(clean), 2026) }); }}
                                             className="w-18 text-center bg-white rounded-lg border border-family-accent/15 p-1"
                                             required
                                           />
@@ -1145,10 +1150,10 @@ export const Portfolio: React.FC = () => {
                                             <option value="amount">Số tiền rút (triệu VND)</option>
                                             <option value="percentage">% gốc rút ra</option>
                                           </select>
-                                          <input
-                                            type="number" step="any" min="0"
-                                            value={settleForm.partialWithdrawValue || ''}
-                                            onChange={(e) => { setSettleForm({ ...settleForm, partialWithdrawValue: Math.max(0, safeNumber(Number(e.target.value), 0)) }); }}
+                                          <DecimalNumberInput
+                                            value={settleForm.partialWithdrawValue}
+                                            emptyWhenZero
+                                            onValueChange={(val) => { setSettleForm({ ...settleForm, partialWithdrawValue: Math.max(0, safeNumber(val, 0)) }); }}
                                             className="w-20 text-center bg-white rounded-lg border border-family-accent/15 p-1 font-bold text-green-700"
                                             placeholder="VD: 50"
                                           />
@@ -1162,10 +1167,10 @@ export const Portfolio: React.FC = () => {
 
                                       <div className="flex items-center gap-2">
                                         <label className="font-semibold text-family-text">Lợi nhuận/Lỗ thực tế (triệu VND):</label>
-                                        <input
-                                          type="number"
+                                        <DecimalNumberInput
                                           value={settleForm.realizedProfit}
-                                          onChange={(e) => { setSettleForm({ ...settleForm, realizedProfit: safeNumber(Number(e.target.value), 0) }); }}
+                                          allowNegative
+                                          onValueChange={(val) => { setSettleForm({ ...settleForm, realizedProfit: safeNumber(val, 0) }); }}
                                           className="w-24 text-center bg-white rounded-lg border border-family-accent/15 p-1 font-bold text-green-700"
                                           placeholder="VD: 20 hoặc -10"
                                           required
@@ -1226,17 +1231,17 @@ export const Portfolio: React.FC = () => {
                                         <div className="flex items-center gap-2">
                                           <label className="font-semibold text-family-text">Thời điểm:</label>
                                           <input
-                                            type="number" min={1} max={12}
-                                            value={cashflowForm.month}
-                                            onChange={(e) => { setCashflowForm({ ...cashflowForm, month: safeNumber(Number(e.target.value), 12) }); }}
+                                            type="text" inputMode="numeric"
+                                            value={cashflowForm.month || ''}
+                                            onChange={(e) => { const clean = sanitizeIntegerDraft(e.target.value, false); setCashflowForm({ ...cashflowForm, month: clean === '' ? 0 : safeNumber(Number(clean), 12) }); }}
                                             className="w-14 text-center bg-white rounded-lg border border-family-accent/15 p-1"
                                             required
                                           />
                                           <span>/</span>
                                           <input
-                                            type="number" min={2020} max={2060}
-                                            value={cashflowForm.year}
-                                            onChange={(e) => { setCashflowForm({ ...cashflowForm, year: safeNumber(Number(e.target.value), 2026) }); }}
+                                            type="text" inputMode="numeric"
+                                            value={cashflowForm.year || ''}
+                                            onChange={(e) => { const clean = sanitizeIntegerDraft(e.target.value, false); setCashflowForm({ ...cashflowForm, year: clean === '' ? 0 : safeNumber(Number(clean), 2026) }); }}
                                             className="w-18 text-center bg-white rounded-lg border border-family-accent/15 p-1"
                                             required
                                           />
@@ -1265,10 +1270,10 @@ export const Portfolio: React.FC = () => {
                                         <label className="font-semibold text-family-text">
                                           {cashflowForm.type === 'cash_dividend' ? 'Số tiền nhận được (triệu VND):' : 'Giá trị cổ phiếu nhận được (triệu VND):'}
                                         </label>
-                                        <input
-                                          type="number" step="any" min="0"
-                                          value={cashflowForm.amount || ''}
-                                          onChange={(e) => { setCashflowForm({ ...cashflowForm, amount: Math.max(0, safeNumber(Number(e.target.value), 0)) }); }}
+                                        <DecimalNumberInput
+                                          value={cashflowForm.amount}
+                                          emptyWhenZero
+                                          onValueChange={(val) => { setCashflowForm({ ...cashflowForm, amount: Math.max(0, safeNumber(val, 0)) }); }}
                                           className="w-24 text-center bg-white rounded-lg border border-family-accent/15 p-1 font-bold text-blue-700"
                                           placeholder="VD: 5"
                                           required

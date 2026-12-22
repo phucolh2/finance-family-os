@@ -22,7 +22,8 @@ import {
   formatAxisMoneyVNDMillion,
   formatTooltipMoneyVNDMillion,
 } from '../utils/format';
-import { parseNonNegativeDecimal, roundMillion } from '../utils/budgetAmount';
+import { parseNonNegativeDecimal, roundMillion, sanitizeIntegerDraft } from '../utils/budgetAmount';
+import { DecimalNumberInput } from '../components/ui/DecimalInput';
 import { useShareModal } from '../context/ShareContext';
 import {
   AreaChart,
@@ -924,15 +925,15 @@ export const ChildCostEstimator: React.FC = () => {
                     </label>
                     <input
                       aria-label={`Năm sinh ${child.name}`}
-                      type="number"
-                      min={2024}
-                      max={2045}
+                      type="text"
+                      inputMode="numeric"
                       value={child.birthYear}
-                      onChange={(e) =>
+                      onChange={(e) => {
+                        const clean = sanitizeIntegerDraft(e.target.value, false);
                         handleUpdateChild(child.id, {
-                          birthYear: Math.max(2024, Math.min(2045, Number(e.target.value) || 2027)),
-                        })
-                      }
+                          birthYear: clean === '' ? 2027 : Math.max(2024, Math.min(2045, Number(clean) || 2027)),
+                        });
+                      }}
                       className="w-full bg-white border border-stone-200 rounded-lg px-2 py-1.5 text-xs font-semibold text-family-text focus:outline-none focus:border-family-accent"
                     />
                   </div>
@@ -956,14 +957,9 @@ export const ChildCostEstimator: React.FC = () => {
                 <label className="text-[11px] font-bold text-family-textMuted uppercase tracking-wider flex items-center gap-1">
                   Trần chi phí / 1 bé (triệu/tháng)
                 </label>
-                <input
-                  type="number"
+                <DecimalNumberInput
                   value={budgetCapMonthly}
-                  onChange={(e) => setBudgetCapMonthly(parseNonNegativeDecimal(e.target.value))}
-                  min={0}
-                  max={300}
-                  step="any"
-                  inputMode="decimal"
+                  onValueChange={(val) => setBudgetCapMonthly(val)}
                   className="w-full bg-white border border-stone-200/90 rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold text-family-text focus:outline-none focus:border-family-accent"
                 />
                 <span className="text-[10px] text-family-textLight block">Nhập 0 nếu không giới hạn trần</span>
@@ -1025,16 +1021,12 @@ export const ChildCostEstimator: React.FC = () => {
                 <label className="text-[10px] font-bold text-family-textMuted uppercase block">
                   Khám thai & Gói sinh (triệu/bé)
                 </label>
-                <input
-                  type="number"
-                  min={0}
-                  step="any"
-                  inputMode="decimal"
+                <DecimalNumberInput
                   value={maternityShock.prenatalAndDeliveryCost}
-                  onChange={(e) =>
+                  onValueChange={(val) =>
                     setMaternityShock((prev) => ({
                       ...prev,
-                      prenatalAndDeliveryCost: parseNonNegativeDecimal(e.target.value),
+                      prenatalAndDeliveryCost: val,
                     }))
                   }
                   className="w-full bg-white border border-stone-200 rounded-xl px-2.5 py-2 text-xs font-bold text-family-text focus:outline-none focus:border-family-accent"
@@ -1045,16 +1037,12 @@ export const ChildCostEstimator: React.FC = () => {
                 <label className="text-[10px] font-bold text-family-textMuted uppercase block">
                   Đồ sơ sinh / Nôi cũi (triệu)
                 </label>
-                <input
-                  type="number"
-                  min={0}
-                  step="any"
-                  inputMode="decimal"
+                <DecimalNumberInput
                   value={maternityShock.newbornSetupCost}
-                  onChange={(e) =>
+                  onValueChange={(val) =>
                     setMaternityShock((prev) => ({
                       ...prev,
-                      newbornSetupCost: parseNonNegativeDecimal(e.target.value),
+                      newbornSetupCost: val,
                     }))
                   }
                   className="w-full bg-white border border-stone-200 rounded-xl px-2.5 py-2 text-xs font-bold text-family-text focus:outline-none focus:border-family-accent"
@@ -1065,16 +1053,12 @@ export const ChildCostEstimator: React.FC = () => {
                 <label className="text-[10px] font-bold text-emerald-700 uppercase block">
                   Bù BHXH & Bảo hiểm (triệu/bé)
                 </label>
-                <input
-                  type="number"
-                  min={0}
-                  step="any"
-                  inputMode="decimal"
+                <DecimalNumberInput
                   value={maternityShock.insuranceAndSocialBenefit}
-                  onChange={(e) =>
+                  onValueChange={(val) =>
                     setMaternityShock((prev) => ({
                       ...prev,
-                      insuranceAndSocialBenefit: parseNonNegativeDecimal(e.target.value),
+                      insuranceAndSocialBenefit: val,
                     }))
                   }
                   className="w-full bg-emerald-50/50 border border-emerald-200 rounded-xl px-2.5 py-2 text-xs font-bold text-emerald-800 focus:outline-none focus:border-emerald-500"
@@ -1265,14 +1249,9 @@ export const ChildCostEstimator: React.FC = () => {
                 </CardTitle>
                 <label className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-family-textMuted">
                   <span>Lãi thử nghiệm:</span>
-                  <input
-                    type="number"
-                    min={0}
-                    max={25}
-                    step="any"
-                    inputMode="decimal"
+                  <DecimalNumberInput
                     value={previewReturnAnnual}
-                    onChange={(e) => setPreviewReturnAnnual(parseNonNegativeDecimal(e.target.value))}
+                    onValueChange={(val) => setPreviewReturnAnnual(val)}
                     className="w-16 bg-white border border-emerald-200 rounded-lg px-2 py-0.5 text-xs font-bold text-emerald-800 text-right focus:outline-none"
                   />
                   <span>%/năm</span>
@@ -1540,13 +1519,9 @@ export const ChildCostEstimator: React.FC = () => {
                                 <span className="text-[9px] text-family-accent font-bold">Đã sửa</span>
                               )}
                             </label>
-                            <input
-                              type="number"
-                              min={0}
-                              step="any"
-                              inputMode="decimal"
+                            <DecimalNumberInput
                               value={currentVal}
-                              onChange={(e) => handleStageCostChange(stage.key, field.key, e.target.value)}
+                              onValueChange={(_val, raw) => handleStageCostChange(stage.key, field.key, raw)}
                               className={`w-full h-8 px-2.5 rounded-lg border text-xs font-bold text-right focus:outline-none focus:border-family-accent ${
                                 isOverridden
                                   ? 'bg-amber-50/70 border-amber-300 text-amber-900'

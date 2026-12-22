@@ -2,6 +2,7 @@ import React from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useAppContext } from '../../context/AppContext';
 import { Cloud, CloudOff, LogIn, LogOut, User } from 'lucide-react';
+import { formatCompactSyncDateTime, formatExactVietnameseDateTime } from '../../utils/activityLog';
 
 export const AuthStatusBar: React.FC = () => {
   const { user, loading, isFirebaseEnabled, signInWithGoogle, logout } = useAuth();
@@ -35,6 +36,14 @@ export const AuthStatusBar: React.FC = () => {
     );
   }
 
+  const lastSyncIso = appContext.lastPartnerSync?.at || appContext.lastSaved;
+  const compactSyncTime = formatCompactSyncDateTime(lastSyncIso);
+  const fullSyncTime = formatExactVietnameseDateTime(lastSyncIso);
+  const lastSyncBy = appContext.lastPartnerSync?.by;
+  const syncTitle = fullSyncTime
+    ? `Đồng bộ gần nhất: ${fullSyncTime}${lastSyncBy ? ` (${lastSyncBy})` : ''}`
+    : 'Trạng thái đồng bộ Cloud';
+
   const getSyncStatusUI = () => {
     switch (appContext.syncStatus) {
       case 'syncing':
@@ -44,13 +53,6 @@ export const AuthStatusBar: React.FC = () => {
             <span className="text-amber-600 font-bold hidden sm:inline">Đang lưu</span>
           </>
         );
-      case 'synced':
-        return (
-          <>
-            <Cloud className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-            <span className="text-emerald-700 font-bold hidden sm:inline">Cloud</span>
-          </>
-        );
       case 'error':
         return (
           <>
@@ -58,22 +60,36 @@ export const AuthStatusBar: React.FC = () => {
             <span className="text-red-600 font-bold hidden sm:inline">Lỗi mạng</span>
           </>
         );
+      case 'synced':
       default:
         return (
           <>
             <Cloud className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
             <span className="text-emerald-700 font-bold hidden sm:inline">Cloud</span>
+            {compactSyncTime && (
+              <span className="hidden md:inline font-mono text-[9.5px] font-semibold text-emerald-800/80 tabular-nums normal-case">
+                {fullSyncTime}
+              </span>
+            )}
+            {compactSyncTime && (
+              <span className="inline md:hidden font-mono text-[9px] font-semibold text-emerald-800/80 tabular-nums normal-case">
+                {compactSyncTime}
+              </span>
+            )}
           </>
         );
     }
   };
 
   return (
-    <div className="flex items-center gap-2 text-[10px] uppercase tracking-wide bg-white/85 backdrop-blur-md border border-family-accent/15 rounded-full px-2.5 sm:px-3 py-1 shadow-2xs hover:border-family-accent/30 transition">
+    <div
+      className="flex items-center gap-1.5 sm:gap-2 text-[10px] uppercase tracking-wide bg-white/85 backdrop-blur-md border border-family-accent/15 rounded-full px-2 sm:px-3 py-1 shadow-2xs hover:border-family-accent/30 transition"
+      title={syncTitle}
+    >
       <div className="flex items-center gap-1.5">
         {getSyncStatusUI()}
       </div>
-      <div className="flex items-center gap-1.5 text-family-text border-l border-family-accent/15 pl-2">
+      <div className="flex items-center gap-1.5 text-family-text border-l border-family-accent/15 pl-1.5 sm:pl-2">
         {user.photoURL ? (
           <img src={user.photoURL} alt="" className="w-4 h-4 rounded-full ring-1 ring-family-accent/25 shrink-0" />
         ) : (

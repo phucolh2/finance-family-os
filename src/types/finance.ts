@@ -56,6 +56,14 @@ export interface LifeStage {
   notes?: string;
 }
 
+export type LifeEventOrigin =
+  | 'manual'
+  | 'sinking_fund'
+  | 'reconciliation'
+  | 'bank_import'
+  | 'ai_advisor'
+  | 'transfer';
+
 export interface LifeEvent extends Partial<LifecycleProps> {
   id: string;
   month: number;
@@ -93,6 +101,12 @@ export interface LifeEvent extends Partial<LifecycleProps> {
   note?: string;
   isMilestone?: boolean; // Đánh dấu sự kiện là Cột mốc quan trọng
   spendingCategory?: string; // Lớp Tiêu sản: "groupId/childId" e.g. "housing_basic/rent"
+  origin?: LifeEventOrigin;
+  originDetail?: string;
+  createdBy?: string;
+  createdAt?: string;
+  updatedBy?: string;
+  updatedAt?: string;
 }
 
 export interface NonTermInterestRatePeriod {
@@ -181,6 +195,8 @@ export interface WithdrawalEvent {
   realizedProfit?: number; // Lãi thực nhận - dùng cho Đầu tư
   note?: string;
   eventId?: string; // ID của LifeEvent sinh ra từ khoản rút này (nếu có) để phục vụ việc Hoàn tác (Undo)
+  createdBy?: string;
+  createdAt?: string;
 }
 
 export interface SavingsDeposit {
@@ -227,6 +243,10 @@ export interface SinkingFund {
   rolloverStrategy?: 'principal_and_interest' | 'principal_only' | 'none' | 'return_to_source';
   periodConfigs?: Record<string, { termMonths?: number; interestRateAnnual?: number; contribution?: number; depositBank?: string; rolloverStrategy?: 'principal_and_interest' | 'principal_only' | 'none' | 'return_to_source' }>;
   notes?: string;
+  createdBy?: string;
+  createdAt?: string;
+  updatedBy?: string;
+  updatedAt?: string;
 }
 
 export interface DebtLiability {

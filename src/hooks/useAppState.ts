@@ -10,6 +10,13 @@ import { saveCloudSnapshot, type CloudSnapshotItem } from '../services/cloudBack
 import { loadFromFirestore, loadFromFirestoreStrict, saveToFirestore, subscribeToFirestore } from '../services/firestoreSync';
 import { getActiveActor } from '../config/familyMembers';
 import {
+  resolveActorLabel,
+  prependSystemLog,
+  getFundingSourceDisplayName,
+  getAssetTypeDisplayName,
+  getLifeEventOriginLabel,
+} from '../utils/activityLog';
+import {
   DEFAULT_FAMILY_PROFILE,
   DEFAULT_INCOME_SCHEDULE,
   DEFAULT_BUDGET_SCHEDULE,
@@ -445,12 +452,76 @@ export function useAppState(userId?: string) {
     });
   };
 
+  const fmtTr = (amount: number) => `${Math.round(Math.abs(amount) * 1000) / 1000} triệu`;
+
+  const getCurrentActorName = (targetState: AppState = state, explicitActor?: string) =>
+    resolveActorLabel(targetState.profile, userId, targetState.toolConfigs, explicitActor);
+
+  const appendAuditLog = (
+    targetState: AppState,
+    action: string,
+    module: string,
+    description: string,
+    options?: { coalesceKey?: string; actor?: string }
+  ): AppState => {
+    const actor = getCurrentActorName(targetState, options?.actor);
+    const existingLogs = targetState.systemLogs || [];
+    const top = existingLogs[0];
+    if (
+      options?.coalesceKey &&
+      top &&
+      top.actor === actor &&
+      top.action === action &&
+      top.module === module &&
+      top.description.includes(options.coalesceKey)
+    ) {
+      const elapsed = Date.now() - Date.parse(top.timestamp);
+      if (!isNaN(elapsed) && elapsed >= 0 && elapsed < 10_000) {
+        const updatedTop = {
+          ...top,
+          timestamp: new Date().toISOString(),
+          description,
+        };
+        return {
+          ...targetState,
+          systemLogs: [updatedTop, ...existingLogs.slice(1)],
+        };
+      }
+    }
+
+    return {
+      ...targetState,
+      systemLogs: prependSystemLog(existingLogs, {
+        actor,
+        action,
+        module,
+        description,
+      }),
+    };
+  };
+
   const updateProfile = (profile: FamilyProfile) => {
-    saveState({ ...state, profile });
+    saveState(
+      appendAuditLog(
+        { ...state, profile },
+        'CẬP NHẬT',
+        'Hồ sơ gia đình',
+        `Cập nhật hồ sơ gia đình (${profile.husbandName || 'Chồng'} & ${profile.wifeName || 'Vợ'}, Giai đoạn ${profile.planningStartMonth}/${profile.planningStartYear}–${profile.planningEndMonth}/${profile.planningEndYear})`,
+        { coalesceKey: 'Cập nhật hồ sơ gia đình' }
+      )
+    );
   };
 
   const updateAssumptions = (assumptions: Assumptions) => {
-    saveState({ ...state, assumptions });
+    saveState(
+      appendAuditLog(
+        { ...state, assumptions },
+        'CẬP NHẬT',
+        'Giả định vĩ mô',
+        `Cập nhật giả định: Lạm phát ${assumptions.generalInflationRateAnnual}%/năm, LS tiết kiệm ${assumptions.savingsInterestRateAnnual}%/năm`,
+        { coalesceKey: 'Cập nhật giả định:' }
+      )
+    );
   };
 
   // Income Schedule Actions
@@ -460,32 +531,49 @@ export function useAppState(userId?: string) {
       id: `id_${Date.now().toString()}_${Math.random().toString(36).substring(2, 9)}`,
     };
 
-    const updatedSchedule = [...state.incomeSchedule];
+    const updatedSchedule = [...state.incomeSchedule, newItem];
 
-    // Allow concurrent streams (e.g., passive income from Real Estate and Fulltime Salary).
-    // Removed logic that auto-ends previous items to support multiple income streams.
-
-
-    updatedSchedule.push(newItem);
-
-    saveState({
-      ...state,
-      incomeSchedule: updatedSchedule,
-    });
+    saveState(
+      appendAuditLog(
+        {
+          ...state,
+          incomeSchedule: updatedSchedule,
+        },
+        'THÊM MỚI',
+        'Thu nhập',
+        `Thêm nguồn thu "${item.note || item.incomeType}" (${fmtTr(item.incomeMonthly)}/tháng, từ T${item.effectiveMonth}/${item.effectiveYear})`
+      )
+    );
   };
 
   const updateIncomeItem = (updated: IncomeScheduleItem) => {
-    saveState({
-      ...state,
-      incomeSchedule: state.incomeSchedule.map((item) => (item.id === updated.id ? updated : item)),
-    });
+    saveState(
+      appendAuditLog(
+        {
+          ...state,
+          incomeSchedule: state.incomeSchedule.map((item) => (item.id === updated.id ? updated : item)),
+        },
+        'CẬP NHẬT',
+        'Thu nhập',
+        `Cập nhật nguồn thu "${updated.note || updated.incomeType}" → ${fmtTr(updated.incomeMonthly)}/tháng (T${updated.effectiveMonth}/${updated.effectiveYear})`,
+        { coalesceKey: updated.note || updated.incomeType }
+      )
+    );
   };
 
   const deleteIncomeItem = (id: string) => {
-    saveState({
-      ...state,
-      incomeSchedule: state.incomeSchedule.filter((item) => item.id !== id),
-    });
+    const old = state.incomeSchedule.find((item) => item.id === id);
+    saveState(
+      appendAuditLog(
+        {
+          ...state,
+          incomeSchedule: state.incomeSchedule.filter((item) => item.id !== id),
+        },
+        'XÓA',
+        'Thu nhập',
+        `Xóa nguồn thu "${old?.note || old?.incomeType || id}"${old ? ` (${fmtTr(old.incomeMonthly)}/tháng, T${old.effectiveMonth}/${old.effectiveYear})` : ''}`
+      )
+    );
   };
 
   // Budget Schedule Actions
@@ -534,24 +622,47 @@ export function useAppState(userId?: string) {
 
     updatedSchedule.push(newItem);
 
-    saveState({
-      ...state,
-      budgetSchedule: updatedSchedule,
-    });
+    saveState(
+      appendAuditLog(
+        {
+          ...state,
+          budgetSchedule: updatedSchedule,
+        },
+        'THÊM MỚI',
+        'Phân bổ Ngân sách',
+        `Tạo mốc phân bổ Ngân sách từ T${newItem.effectiveMonth}/${newItem.effectiveYear}${newItem.note ? ` (${newItem.note})` : ''}`
+      )
+    );
   };
 
   const updateBudgetScheduleItem = (updated: BudgetRatioScheduleItem) => {
-    saveState({
-      ...state,
-      budgetSchedule: state.budgetSchedule.map((item) => (item.id === updated.id ? updated : item)),
-    });
+    saveState(
+      appendAuditLog(
+        {
+          ...state,
+          budgetSchedule: state.budgetSchedule.map((item) => (item.id === updated.id ? updated : item)),
+        },
+        'CẬP NHẬT',
+        'Phân bổ Ngân sách',
+        `Điều chỉnh Ngân sách kỳ T${updated.effectiveMonth}/${updated.effectiveYear}${updated.note ? ` (${updated.note})` : ''}`,
+        { coalesceKey: `T${updated.effectiveMonth}/${updated.effectiveYear}` }
+      )
+    );
   };
 
   const deleteBudgetScheduleItem = (id: string) => {
-    saveState({
-      ...state,
-      budgetSchedule: state.budgetSchedule.filter((item) => item.id !== id),
-    });
+    const old = state.budgetSchedule.find((item) => item.id === id);
+    saveState(
+      appendAuditLog(
+        {
+          ...state,
+          budgetSchedule: state.budgetSchedule.filter((item) => item.id !== id),
+        },
+        'XÓA',
+        'Phân bổ Ngân sách',
+        `Xóa mốc Ngân sách ${old ? `T${old.effectiveMonth}/${old.effectiveYear}` : id}`
+      )
+    );
   };
 
   // Expense Schedule Actions
@@ -600,31 +711,62 @@ export function useAppState(userId?: string) {
 
     updatedSchedule.push(newItem);
 
-    saveState({
-      ...state,
-      expenseSchedule: updatedSchedule,
-    });
+    saveState(
+      appendAuditLog(
+        {
+          ...state,
+          expenseSchedule: updatedSchedule,
+        },
+        'THÊM MỚI',
+        'Chi tiêu định kỳ',
+        `Tạo lịch Chi tiêu định kỳ từ T${newItem.effectiveMonth}/${newItem.effectiveYear}${newItem.note ? ` (${newItem.note})` : ''}`
+      )
+    );
   };
 
   const updateExpenseScheduleItem = (updated: import('../types/budget').ExpenseScheduleItem) => {
-    saveState({
-      ...state,
-      expenseSchedule: state.expenseSchedule.map((item) => (item.id === updated.id ? updated : item)),
-    });
+    saveState(
+      appendAuditLog(
+        {
+          ...state,
+          expenseSchedule: state.expenseSchedule.map((item) => (item.id === updated.id ? updated : item)),
+        },
+        'CẬP NHẬT',
+        'Chi tiêu định kỳ',
+        `Cập nhật Chi tiêu định kỳ T${updated.effectiveMonth}/${updated.effectiveYear}${updated.note ? ` (${updated.note})` : ''}`,
+        { coalesceKey: `T${updated.effectiveMonth}/${updated.effectiveYear}` }
+      )
+    );
   };
 
   const deleteExpenseScheduleItem = (id: string) => {
-    saveState({
-      ...state,
-      expenseSchedule: state.expenseSchedule.filter((item) => item.id !== id),
-    });
+    const old = state.expenseSchedule.find((item) => item.id === id);
+    saveState(
+      appendAuditLog(
+        {
+          ...state,
+          expenseSchedule: state.expenseSchedule.filter((item) => item.id !== id),
+        },
+        'XÓA',
+        'Chi tiêu định kỳ',
+        `Xóa lịch Chi tiêu ${old ? `T${old.effectiveMonth}/${old.effectiveYear}` : id}`
+      )
+    );
   };
 
   const updateAssets = (assets: AssetConfig[]) => {
-    saveState({
-      ...state,
-      assets,
-    });
+    saveState(
+      appendAuditLog(
+        {
+          ...state,
+          assets,
+        },
+        'CẬP NHẬT',
+        'Cơ cấu Tài sản',
+        `Cập nhật tỷ trọng / cấu hình ${assets.length} lớp tài sản`,
+        { coalesceKey: 'Cập nhật tỷ trọng / cấu hình' }
+      )
+    );
   };
 
   // Life Event Actions
@@ -783,31 +925,71 @@ export function useAppState(userId?: string) {
   };
 
   const addLifeEvent = (item: Omit<LifeEvent, 'id'>) => {
+    const nowIso = new Date().toISOString();
+    const actor = getCurrentActorName();
     const newItem: LifeEvent = {
       ...item,
+      origin: item.origin || 'manual',
+      createdBy: item.createdBy || actor,
+      createdAt: item.createdAt || nowIso,
       id: `event_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`,
     };
     const newExpenseSchedules = ensureExpenseScheduleForEvent(newItem, state.expenseSchedule || []);
-    saveState({
-      ...state,
-      lifeEvents: [...state.lifeEvents, newItem],
-      expenseSchedule: newExpenseSchedules,
-    });
+    const originTag = getLifeEventOriginLabel(newItem.origin, newItem.note);
+    const amountDesc =
+      newItem.amount !== 0
+        ? `${newItem.amount < 0 ? '-' : '+'}${fmtTr(newItem.amount)}`
+        : newItem.recurringMonthlyImpact
+          ? `${newItem.recurringMonthlyImpact < 0 ? '-' : '+'}${fmtTr(newItem.recurringMonthlyImpact)}/tháng`
+          : '0 triệu';
+
+    saveState(
+      appendAuditLog(
+        {
+          ...state,
+          lifeEvents: [...state.lifeEvents, newItem],
+          expenseSchedule: newExpenseSchedules,
+        },
+        'THÊM MỚI',
+        'Chi tiêu linh hoạt',
+        `Tạo sự kiện "${newItem.name}" (${amountDesc}, kỳ T${newItem.month}/${newItem.year}, nguồn: ${getFundingSourceDisplayName(newItem.source)}${originTag ? ` · ${originTag}` : ''})`
+      )
+    );
   };
 
   const updateLifeEvent = (updated: LifeEvent) => {
+    const nowIso = new Date().toISOString();
+    const actor = getCurrentActorName();
     const oldEvent = state.lifeEvents.find(e => e.id === updated.id);
+    const enrichedUpdated: LifeEvent = {
+      ...updated,
+      origin: updated.origin || oldEvent?.origin,
+      originDetail: updated.originDetail || oldEvent?.originDetail,
+      createdBy: updated.createdBy || oldEvent?.createdBy,
+      createdAt: updated.createdAt || oldEvent?.createdAt,
+      updatedBy: actor,
+      updatedAt: nowIso,
+    };
     let newExpenseSchedules = state.expenseSchedule || [];
     if (oldEvent) {
       newExpenseSchedules = revertExpenseScheduleForEvent(oldEvent, newExpenseSchedules);
     }
-    newExpenseSchedules = ensureExpenseScheduleForEvent(updated, newExpenseSchedules);
-    
-    saveState({
-      ...state,
-      lifeEvents: state.lifeEvents.map((item) => (item.id === updated.id ? updated : item)),
-      expenseSchedule: newExpenseSchedules,
-    });
+    newExpenseSchedules = ensureExpenseScheduleForEvent(enrichedUpdated, newExpenseSchedules);
+
+    const amountDesc = `${enrichedUpdated.amount < 0 ? '-' : enrichedUpdated.amount > 0 ? '+' : ''}${fmtTr(enrichedUpdated.amount)}`;
+    saveState(
+      appendAuditLog(
+        {
+          ...state,
+          lifeEvents: state.lifeEvents.map((item) => (item.id === updated.id ? enrichedUpdated : item)),
+          expenseSchedule: newExpenseSchedules,
+        },
+        'CẬP NHẬT',
+        'Chi tiêu linh hoạt',
+        `Cập nhật sự kiện "${enrichedUpdated.name}" (${amountDesc}, kỳ T${enrichedUpdated.month}/${enrichedUpdated.year}, nguồn: ${getFundingSourceDisplayName(enrichedUpdated.source)})`,
+        { coalesceKey: enrichedUpdated.name }
+      )
+    );
   };
 
   const deleteLifeEvent = (id: string) => {
@@ -816,12 +998,20 @@ export function useAppState(userId?: string) {
     if (oldEvent) {
       newExpenseSchedules = revertExpenseScheduleForEvent(oldEvent, newExpenseSchedules);
     }
-    
-    saveState({
-      ...state,
-      lifeEvents: state.lifeEvents.filter((item) => item.id !== id),
-      expenseSchedule: newExpenseSchedules,
-    });
+
+    const oldAmtDesc = oldEvent ? `${oldEvent.amount < 0 ? '-' : '+'}${fmtTr(oldEvent.amount)}, kỳ T${oldEvent.month}/${oldEvent.year}, nguồn: ${getFundingSourceDisplayName(oldEvent.source)}` : id;
+    saveState(
+      appendAuditLog(
+        {
+          ...state,
+          lifeEvents: state.lifeEvents.filter((item) => item.id !== id),
+          expenseSchedule: newExpenseSchedules,
+        },
+        'XÓA',
+        'Chi tiêu linh hoạt',
+        `Xóa sự kiện "${oldEvent?.name || id}" (${oldAmtDesc})`
+      )
+    );
   };
 
   // Investment Deals Actions
@@ -830,64 +1020,107 @@ export function useAppState(userId?: string) {
       ...item,
       id: `deal_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`,
     };
-    saveState({
-      ...state,
-      investmentDeals: [...(state.investmentDeals ?? []), newItem],
-    });
+    saveState(
+      appendAuditLog(
+        {
+          ...state,
+          investmentDeals: [...(state.investmentDeals ?? []), newItem],
+        },
+        'THÊM MỚI',
+        'Đầu tư',
+        `Mở thương vụ "${newItem.name}" (${getAssetTypeDisplayName(newItem.assetType)}, vốn ${fmtTr(newItem.capital)}, bắt đầu T${newItem.startMonth}/${newItem.startYear})`
+      )
+    );
   };
 
   const updateInvestmentDeal = (updated: InvestmentDeal) => {
-    saveState({
-      ...state,
-      investmentDeals: (state.investmentDeals ?? []).map((item) => (item.id === updated.id ? updated : item)),
-    });
+    saveState(
+      appendAuditLog(
+        {
+          ...state,
+          investmentDeals: (state.investmentDeals ?? []).map((item) => (item.id === updated.id ? updated : item)),
+        },
+        'CẬP NHẬT',
+        'Đầu tư',
+        `Cập nhật thương vụ "${updated.name}" (${getAssetTypeDisplayName(updated.assetType)}, vốn ${fmtTr(updated.capital)})`,
+        { coalesceKey: updated.name }
+      )
+    );
   };
 
   const deleteInvestmentDeal = (id: string) => {
-    saveState({
-      ...state,
-      investmentDeals: (state.investmentDeals ?? []).filter((item) => item.id !== id),
-    });
+    const old = (state.investmentDeals ?? []).find((item) => item.id === id);
+    saveState(
+      appendAuditLog(
+        {
+          ...state,
+          investmentDeals: (state.investmentDeals ?? []).filter((item) => item.id !== id),
+        },
+        'XÓA',
+        'Đầu tư',
+        `Xóa thương vụ "${old?.name || id}"${old ? ` (${getAssetTypeDisplayName(old.assetType)}, vốn ${fmtTr(old.capital)})` : ''}`
+      )
+    );
   };
 
   const settleInvestmentDeal = (id: string, endMonth: number, endYear: number, realizedProfit: number) => {
-    saveState({
-      ...state,
-      investmentDeals: (state.investmentDeals ?? []).map((item) => {
-        if (item.id === id) {
-          return {
-            ...item,
-            status: 'settled',
-            endMonth,
-            endYear,
-            realizedProfit,
-          };
-        }
-        return item;
-      }),
-    });
+    const old = (state.investmentDeals ?? []).find((item) => item.id === id);
+    const profitText = realizedProfit >= 0 ? `Lãi +${fmtTr(realizedProfit)}` : `Lỗ -${fmtTr(realizedProfit)}`;
+    saveState(
+      appendAuditLog(
+        {
+          ...state,
+          investmentDeals: (state.investmentDeals ?? []).map((item) => {
+            if (item.id === id) {
+              return {
+                ...item,
+                status: 'settled',
+                endMonth,
+                endYear,
+                realizedProfit,
+              };
+            }
+            return item;
+          }),
+        },
+        'TẤT TOÁN',
+        'Đầu tư',
+        `Tất toán thương vụ "${old?.name || id}" kỳ T${endMonth}/${endYear} (${profitText})`
+      )
+    );
   };
 
   const withdrawInvestmentDeal = (id: string, amount: number, realizedProfit: number, month: number, year: number) => {
-    saveState({
-      ...state,
-      investmentDeals: (state.investmentDeals ?? []).map((item) => {
-        if (item.id === id) {
-          const newWithdrawal = {
-            id: `wd_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`,
-            amount,
-            realizedProfit,
-            month,
-            year,
-          };
-          return {
-            ...item,
-            withdrawals: [...(item.withdrawals || []), newWithdrawal]
-          };
-        }
-        return item;
-      }),
-    });
+    const old = (state.investmentDeals ?? []).find((item) => item.id === id);
+    const profitText = realizedProfit >= 0 ? `Lãi +${fmtTr(realizedProfit)}` : `Lỗ -${fmtTr(realizedProfit)}`;
+    saveState(
+      appendAuditLog(
+        {
+          ...state,
+          investmentDeals: (state.investmentDeals ?? []).map((item) => {
+            if (item.id === id) {
+              const newWithdrawal = {
+                id: `wd_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`,
+                amount,
+                realizedProfit,
+                month,
+                year,
+                createdBy: getCurrentActorName(),
+                createdAt: new Date().toISOString(),
+              };
+              return {
+                ...item,
+                withdrawals: [...(item.withdrawals || []), newWithdrawal]
+              };
+            }
+            return item;
+          }),
+        },
+        'RÚT VỐN',
+        'Đầu tư',
+        `Rút một phần ${fmtTr(amount)} từ thương vụ "${old?.name || id}" kỳ T${month}/${year} (${profitText})`
+      )
+    );
   };
 
   // Savings Deposit Actions
@@ -896,42 +1129,73 @@ export function useAppState(userId?: string) {
       ...item,
       id: `saving_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`,
     };
-    saveState({
-      ...state,
-      savingsDeposits: [...(state.savingsDeposits ?? []), newItem],
-    });
+    saveState(
+      appendAuditLog(
+        {
+          ...state,
+          savingsDeposits: [...(state.savingsDeposits ?? []), newItem],
+        },
+        'THÊM MỚI',
+        'Sổ tiết kiệm',
+        `Mở sổ "${newItem.name}" (${fmtTr(newItem.principal)}, kỳ hạn ${newItem.termMonths}T, LS ${newItem.interestRateAnnual}%/năm, từ T${newItem.startMonth}/${newItem.startYear})`
+      )
+    );
   };
 
   const updateSavingsDeposit = (updated: SavingsDeposit) => {
-    saveState({
-      ...state,
-      savingsDeposits: (state.savingsDeposits ?? []).map((item) => (item.id === updated.id ? updated : item)),
-    });
+    saveState(
+      appendAuditLog(
+        {
+          ...state,
+          savingsDeposits: (state.savingsDeposits ?? []).map((item) => (item.id === updated.id ? updated : item)),
+        },
+        'CẬP NHẬT',
+        'Sổ tiết kiệm',
+        `Cập nhật sổ "${updated.name}" (${fmtTr(updated.principal)}, LS ${updated.interestRateAnnual}%/năm)`,
+        { coalesceKey: updated.name }
+      )
+    );
   };
 
   const deleteSavingsDeposit = (id: string) => {
-    saveState({
-      ...state,
-      savingsDeposits: (state.savingsDeposits ?? []).filter((item) => item.id !== id),
-    });
+    const old = (state.savingsDeposits ?? []).find((item) => item.id === id);
+    saveState(
+      appendAuditLog(
+        {
+          ...state,
+          savingsDeposits: (state.savingsDeposits ?? []).filter((item) => item.id !== id),
+        },
+        'XÓA',
+        'Sổ tiết kiệm',
+        `Xóa sổ "${old?.name || id}"${old ? ` (${fmtTr(old.principal)})` : ''}`
+      )
+    );
   };
 
   const settleSavingsDepositEarly = (id: string, settledMonth: number, settledYear: number, realizedInterest: number) => {
-    saveState({
-      ...state,
-      savingsDeposits: (state.savingsDeposits ?? []).map((item) => {
-        if (item.id === id) {
-          return {
-            ...item,
-            status: 'settled_early',
-            settledMonth,
-            settledYear,
-            realizedInterest,
-          };
-        }
-        return item;
-      }),
-    });
+    const old = (state.savingsDeposits ?? []).find((item) => item.id === id);
+    saveState(
+      appendAuditLog(
+        {
+          ...state,
+          savingsDeposits: (state.savingsDeposits ?? []).map((item) => {
+            if (item.id === id) {
+              return {
+                ...item,
+                status: 'settled_early',
+                settledMonth,
+                settledYear,
+                realizedInterest,
+              };
+            }
+            return item;
+          }),
+        },
+        'TẤT TOÁN',
+        'Sổ tiết kiệm',
+        `Tất toán trước hạn sổ "${old?.name || id}" kỳ T${settledMonth}/${settledYear} (Lãi thực nhận +${fmtTr(realizedInterest)})`
+      )
+    );
   };
 
   const resetToDefault = () => {
@@ -1043,75 +1307,179 @@ export function useAppState(userId?: string) {
     settleSavingsDepositEarly,
     
     addSinkingFund: (item: Omit<import('../types/finance').SinkingFund, 'id'>) => {
-      saveState({
-        ...state,
-        sinkingFunds: [...(state.sinkingFunds ?? []), { ...item, id: `sf_${Date.now()}_${Math.random().toString(36).substring(2, 9)}` }],
-      });
+      const nowIso = new Date().toISOString();
+      const actor = getCurrentActorName();
+      const newFund: SinkingFund = {
+        ...item,
+        createdBy: item.createdBy || actor,
+        createdAt: item.createdAt || nowIso,
+        id: `sf_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`,
+      };
+      saveState(
+        appendAuditLog(
+          {
+            ...state,
+            sinkingFunds: [...(state.sinkingFunds ?? []), newFund],
+          },
+          'THÊM MỚI',
+          'Quỹ tích lũy',
+          `Tạo Quỹ "${newFund.name}" (${getAssetTypeDisplayName(newFund.targetAssetType)}, vốn đầu ${fmtTr(newFund.initialDeposit)}, định kỳ ${fmtTr(newFund.monthlyContribution)}/tháng, từ ${getFundingSourceDisplayName(newFund.sourceOfFund)}, T${newFund.startMonth}/${newFund.startYear})`
+        )
+      );
     },
-    updateSinkingFund: (updated: import('../types/finance').SinkingFund) => {
-      saveState({
+    updateSinkingFund: (updated: import('../types/finance').SinkingFund, options?: { skipLog?: boolean }) => {
+      const nowIso = new Date().toISOString();
+      const actor = getCurrentActorName();
+      const old = (state.sinkingFunds ?? []).find(item => item.id === updated.id);
+      const enrichedFund: SinkingFund = {
+        ...updated,
+        createdBy: updated.createdBy || old?.createdBy,
+        createdAt: updated.createdAt || old?.createdAt,
+        updatedBy: actor,
+        updatedAt: nowIso,
+      };
+      const nextState: AppState = {
         ...state,
-        sinkingFunds: (state.sinkingFunds ?? []).map(item => item.id === updated.id ? updated : item),
-      });
+        sinkingFunds: (state.sinkingFunds ?? []).map(item => item.id === updated.id ? enrichedFund : item),
+      };
+      if (options?.skipLog) {
+        saveState(nextState);
+        return;
+      }
+      saveState(
+        appendAuditLog(
+          nextState,
+          'CẬP NHẬT',
+          'Quỹ tích lũy',
+          `Cập nhật Quỹ "${enrichedFund.name}" (vốn đầu ${fmtTr(enrichedFund.initialDeposit)}, định kỳ ${fmtTr(enrichedFund.monthlyContribution)}/tháng)`,
+          { coalesceKey: enrichedFund.name }
+        )
+      );
     },
 
     deleteSinkingFund: (id: string) => {
-      saveState({
-        ...state,
-        sinkingFunds: (state.sinkingFunds ?? []).filter(item => item.id !== id),
-      });
+      const old = (state.sinkingFunds ?? []).find(item => item.id === id);
+      saveState(
+        appendAuditLog(
+          {
+            ...state,
+            sinkingFunds: (state.sinkingFunds ?? []).filter(item => item.id !== id),
+          },
+          'XÓA',
+          'Quỹ tích lũy',
+          `Xóa Quỹ "${old?.name || id}"`
+        )
+      );
     },
     disburseSinkingFund: (id: string, disbursedMonth: number, disbursedYear: number) => {
-      saveState({
-        ...state,
-        sinkingFunds: (state.sinkingFunds ?? []).map(item => {
-          if (item.id === id) {
-            return { ...item, status: 'disbursed', disbursedMonth, disbursedYear };
-          }
-          return item;
-        }),
-      });
+      const old = (state.sinkingFunds ?? []).find(item => item.id === id);
+      const nowIso = new Date().toISOString();
+      const actor = getCurrentActorName();
+      saveState(
+        appendAuditLog(
+          {
+            ...state,
+            sinkingFunds: (state.sinkingFunds ?? []).map(item => {
+              if (item.id === id) {
+                return { ...item, status: 'disbursed', disbursedMonth, disbursedYear, updatedBy: actor, updatedAt: nowIso };
+              }
+              return item;
+            }),
+          },
+          'TẤT TOÁN',
+          'Quỹ tích lũy',
+          `Tất toán toàn bộ Quỹ "${old?.name || id}" tại kỳ T${disbursedMonth}/${disbursedYear} (Hoàn tiền về ${getFundingSourceDisplayName(old?.sourceOfFund)})`
+        )
+      );
     },
     disburseSinkingFundWithEvent: (id: string, disbursedMonth: number, disbursedYear: number, event?: Omit<LifeEvent, 'id'>) => {
+      const old = (state.sinkingFunds ?? []).find(item => item.id === id);
+      const nowIso = new Date().toISOString();
+      const actor = getCurrentActorName();
       let nextEvents = state.lifeEvents;
       let nextExpense = state.expenseSchedule || [];
       if (event) {
         const newItem: LifeEvent = {
           ...event,
+          origin: event.origin || 'sinking_fund',
+          createdBy: event.createdBy || actor,
+          createdAt: event.createdAt || nowIso,
           id: `event_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`,
         };
         nextEvents = [...nextEvents, newItem];
         nextExpense = ensureExpenseScheduleForEvent(newItem, nextExpense);
       }
-      saveState({
-        ...state,
-        lifeEvents: nextEvents,
-        expenseSchedule: nextExpense,
-        sinkingFunds: (state.sinkingFunds ?? []).map(item => {
-          if (item.id === id) {
-            return { ...item, status: 'disbursed', disbursedMonth, disbursedYear };
-          }
-          return item;
-        }),
-      });
+      saveState(
+        appendAuditLog(
+          {
+            ...state,
+            lifeEvents: nextEvents,
+            expenseSchedule: nextExpense,
+            sinkingFunds: (state.sinkingFunds ?? []).map(item => {
+              if (item.id === id) {
+                return { ...item, status: 'disbursed', disbursedMonth, disbursedYear, updatedBy: actor, updatedAt: nowIso };
+              }
+              return item;
+            }),
+          },
+          'TẤT TOÁN',
+          'Quỹ tích lũy',
+          `Tất toán toàn bộ Quỹ "${old?.name || id}" kỳ T${disbursedMonth}/${disbursedYear}${event ? ` → Tạo sự kiện chi tiêu "${event.name}" (-${fmtTr(event.amount)})` : ` → Hoàn tiền về ${getFundingSourceDisplayName(old?.sourceOfFund)}`}`
+        )
+      );
     },
     updateSinkingFundWithEvent: (updated: SinkingFund, event?: Omit<LifeEvent, 'id'>) => {
+      const old = (state.sinkingFunds ?? []).find(item => item.id === updated.id);
+      const nowIso = new Date().toISOString();
+      const actor = getCurrentActorName();
       let nextEvents = state.lifeEvents;
       let nextExpense = state.expenseSchedule || [];
       if (event) {
         const newItem: LifeEvent = {
           ...event,
+          origin: event.origin || 'sinking_fund',
+          createdBy: event.createdBy || actor,
+          createdAt: event.createdAt || nowIso,
           id: (event as any).id || `event_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`,
         };
         nextEvents = [...nextEvents, newItem];
         nextExpense = ensureExpenseScheduleForEvent(newItem, nextExpense);
       }
-      saveState({
-        ...state,
-        lifeEvents: nextEvents,
-        expenseSchedule: nextExpense,
-        sinkingFunds: (state.sinkingFunds ?? []).map(item => (item.id === updated.id ? updated : item)),
-      });
+
+      const oldWithdrawalsLen = old?.withdrawals?.length || 0;
+      const latestWithdrawal = updated.withdrawals && updated.withdrawals.length > oldWithdrawalsLen
+        ? updated.withdrawals[updated.withdrawals.length - 1]
+        : undefined;
+
+      const enrichedWithdrawals = updated.withdrawals?.map((w, i) =>
+        latestWithdrawal && i === updated.withdrawals!.length - 1 && !w.createdBy
+          ? { ...w, createdBy: actor, createdAt: nowIso }
+          : w
+      );
+      const enrichedFund: SinkingFund = {
+        ...updated,
+        withdrawals: enrichedWithdrawals,
+        updatedBy: actor,
+        updatedAt: nowIso,
+      };
+
+      const desc = latestWithdrawal
+        ? `Rút ${fmtTr(latestWithdrawal.amount)} từ Quỹ "${updated.name}" (Kỳ T${latestWithdrawal.month}/${latestWithdrawal.year})${event ? ` → Ghi nhận sự kiện chi tiêu "${event.name}"` : ` → Hoàn về ${getFundingSourceDisplayName(updated.sourceOfFund)}`}`
+        : `Cập nhật Quỹ "${updated.name}"${event ? ` và tạo sự kiện "${event.name}"` : ''}`;
+
+      saveState(
+        appendAuditLog(
+          {
+            ...state,
+            lifeEvents: nextEvents,
+            expenseSchedule: nextExpense,
+            sinkingFunds: (state.sinkingFunds ?? []).map(item => (item.id === updated.id ? enrichedFund : item)),
+          },
+          latestWithdrawal ? 'RÚT QUỸ' : 'CẬP NHẬT',
+          'Quỹ tích lũy',
+          desc
+        )
+      );
     },
     
     undoSinkingFundDisbursement: (fundId: string, withdrawalId: string) => {
@@ -1128,52 +1496,89 @@ export function useAppState(userId?: string) {
         nextEvents = nextEvents.filter(e => e.id !== withdrawal.eventId);
       }
 
-      saveState({
-        ...state,
-        lifeEvents: nextEvents,
-        sinkingFunds: (state.sinkingFunds ?? []).map(item => {
-          if (item.id === fundId) {
-            return {
-              ...item,
-              withdrawals: item.withdrawals?.filter(w => w.id !== withdrawalId),
-              // Nếu quỹ bị tất toán (disbursed) nhưng ta xoá khoản rút cuối thì có cần bật lại 'active' không?
-              // Tuỳ logic, nhưng tạm thời khôi phục withdrawals. Nếu quỹ đã 'disbursed', ta set lại 'active'
-              status: item.status === 'disbursed' ? 'active' : item.status
-            };
-          }
-          return item;
-        }),
-      });
+      saveState(
+        appendAuditLog(
+          {
+            ...state,
+            lifeEvents: nextEvents,
+            sinkingFunds: (state.sinkingFunds ?? []).map(item => {
+              if (item.id === fundId) {
+                return {
+                  ...item,
+                  withdrawals: item.withdrawals?.filter(w => w.id !== withdrawalId),
+                  status: item.status === 'disbursed' ? 'active' : item.status
+                };
+              }
+              return item;
+            }),
+          },
+          'HOÀN TÁC',
+          'Quỹ tích lũy',
+          `Hoàn tác khoản rút ${fmtTr(withdrawal.amount)} của Quỹ "${fund.name}" (Kỳ T${withdrawal.month}/${withdrawal.year})${withdrawal.eventId ? ' và gỡ sự kiện chi tiêu đi kèm' : ''}`
+        )
+      );
     },
 
     addDebt: (item: Omit<import('../types/finance').DebtLiability, 'id'>) => {
-      saveState({
-        ...state,
-        debts: [...(state.debts ?? []), { ...item, id: `debt_${Date.now()}_${Math.random().toString(36).substring(2, 9)}` }],
-      });
+      const newDebt = { ...item, id: `debt_${Date.now()}_${Math.random().toString(36).substring(2, 9)}` };
+      saveState(
+        appendAuditLog(
+          {
+            ...state,
+            debts: [...(state.debts ?? []), newDebt],
+          },
+          'THÊM MỚI',
+          'Quản lý Nợ',
+          `Thêm khoản nợ "${newDebt.name}" (${fmtTr(newDebt.principal)}, LS ${newDebt.interestRateAnnual}%/năm, kỳ hạn ${newDebt.termMonths}T)`
+        )
+      );
     },
     updateDebt: (updated: import('../types/finance').DebtLiability) => {
-      saveState({
-        ...state,
-        debts: (state.debts ?? []).map(item => item.id === updated.id ? updated : item),
-      });
+      saveState(
+        appendAuditLog(
+          {
+            ...state,
+            debts: (state.debts ?? []).map(item => item.id === updated.id ? updated : item),
+          },
+          'CẬP NHẬT',
+          'Quản lý Nợ',
+          `Cập nhật khoản nợ "${updated.name}" (${fmtTr(updated.principal)}, LS ${updated.interestRateAnnual}%/năm)`,
+          { coalesceKey: updated.name }
+        )
+      );
     },
     deleteDebt: (id: string) => {
-      saveState({
-        ...state,
-        debts: (state.debts ?? []).filter(item => item.id !== id),
-      });
+      const old = (state.debts ?? []).find(item => item.id === id);
+      saveState(
+        appendAuditLog(
+          {
+            ...state,
+            debts: (state.debts ?? []).filter(item => item.id !== id),
+          },
+          'XÓA',
+          'Quản lý Nợ',
+          `Xóa khoản nợ "${old?.name || id}"${old ? ` (${fmtTr(old.principal)})` : ''}`
+        )
+      );
     },
     settleDebt: (id: string) => {
-      saveState({
-        ...state,
-        debts: (state.debts ?? []).map(item => {
-          if (item.id === id) {
-            return { ...item, status: 'settled' };
-          }
-          return item;
-        }),
-      });
+      const old = (state.debts ?? []).find(item => item.id === id);
+      saveState(
+        appendAuditLog(
+          {
+            ...state,
+            debts: (state.debts ?? []).map(item => {
+              if (item.id === id) {
+                return { ...item, status: 'settled' };
+              }
+              return item;
+            }),
+          },
+          'TẤT TOÁN',
+          'Quản lý Nợ',
+          `Đánh dấu tất toán xong khoản nợ "${old?.name || id}"`
+        )
+      );
     },
     addIncomeCategory: (item: Omit<import('../types/finance').IncomeCategory, 'id'>) => {
       saveState({
@@ -1334,42 +1739,15 @@ export function useAppState(userId?: string) {
     updateToolConfig,
 
     pushSystemLog: (action: string, module: string, description: string, actor?: string) => {
-      let resolvedActor = actor;
-      if (!resolvedActor || resolvedActor === '👨‍👩‍👧 Gia đình') {
-        const storedActor = localStorage.getItem('family_active_actor');
-        if (storedActor === 'wife') {
-          resolvedActor = `👩‍💼 Vợ (${state.profile?.wifeName || 'Vợ'})`;
-        } else if (storedActor === 'husband') {
-          resolvedActor = `👨‍💼 Chồng (${state.profile?.husbandName || 'Chồng'})`;
-        } else {
-          // Check LoveCorner accountMapping
-          const loveMapping = (state.toolConfigs?.loveCorner?.accountMapping as Record<string, string>) || {};
-          if (userId && loveMapping[userId] === 'wife') {
-            resolvedActor = `👩‍💼 Vợ (${state.profile?.wifeName || 'Vợ'})`;
-          } else if (userId && loveMapping[userId] === 'husband') {
-            resolvedActor = `👨‍💼 Chồng (${state.profile?.husbandName || 'Chồng'})`;
-          } else {
-            resolvedActor = `👨‍💼 Chồng (${state.profile?.husbandName || 'Chồng'})`;
-          }
-        }
-      }
-
-      const newLog: import('../types/finance').SystemActivityLog = {
-        id: `log_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`,
-        timestamp: new Date().toISOString(),
-        actor: resolvedActor,
-        action,
-        module,
-        description
-      };
-      
-      setState(prev => {
-        const nextLogs = [newLog, ...(prev.systemLogs || [])].slice(0, 500); // keep max 500
-        return {
-          ...prev,
-          systemLogs: nextLogs
-        };
-      });
+      setState(prev => ({
+        ...prev,
+        systemLogs: prependSystemLog(prev.systemLogs, {
+          actor: getCurrentActorName(prev, actor),
+          action,
+          module,
+          description,
+        }),
+      }));
     },
 
     clearSystemLogs: () => {

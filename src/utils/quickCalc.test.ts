@@ -58,4 +58,18 @@ describe('quickCalc arithmetic & currency shorthand engine', () => {
     const hugeRes = evaluateCalcExpression(hugeExpr, 'million');
     expect(hugeRes.ok).toBe(false);
   });
+
+  it('supports Vietnamese decimal commas and VND thousands commas consistently', () => {
+    const vnDec = evaluateCalcExpression('0,5 + 1,25', 'million');
+    expect(vnDec.ok).toBe(true);
+    expect(vnDec.millionValue).toBe(1.75);
+
+    const vnMixed = evaluateCalcExpression('0,055tr + 350k', 'million');
+    expect(vnMixed.ok).toBe(true);
+    expect(vnMixed.millionValue).toBe(0.405);
+
+    const vndThousands = evaluateCalcExpression('450,000 + 320,000', 'vnd');
+    expect(vndThousands.ok).toBe(true);
+    expect(vndThousands.millionValue).toBe(0.77);
+  });
 });

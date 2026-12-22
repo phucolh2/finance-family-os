@@ -138,6 +138,7 @@ export const LoanSimulator: React.FC = () => {
               <Input
                 label="Thời hạn vay"
                 type="number"
+                inputMode="numeric"
                 suffix="tháng"
                 value={termMonths}
                 onChange={(e) => setTermMonths(Number(e.target.value))}
@@ -166,6 +167,7 @@ export const LoanSimulator: React.FC = () => {
                   <Input
                     label="Kéo dài"
                     type="number"
+                    inputMode="numeric"
                     suffix="tháng"
                     value={introTermMonths}
                     onChange={(e) => setIntroTermMonths(Number(e.target.value))}

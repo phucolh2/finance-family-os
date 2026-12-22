@@ -19,7 +19,13 @@ import {
   type CalcInputUnit,
 } from '../../utils/quickCalc';
 import { formatTableMoneyVNDMillion } from '../../utils/format';
-import { roundMillion, roundRatio, parseNonNegativeDecimal } from '../../utils/budgetAmount';
+import {
+  roundMillion,
+  roundRatio,
+  parseNonNegativeDecimal,
+  sanitizeDecimalDraft,
+  sanitizeIntegerDraft,
+} from '../../utils/budgetAmount';
 
 interface CalcHistoryEntry {
   id: string;
@@ -653,12 +659,14 @@ export const QuickCalculatorModal: React.FC<QuickCalculatorModalProps> = ({
                   </div>
                   <div className="flex items-center gap-2">
                     <input
-                      type="number"
-                      min={0}
-                      step="any"
+                      type="text"
                       inputMode="decimal"
+                      autoComplete="off"
+                      autoCorrect="off"
+                      autoCapitalize="off"
+                      spellCheck={false}
                       value={customBaseMillion}
-                      onChange={(e) => { setCustomBaseMillion(e.target.value); }}
+                      onChange={(e) => { setCustomBaseMillion(sanitizeDecimalDraft(e.target.value, false)); }}
                       placeholder={`Mặc định: ${roundMillion(periodIncome)} triệu`}
                       className="flex-1 min-h-[42px] sm:min-h-[36px] bg-family-bgDark/30 border border-family-accent/15 rounded-xl px-3 py-2 text-base sm:text-xs font-bold text-family-text focus:outline-none focus:border-family-accent focus:bg-white transition-colors"
                     />
@@ -681,13 +689,14 @@ export const QuickCalculatorModal: React.FC<QuickCalculatorModalProps> = ({
                   </span>
                   <div className="flex flex-wrap items-center gap-2">
                     <input
-                      type="number"
-                      min={0}
-                      max={100}
-                      step="any"
+                      type="text"
                       inputMode="decimal"
+                      autoComplete="off"
+                      autoCorrect="off"
+                      autoCapitalize="off"
+                      spellCheck={false}
                       value={percentInput}
-                      onChange={(e) => { setPercentInput(e.target.value); }}
+                      onChange={(e) => { setPercentInput(sanitizeDecimalDraft(e.target.value, false)); }}
                       className="w-24 min-h-[42px] sm:min-h-[36px] bg-family-bgDark/30 border border-family-accent/15 rounded-xl px-3 py-2 text-base sm:text-xs font-bold text-right focus:outline-none focus:border-family-accent focus:bg-white transition-colors"
                     />
                     <span className="text-xs font-bold text-family-textMuted">% của {formatTableMoneyVNDMillion(effectiveBaseMillion)} =</span>
@@ -713,12 +722,14 @@ export const QuickCalculatorModal: React.FC<QuickCalculatorModalProps> = ({
                   </span>
                   <div className="flex flex-wrap items-center gap-2">
                     <input
-                      type="number"
-                      min={0}
-                      step="any"
+                      type="text"
                       inputMode="decimal"
+                      autoComplete="off"
+                      autoCorrect="off"
+                      autoCapitalize="off"
+                      spellCheck={false}
                       value={portionMillionInput}
-                      onChange={(e) => { setPortionMillionInput(e.target.value); }}
+                      onChange={(e) => { setPortionMillionInput(sanitizeDecimalDraft(e.target.value, false)); }}
                       className="w-24 min-h-[42px] sm:min-h-[36px] bg-family-bgDark/30 border border-family-accent/15 rounded-xl px-3 py-2 text-base sm:text-xs font-bold text-right focus:outline-none focus:border-family-accent focus:bg-white transition-colors"
                     />
                     <span className="text-xs font-bold text-family-textMuted">triệu / {formatTableMoneyVNDMillion(effectiveBaseMillion)} =</span>
@@ -753,12 +764,14 @@ export const QuickCalculatorModal: React.FC<QuickCalculatorModalProps> = ({
                         Số lượng
                       </label>
                       <input
-                        type="number"
-                        min={0}
-                        step="any"
+                        type="text"
                         inputMode="decimal"
+                        autoComplete="off"
+                        autoCorrect="off"
+                        autoCapitalize="off"
+                        spellCheck={false}
                         value={qtyInput}
-                        onChange={(e) => { setQtyInput(e.target.value); }}
+                        onChange={(e) => { setQtyInput(sanitizeDecimalDraft(e.target.value, false)); }}
                         className="w-full min-h-[42px] sm:min-h-[36px] bg-family-bgDark/30 border border-family-accent/15 rounded-xl px-2.5 py-2 text-base sm:text-xs font-bold text-right focus:outline-none focus:border-family-accent focus:bg-white transition-colors"
                       />
                     </div>
@@ -767,12 +780,14 @@ export const QuickCalculatorModal: React.FC<QuickCalculatorModalProps> = ({
                         Đơn giá (triệu/đơn vị)
                       </label>
                       <input
-                        type="number"
-                        min={0}
-                        step="any"
+                        type="text"
                         inputMode="decimal"
+                        autoComplete="off"
+                        autoCorrect="off"
+                        autoCapitalize="off"
+                        spellCheck={false}
                         value={unitPriceMillion}
-                        onChange={(e) => { setUnitPriceMillion(e.target.value); }}
+                        onChange={(e) => { setUnitPriceMillion(sanitizeDecimalDraft(e.target.value, false)); }}
                         className="w-full min-h-[42px] sm:min-h-[36px] bg-family-bgDark/30 border border-family-accent/15 rounded-xl px-2.5 py-2 text-base sm:text-xs font-bold text-right focus:outline-none focus:border-family-accent focus:bg-white transition-colors"
                       />
                     </div>
@@ -806,12 +821,14 @@ export const QuickCalculatorModal: React.FC<QuickCalculatorModalProps> = ({
                         Gốc (triệu)
                       </label>
                       <input
-                        type="number"
-                        min={0}
-                        step="any"
+                        type="text"
                         inputMode="decimal"
+                        autoComplete="off"
+                        autoCorrect="off"
+                        autoCapitalize="off"
+                        spellCheck={false}
                         value={ratePrincipal}
-                        onChange={(e) => { setRatePrincipal(e.target.value); }}
+                        onChange={(e) => { setRatePrincipal(sanitizeDecimalDraft(e.target.value, false)); }}
                         className="w-full min-h-[42px] sm:min-h-[36px] bg-family-bgDark/30 border border-family-accent/15 rounded-xl px-2.5 py-2 text-base sm:text-xs font-bold text-right focus:outline-none focus:border-family-accent focus:bg-white transition-colors"
                       />
                     </div>
@@ -820,12 +837,14 @@ export const QuickCalculatorModal: React.FC<QuickCalculatorModalProps> = ({
                         Lãi %/năm
                       </label>
                       <input
-                        type="number"
-                        min={0}
-                        step="any"
+                        type="text"
                         inputMode="decimal"
+                        autoComplete="off"
+                        autoCorrect="off"
+                        autoCapitalize="off"
+                        spellCheck={false}
                         value={rateAnnual}
-                        onChange={(e) => { setRateAnnual(e.target.value); }}
+                        onChange={(e) => { setRateAnnual(sanitizeDecimalDraft(e.target.value, false)); }}
                         className="w-full min-h-[42px] sm:min-h-[36px] bg-family-bgDark/30 border border-family-accent/15 rounded-xl px-2.5 py-2 text-base sm:text-xs font-bold text-right focus:outline-none focus:border-family-accent focus:bg-white transition-colors"
                       />
                     </div>
@@ -834,12 +853,11 @@ export const QuickCalculatorModal: React.FC<QuickCalculatorModalProps> = ({
                         Số tháng
                       </label>
                       <input
-                        type="number"
-                        min={1}
-                        step="1"
+                        type="text"
                         inputMode="numeric"
+                        autoComplete="off"
                         value={rateMonths}
-                        onChange={(e) => { setRateMonths(e.target.value); }}
+                        onChange={(e) => { setRateMonths(sanitizeIntegerDraft(e.target.value, false)); }}
                         className="w-full min-h-[42px] sm:min-h-[36px] bg-family-bgDark/30 border border-family-accent/15 rounded-xl px-2.5 py-2 text-base sm:text-xs font-bold text-right focus:outline-none focus:border-family-accent focus:bg-white transition-colors"
                       />
                     </div>
