@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, act } from '@testing-library/react';
+import { render, screen, fireEvent, act, waitFor } from '@testing-library/react';
 import {
   QuickNoteHeaderButton,
   QuickNotesDashboardWidget,
@@ -8,9 +8,14 @@ import {
   type QuickNoteItem,
 } from './QuickNoteDrawer';
 import { useAppContext } from '../../context/AppContext';
+import { scanReceiptImage } from '../../services/receiptScanner';
 
 vi.mock('../../context/AppContext', () => ({
   useAppContext: vi.fn(),
+}));
+
+vi.mock('../../services/receiptScanner', () => ({
+  scanReceiptImage: vi.fn(),
 }));
 
 describe('QuickNoteDrawer Sticky Notes', () => {
@@ -290,5 +295,52 @@ describe('QuickNoteDrawer Sticky Notes', () => {
     expect(mockUpdateToolConfig).toHaveBeenCalledTimes(2);
     const restoredList = mockUpdateToolConfig.mock.calls[1][1].notes as QuickNoteItem[];
     expect(restoredList.some((n) => n.id === 'n2')).toBe(true);
+  });
+
+  it('scans uploaded receipt image into chat draft, previews total, and submits via Enter-send mode', async () => {
+    (scanReceiptImage as any).mockResolvedValue({
+      prepared: {
+        previewDataUrl: 'data:image/jpeg;base64,PREVIEW',
+        geminiBase64: 'BASE64',
+        geminiMimeType: 'image/jpeg',
+        ocrCanvasOrBlob: new Blob(['img'], { type: 'image/jpeg' }),
+      },
+      result: {
+        engine: 'offline_ocr',
+        docType: 'receipt',
+        merchant: 'WinMart+',
+        dateTime: '20:45 22/12/2026',
+        paymentMethod: 'CK',
+        totalMillion: 0.271,
+        items: [{ name: 'Sữa tươi', amountMillion: 0.085 }],
+        formattedNote: '🧾 WinMart+ (CK) · 20:45 22/12/2026: 0.271 triệu\n(trong đó: Sữa tươi 0.085 triệu)',
+      },
+    });
+
+    render(<QuickNoteHeaderButton />);
+    fireEvent.click(screen.getByTitle('Sticky Notes vợ chồng'));
+
+    // Upload image via accessible file input
+    const fileInput = screen.getByLabelText('Chọn hình ảnh hóa đơn');
+    const mockFile = new File(['bill'], 'bill.jpg', { type: 'image/jpeg' });
+    fireEvent.change(fileInput, { target: { files: [mockFile] } });
+
+    await waitFor(() => {
+      expect(scanReceiptImage).toHaveBeenCalledTimes(1);
+      expect(screen.getByAltText('Ảnh hóa đơn vừa chọn')).toBeInTheDocument();
+    });
+
+    const composeInput = screen.getByLabelText<HTMLTextAreaElement>('Viết giấy nhớ mới');
+    expect(composeInput.value).toContain('WinMart+');
+    expect(screen.getByText(/Gợi ý tổng: 0\.271 triệu/)).toBeInTheDocument();
+
+    // Enable Enter-send chat mode and submit with Enter
+    fireEvent.click(screen.getByRole('button', { name: /Enter gửi/i }));
+    fireEvent.keyDown(composeInput, { key: 'Enter' });
+
+    expect(mockUpdateToolConfig).toHaveBeenCalledTimes(1);
+    const created = mockUpdateToolConfig.mock.calls[0][1].notes[0];
+    expect(created.text).toContain('WinMart+');
+    expect(created.text).toContain('0.271 triệu');
   });
 });

@@ -4,10 +4,11 @@ import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '../ui
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { WarningBox } from '../../components/ui/WarningBox';
-import { Calendar, Save, Trash2, RefreshCw, Zap, Plus, ChevronDown, ChevronRight, CheckCircle2, StickyNote, X, Check, AlertTriangle, FolderOpen, Clock, Calculator } from 'lucide-react';
+import { Calendar, Save, Trash2, RefreshCw, Zap, Plus, ChevronDown, ChevronRight, CheckCircle2, StickyNote, X, Check, AlertTriangle, FolderOpen, Clock, Calculator, Camera, Loader2 } from 'lucide-react';
 import { safeNumber } from '../../utils/math';
 import { formatTableMoneyVNDMillion } from '../../utils/format';
 import { analyzeNoteMoney, formatTimestampInsertText } from '../../utils/noteMoneyParser';
+import { scanReceiptImage } from '../../services/receiptScanner';
 import { rebuildTreeFromFlatRatios, collectLeafNodes } from '../../engines/budgetEngine';
 import { isWithinObservationPeriod, getPeriodGuardMessage } from '../../utils/periodGuard';
 import {
@@ -27,6 +28,9 @@ export const ExpenseScheduleView: React.FC = () => {
   const { state, addExpenseScheduleItem, updateExpenseScheduleItem, deleteExpenseScheduleItem, updateToolConfig, selectedPeriodKey } = useAppContext();
   const [editingNoteCatId, setEditingNoteCatId] = useState<string | null>(null);
   const [noteDraft, setNoteDraft] = useState('');
+  const [scanningNoteCatId, setScanningNoteCatId] = useState<string | null>(null);
+  const [noteScanMessage, setNoteScanMessage] = useState<string | null>(null);
+  const noteReceiptInputRef = React.useRef<HTMLInputElement | null>(null);
   const expenseNotesMap = React.useMemo<Record<string, string>>(() => {
     const raw: unknown = state.toolConfigs?.expenseNotes;
     return raw && typeof raw === 'object' && !Array.isArray(raw)
@@ -895,6 +899,30 @@ export const ExpenseScheduleView: React.FC = () => {
                               handleCategoryChange(cat.id, String(rounded));
                             };
 
+                            const scanReceiptIntoNoteDraft = (file: Blob) => {
+                              setScanningNoteCatId(cat.id);
+                              setNoteScanMessage('Đang đọc ảnh hóa đơn...');
+                              void scanReceiptImage({
+                                file,
+                                onProgress: (info) => {
+                                  setNoteScanMessage(info.message);
+                                },
+                              })
+                                .then(({ result }) => {
+                                  const oneLine = result.formattedNote.replace(/\n+/g, ' ');
+                                  setNoteDraft((prev) =>
+                                    prev.trim() ? `${prev.trim()} · ${oneLine}` : oneLine
+                                  );
+                                  setNoteScanMessage(null);
+                                })
+                                .catch((err) => {
+                                  setNoteScanMessage((err as Error)?.message || 'Không đọc được ảnh.');
+                                })
+                                .finally(() => {
+                                  setScanningNoteCatId(null);
+                                });
+                            };
+
                             const noteAnalysis = (isEditingNote || savedNote)
                               ? analyzeNoteMoney(isEditingNote ? noteDraft : savedNote)
                               : null;
@@ -988,23 +1016,59 @@ export const ExpenseScheduleView: React.FC = () => {
                                   )}
                                   {isEditingNote && (
                                     <div className="space-y-1.5 pt-1">
+                                      <input
+                                        ref={noteReceiptInputRef}
+                                        type="file"
+                                        accept="image/*"
+                                        capture="environment"
+                                        aria-label="Quét hóa đơn vào ghi chú chi tiêu"
+                                        className="sr-only"
+                                        onChange={(e) => {
+                                          const file = e.target.files?.[0];
+                                          e.target.value = '';
+                                          if (file) scanReceiptIntoNoteDraft(file);
+                                        }}
+                                      />
                                       <div className="flex flex-wrap sm:flex-nowrap items-center gap-1.5">
                                         <input
                                           type="text"
                                           value={noteDraft}
                                           onChange={(e) => { setNoteDraft(e.target.value); }}
+                                          onPaste={(e) => {
+                                            const items = Array.from(e.clipboardData?.items || []);
+                                            const imageFile = items.find((it) => it.type.startsWith('image/'))?.getAsFile();
+                                            if (!imageFile) return;
+                                            e.preventDefault();
+                                            scanReceiptIntoNoteDraft(imageFile);
+                                          }}
                                           onKeyDown={(e) => {
+                                            if (e.nativeEvent.isComposing) return;
                                             if (e.key === 'Enter') {
                                               e.preventDefault();
                                               handleSaveCategoryNote(noteDraft);
                                             } else if (e.key === 'Escape') {
                                               setEditingNoteCatId(null);
+                                              setNoteScanMessage(null);
                                             }
                                           }}
-                                          placeholder="Ghi chú chi tiết khoản chi tháng này (VD: 7.21 triệu thẻ TD · 0.73 triệu vợ chi)..."
+                                          placeholder="Ghi chú hoặc dán/chụp ảnh hóa đơn (VD: 7.21 triệu thẻ TD)..."
                                           autoFocus
                                           className="flex-1 min-w-[180px] h-10 sm:h-8 px-2.5 rounded-lg bg-[#fef7d6]/70 focus:bg-white border border-amber-300 text-base sm:text-xs text-family-text placeholder:text-amber-800/45 focus:outline-none focus:ring-2 focus:ring-amber-400/30"
                                         />
+                                        <button
+                                          type="button"
+                                          disabled={scanningNoteCatId === cat.id}
+                                          onClick={() => { noteReceiptInputRef.current?.click(); }}
+                                          className="h-10 sm:h-8 min-w-[40px] sm:min-w-0 px-2.5 sm:px-2 rounded-lg bg-amber-100/90 hover:bg-amber-200/80 border border-amber-300 text-amber-900 text-xs sm:text-[11px] inline-flex items-center justify-center cursor-pointer shrink-0 disabled:opacity-50"
+                                          title="Chụp/chọn ảnh hóa đơn để đọc tự động"
+                                          aria-label="Quét ảnh hóa đơn vào ghi chú"
+                                        >
+                                          {scanningNoteCatId === cat.id ? (
+                                            <Loader2 className="w-4 h-4 sm:w-3.5 sm:h-3.5 animate-spin" />
+                                          ) : (
+                                            <Camera className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
+                                          )}
+                                        </button>
                                         <button
                                           type="button"
                                           onClick={() => {
@@ -1021,7 +1085,10 @@ export const ExpenseScheduleView: React.FC = () => {
                                         </button>
                                         <button
                                           type="button"
-                                          onClick={() => { handleSaveCategoryNote(noteDraft); }}
+                                          onClick={() => {
+                                            setNoteScanMessage(null);
+                                            handleSaveCategoryNote(noteDraft);
+                                          }}
                                           className="h-10 sm:h-8 min-w-[40px] sm:min-w-0 px-3 sm:px-2.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-[11px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer shrink-0"
                                           title="Lưu ghi chú lên Cloud"
                                           aria-label="Lưu ghi chú"
@@ -1030,7 +1097,10 @@ export const ExpenseScheduleView: React.FC = () => {
                                         </button>
                                         <button
                                           type="button"
-                                          onClick={() => { setEditingNoteCatId(null); }}
+                                          onClick={() => {
+                                            setNoteScanMessage(null);
+                                            setEditingNoteCatId(null);
+                                          }}
                                           className="h-10 sm:h-8 min-w-[40px] sm:min-w-0 px-2.5 sm:px-2 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-600 text-xs sm:text-[11px] inline-flex items-center justify-center cursor-pointer shrink-0"
                                           title="Đóng"
                                           aria-label="Đóng chỉnh sửa ghi chú"
@@ -1038,6 +1108,11 @@ export const ExpenseScheduleView: React.FC = () => {
                                           <X className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
                                         </button>
                                       </div>
+                                      {noteScanMessage && (
+                                        <div role="status" aria-live="polite" className="text-[11px] font-medium text-amber-800">
+                                          {noteScanMessage}
+                                        </div>
+                                      )}
                                       {suggestedNoteTotal > 0 && (
                                         <div className="flex items-center gap-2 flex-wrap">
                                           <span className="inline-flex items-center gap-1 text-xs sm:text-[11px] font-semibold text-amber-800">

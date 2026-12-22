@@ -67,12 +67,24 @@ describe('noteMoneyParser', () => {
     expect(res.netMillion).toBe(0.63);
   });
 
-  it('supports inline expense notes, dot-grouped VND, multiplier expressions, and compound tỷ/tr', () => {
+  it('supports inline expense notes, dot/comma VND, multiplier expressions, bank SMS & multi-item trong đó', () => {
     expect(analyzeNoteMoney('7.21 triệu thẻ TD · 0.73 triệu vợ chi').netMillion).toBe(7.94);
     expect(analyzeNoteMoney('250.000đ + 2 x 150k + 1tr50k + 1ty2').netMillion).toBe(1201.6);
     expect(analyzeNoteMoney('5tr-1tr').netMillion).toBe(4);
     expect(analyzeNoteMoney('Sửa xe -0.5tr').hasNegativeOnly).toBe(true);
     expect(analyzeNoteMoney('Sửa xe -0.5tr').expenseAbsMillion).toBe(0.5);
+
+    // Comma VND bank transfer SMS with balance (Số dư excluded from total)
+    const sms = 'TK 0123 -271,000 VND luc 22/12/2026 18:45 SD: 15,200,000 VND ND: WINMART';
+    const smsRes = analyzeNoteMoney(sms);
+    expect(smsRes.hasNegativeOnly).toBe(true);
+    expect(smsRes.expenseAbsMillion).toBe(0.271);
+
+    // Receipt note format with multiple sub-breakdown items doesn't double-count
+    const billNote = '🧾 WinMart+ · 18:45 22/12/2026: 0.271 triệu\n(trong đó: Sữa tươi TH 0.085 triệu, Thịt heo 0.186 triệu)';
+    const billRes = analyzeNoteMoney(billNote);
+    expect(billRes.netMillion).toBe(0.271);
+    expect(billRes.items).toHaveLength(3);
   });
 
   it('formats note date and time clearly for same day, same year, other year, and insert stamp', () => {

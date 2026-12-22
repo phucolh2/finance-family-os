@@ -24,8 +24,11 @@ export interface NoteMoneyAnalysis {
   shouldSuggestInlineExpense: boolean;
 }
 
+const NON_MONEY_DATE_RANGE_RE =
+  /(?:^|[\s(,.;:[\]])(?:ngày|mùng|mồng|từ|tháng)\s*[:#.-]?\s*(\d{1,2}\s*[-–~]\s*\d{1,2})(?![a-zA-Z\dđĐà-ỹÀ-Ỹ.,])/gi;
+
 const NON_MONEY_CONTEXT_BEFORE_RE =
-  /(?:^|[\s(,.;:[\]])(?:ngày|mùng|mồng|sao\s+kê|hạn(?:\s+cuối)?|tháng|năm|quý|tuần|thứ|lần|số|tầng|lầu|phòng|quận|lô|mã|hđ|stk|tk|sđt|sdt|bước|top|căn|từ|đến|tới)\s*[:#.-]?\s*(\d+(?:\s*[-–~]\s*\d+)?)(?![a-zA-Z\dđĐà-ỹÀ-Ỹ.]|\s*(?:k|ng|ngàn|ngan|tr|triệu|trieu|tỷ|ty|đ|vnd)(?![a-zA-Z\dđĐà-ỹÀ-Ỹ]))/gi;
+  /(?:^|[\s(,.;:[\]])(?:ngày|mùng|mồng|sao\s+kê|hạn(?:\s+cuối)?|tháng|năm|quý|tuần|thứ|lần|số|tầng|lầu|phòng|quận|lô|mã|hđ|stk|tk|sđt|sdt|bước|top|căn|từ|đến|tới)\s*[:#.-]?\s*(\d+)(?![a-zA-Z\dđĐà-ỹÀ-Ỹ.,]|\s*(?:k|ng|ngàn|ngan|tr|triệu|trieu|tỷ|ty|đ|vnd)(?![a-zA-Z\dđĐà-ỹÀ-Ỹ]))/gi;
 
 const NON_MONEY_COUNTER_AFTER_RE =
   /(?<![a-zA-Z\dđĐà-ỹÀ-Ỹ.])\d+(?:[.,]\d+)?\s*(?:thẻ|cái|chiếc|con|người|bé|cháu|tháng|năm|ngày|hôm|tuần|quý|giờ|tiếng|phút|ph|giây|lần|bữa|suất|hộp|lon|chai|gói|bịch|kg|ký|gam|lít|ml|cm|mm|km|tờ|cuốn|quyển|bộ|đôi|chục|phần|món|vé|chuyến|tầng|lầu|phòng|căn|%)(?![a-zA-Z\dđĐà-ỹÀ-Ỹ])/gi;
@@ -40,7 +43,7 @@ const TIME_H_RE =
 const TIME_COLON_RE = /\b\d{1,2}:\d{2}(?::\d{2})?\b/g;
 
 const SUB_BREAKDOWN_PREFIX_RE =
-  /(?<![a-zA-Z\dđĐà-ỹÀ-Ỹ])(?:trong\s+đó|gồm\s+có|bao\s+gồm|gồm|chi\s+tiết|riêng|cụ\s+thể)(?![a-zA-Z\dđĐà-ỹÀ-Ỹ])/i;
+  /(?<![a-zA-Z\dđĐà-ỹÀ-Ỹ])(?:trong\s+đó|gồm\s+có|bao\s+gồm|gồm|chi\s+tiết|riêng|cụ\s+thể|số\s+dư|so\s+du|sd(?:\s*cuối)?|balance)(?![a-zA-Z\dđĐà-ỹÀ-Ỹ])/i;
 
 const MULTIPLIER_EXPR_RE =
   /(?:([+-])\s*)?(\d+(?:\.\d+)?)\s*[x×*]\s*(\d+(?:\.\d+)?)\s*(k|ng|ngàn|ngan|tr|triệu|trieu|tỷ|ty|đ|d|vnd)?(?![a-zA-Z\dđĐà-ỹÀ-Ỹ])/gi;
@@ -49,7 +52,7 @@ const COMPOUND_UNIT_RE =
   /(?:([+-])\s*)?(\d+)(tr|triệu|trieu|tỷ|ty)(\d+)(k|ng|ngàn|ngan)?(?![a-zA-Z\dđĐà-ỹÀ-Ỹ])/gi;
 
 const VND_GROUPED_RE =
-  /(?:([+-])\s*)?(\d{1,3}(?:\.\d{3})+)\s*(đ|d|vnd)(?![a-zA-Z\dđĐà-ỹÀ-Ỹ])/gi;
+  /(?:([+-])\s*)?(?:(\d{1,3}(?:\.\d{3})+)\s*(đ|d|vnd)|(\d{1,3}(?:,\d{3})+)(?:\s*(đ|d|vnd))?)(?![a-zA-Z\dđĐà-ỹÀ-Ỹ])/gi;
 
 const STANDARD_UNIT_RE =
   /(?:([+-])\s*)?(\d+(?:\.\d+)?|\.\d+)(?:\s*(k|ng|ngàn|ngan|tr|triệu|trieu|tỷ|ty|đ|d|vnd)|(m))(?![a-zA-Z\dđĐà-ỹÀ-Ỹ])/gi;
@@ -112,6 +115,7 @@ function maskNonMoneySpans(text: string): string {
   applyMaskPattern(chars, snapshot1, NON_MONEY_COUNTER_AFTER_RE);
 
   const snapshot2 = chars.join('');
+  applyMaskPattern(chars, snapshot2, NON_MONEY_DATE_RANGE_RE, 1);
   applyMaskPattern(chars, snapshot2, NON_MONEY_CONTEXT_BEFORE_RE, 1);
 
   return chars.join('');
@@ -252,11 +256,13 @@ export function analyzeNoteMoney(rawText: string): NoteMoneyAnalysis {
     };
   });
 
-  // 3. Dot-grouped VND e.g. 250.000đ, 1.200.000 đ
+  // 3. Dot-grouped VND with unit (250.000đ) or comma-grouped VND (250,000 / 1,250,000 VND)
   claimMatches(VND_GROUPED_RE, (m) => {
     const sign = m[1] === '-' ? -1 : 1;
-    const vnd = Number(m[2].replace(/\./g, ''));
-    if (!Number.isFinite(vnd)) return null;
+    const rawGrouped = m[2] || m[4];
+    if (!rawGrouped) return null;
+    const vnd = Number(rawGrouped.replace(/[.,]/g, ''));
+    if (!Number.isFinite(vnd) || vnd <= 0) return null;
     return {
       amountMillion: sign * vnd * 0.000001,
       isCompoundOrVnd: true,
@@ -311,17 +317,19 @@ export function analyzeNoteMoney(rawText: string): NoteMoneyAnalysis {
     const entry = found[idx];
     const lineStart = rawText.lastIndexOf('\n', entry.start - 1) + 1;
 
-    // Inspect clause prefix since the start of the line or last clause separator
+    // Inspect sentence prefix on same line so "(trong đó: A 0.085, B 0.186)" marks every item inside as sub-breakdown
     const beforeInLine = rawText.slice(lineStart, entry.start);
-    const lastSep = Math.max(
-      beforeInLine.lastIndexOf('.'),
-      beforeInLine.lastIndexOf(';'),
-      beforeInLine.lastIndexOf(':'),
-      beforeInLine.lastIndexOf(',')
-    );
-    const clausePrefix = lastSep >= 0 ? beforeInLine.slice(lastSep + 1) : beforeInLine;
+    let lastSentenceSep = -1;
+    for (let c = 0; c < beforeInLine.length; c += 1) {
+      const ch = beforeInLine[c];
+      const nextCh = beforeInLine[c + 1] ?? '';
+      if (ch === ';' || (ch === '.' && (nextCh === '' || /\s/.test(nextCh)))) {
+        lastSentenceSep = c;
+      }
+    }
+    const sentencePrefix = lastSentenceSep >= 0 ? beforeInLine.slice(lastSentenceSep + 1) : beforeInLine;
 
-    const isSubBreakdown = items.length > 0 && SUB_BREAKDOWN_PREFIX_RE.test(clausePrefix);
+    const isSubBreakdown = items.length > 0 && SUB_BREAKDOWN_PREFIX_RE.test(sentencePrefix);
 
     items.push({
       id: `item_${idx}_${entry.start}`,

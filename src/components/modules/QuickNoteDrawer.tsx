@@ -13,6 +13,12 @@ import {
   ChevronUp,
   Search,
   RotateCcw,
+  Camera,
+  ImagePlus,
+  Loader2,
+  Send,
+  Sparkles,
+  KeyRound,
 } from 'lucide-react';
 import { useAppContext } from '../../context/AppContext';
 import { getActiveActor } from '../../config/familyMembers';
@@ -25,6 +31,12 @@ import {
   formatFullNoteTimestamp,
   formatTimestampInsertText,
 } from '../../utils/noteMoneyParser';
+import { getActiveGeminiApiKey } from '../../services/aiService';
+import {
+  scanReceiptImage,
+  type ScannedReceiptResult,
+  type ScanProgressInfo,
+} from '../../services/receiptScanner';
 import { HelpTooltip } from '../ui/HelpTooltip';
 import { PortalOverlay } from '../ui/Modal';
 import { LoveBurstOverlay, useLoveBurst } from '../ui/LoveBurstOverlay';
@@ -611,6 +623,9 @@ export const QuickNoteModal: React.FC<QuickNoteModalProps> = ({ isOpen, onClose 
     useQuickNotesState();
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const composeRef = useRef<HTMLTextAreaElement | null>(null);
+  const cameraInputRef = useRef<HTMLInputElement | null>(null);
+  const galleryInputRef = useRef<HTMLInputElement | null>(null);
+  const lastScannedFileRef = useRef<Blob | null>(null);
   const undoTimerRef = useRef<number | null>(null);
 
   const readSavedDraft = () => {
@@ -628,13 +643,38 @@ export const QuickNoteModal: React.FC<QuickNoteModalProps> = ({ isOpen, onClose 
       return 'amber';
     }
   };
+  const readEnterToSend = (): boolean => {
+    try {
+      return localStorage.getItem('family_quick_note_enter_send') === '1';
+    } catch {
+      return false;
+    }
+  };
 
   const [draft, setDraftState] = useState(readSavedDraft);
   const [color, setColorState] = useState<StickyColor>(readSavedColor);
+  const [enterToSend, setEnterToSendState] = useState<boolean>(readEnterToSend);
   const [searchQuery, setSearchQuery] = useState('');
   const [filterMode, setFilterMode] = useState<'all' | 'pinned'>('all');
   const [lastDeleted, setLastDeleted] = useState<QuickNoteItem | null>(null);
+
+  const [receiptPreviewUrl, setReceiptPreviewUrl] = useState<string | null>(null);
+  const [isScanningReceipt, setIsScanningReceipt] = useState(false);
+  const [scanProgress, setScanProgress] = useState<ScanProgressInfo | null>(null);
+  const [scanResult, setScanResult] = useState<ScannedReceiptResult | null>(null);
+  const [scanError, setScanError] = useState<string | null>(null);
+  const [isDraggingOver, setIsDraggingOver] = useState(false);
+  const [showKeyInput, setShowKeyInput] = useState(false);
+  const [geminiKeyInput, setGeminiKeyInput] = useState('');
+  const [hasGeminiKey, setHasGeminiKey] = useState(() => Boolean(getActiveGeminiApiKey()));
+
+  const draftRef = useRef(draft);
+  useEffect(() => {
+    draftRef.current = draft;
+  }, [draft]);
+
   const setDraft = useCallback((val: string) => {
+    draftRef.current = val;
     setDraftState(val);
     try {
       localStorage.setItem('family_quick_note_draft', val);
@@ -649,6 +689,17 @@ export const QuickNoteModal: React.FC<QuickNoteModalProps> = ({ isOpen, onClose 
     } catch {
       // ignore
     }
+  }, []);
+  const toggleEnterToSend = useCallback(() => {
+    setEnterToSendState((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('family_quick_note_enter_send', next ? '1' : '0');
+      } catch {
+        // ignore
+      }
+      return next;
+    });
   }, []);
   const { particles, triggerBurst } = useLoveBurst();
 
@@ -684,14 +735,69 @@ export const QuickNoteModal: React.FC<QuickNoteModalProps> = ({ isOpen, onClose 
     onClose();
   }, [onClose]);
 
+  const clearReceiptAttachment = useCallback(() => {
+    lastScannedFileRef.current = null;
+    setReceiptPreviewUrl(null);
+    setScanProgress(null);
+    setScanResult(null);
+    setScanError(null);
+  }, []);
+
+  const handleScanReceiptFile = useCallback(
+    async (file: Blob, preferredEngine: 'auto' | 'gemini' | 'offline_ocr' = 'auto') => {
+      lastScannedFileRef.current = file;
+      setIsScanningReceipt(true);
+      setScanError(null);
+      setScanResult(null);
+      setScanProgress({
+        stage: 'preparing',
+        percent: 5,
+        message: 'Đang chuẩn bị ảnh hóa đơn...',
+      });
+
+      try {
+        const { prepared, result } = await scanReceiptImage({
+          file,
+          preferredEngine,
+          onProgress: (info) => {
+            setScanProgress(info);
+          },
+        });
+        setReceiptPreviewUrl(prepared.previewDataUrl);
+        setScanResult(result);
+
+        const currentDraft = draftRef.current.trim();
+        if (!currentDraft) {
+          setDraft(result.formattedNote);
+        } else if (!currentDraft.includes(result.formattedNote)) {
+          setDraft(`${currentDraft}\n${result.formattedNote}`);
+        }
+      } catch (err) {
+        setScanError((err as Error)?.message || 'Không thể nhận diện hóa đơn từ ảnh này.');
+      } finally {
+        setIsScanningReceipt(false);
+        setScanProgress(null);
+      }
+    },
+    [setDraft]
+  );
+
+  const handleFileInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    void handleScanReceiptFile(file, 'auto');
+  };
+
   const commitDraft = useCallback(() => {
     if (addNote(draft, color)) {
       setDraft('');
+      clearReceiptAttachment();
       triggerBurst();
       return true;
     }
     return false;
-  }, [addNote, draft, color, setDraft, triggerBurst]);
+  }, [addNote, draft, color, setDraft, clearReceiptAttachment, triggerBurst]);
 
   const handleSubmit = (e: React.SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -778,10 +884,10 @@ export const QuickNoteModal: React.FC<QuickNoteModalProps> = ({ isOpen, onClose 
             <div className="min-w-0">
               <h3 className="text-sm sm:text-base font-serif font-bold text-family-text flex items-center gap-1.5 truncate">
                 <span>Sticky Notes Vợ Chồng ({notes.length})</span>
-                <HelpTooltip text="Giấy nhớ dán nhanh hai vợ chồng. Mỗi thẻ hiển thị rõ giờ & ngày, tự gợi ý tính tổng (triệu, tr, k, số âm), tự động lưu khi sửa và đồng bộ Cloud 5s. Phím tắt mở: Alt+N." />
+                <HelpTooltip text="Nhắn tin chi tiêu nhanh & nhận biết hóa đơn qua ảnh chụp hoặc hình ảnh. Hỗ trợ dán ảnh (Ctrl+V), chụp camera bill siêu thị/chuyển khoản (AI Gemini nếu có key hoặc OCR tiếng Việt miễn phí trên máy), tự gợi ý tính tổng & đồng bộ Cloud 5s. Phím tắt: Alt+N." />
               </h3>
               <p className="text-[10px] sm:text-[11px] text-family-textMuted truncate">
-                Hiển thị ngày giờ · Tự gợi ý tính tổng · Đồng bộ Cloud 5s
+                Nhắn tin · Quét ảnh/chụp hóa đơn · Tự gợi ý tổng
               </p>
             </div>
           </div>
@@ -822,26 +928,219 @@ export const QuickNoteModal: React.FC<QuickNoteModalProps> = ({ isOpen, onClose 
           </div>
         )}
 
-        {/* Unified Scrollable Body: Compose + Search/Filter + Sticky Cards */}
+        {/* Unified Scrollable Body: Compose + Receipt Scan + Search/Filter + Sticky Cards */}
         <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain pb-[max(1rem,env(safe-area-inset-bottom))]">
-          {/* Compose New Sticky Note */}
+          {/* Compose New Sticky Note / Chat + Receipt Photo Scanner */}
           <form onSubmit={handleSubmit} className="p-3.5 sm:p-4 border-b border-stone-200/70 bg-white/75">
-            <div className={`rounded-2xl border p-3 transition-colors ${STICKY_COLORS[color].card}`}>
+            <div
+              onDragOver={(e) => {
+                e.preventDefault();
+                setIsDraggingOver(true);
+              }}
+              onDragLeave={() => { setIsDraggingOver(false); }}
+              onDrop={(e) => {
+                e.preventDefault();
+                setIsDraggingOver(false);
+                const droppedFile = Array.from(e.dataTransfer.files).find((f) =>
+                  f.type.startsWith('image/')
+                );
+                if (droppedFile) {
+                  void handleScanReceiptFile(droppedFile, 'auto');
+                }
+              }}
+              className={`rounded-2xl border p-3 transition-colors ${STICKY_COLORS[color].card} ${
+                isDraggingOver ? 'ring-2 ring-amber-500 border-amber-500' : ''
+              }`}
+            >
+              {/* Hidden accessible file inputs for phone rear camera & image gallery */}
+              <input
+                ref={cameraInputRef}
+                type="file"
+                accept="image/*"
+                capture="environment"
+                onChange={handleFileInputChange}
+                aria-label="Chụp ảnh hóa đơn bằng camera"
+                className="sr-only"
+              />
+              <input
+                ref={galleryInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handleFileInputChange}
+                aria-label="Chọn hình ảnh hóa đơn"
+                className="sr-only"
+              />
+
               <textarea
                 ref={composeRef}
                 rows={2}
                 value={draft}
                 onChange={(e) => { setDraft(e.target.value); }}
+                onPaste={(e) => {
+                  const items = Array.from(e.clipboardData?.items || []);
+                  const imageItem = items.find((it) => it.type.startsWith('image/'));
+                  const imageFile = imageItem?.getAsFile();
+                  if (imageFile) {
+                    e.preventDefault();
+                    void handleScanReceiptFile(imageFile, 'auto');
+                  }
+                }}
                 onKeyDown={(e) => {
+                  if (e.nativeEvent.isComposing) return;
                   if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                    e.preventDefault();
+                    commitDraft();
+                  } else if (enterToSend && e.key === 'Enter' && !e.shiftKey) {
                     e.preventDefault();
                     commitDraft();
                   }
                 }}
-                placeholder="Viết giấy nhớ mới... (VD: Chiều nhớ mua sữa cho con, tối chuyển 2 triệu tiền điện)"
+                placeholder="Nhắn ghi chú chi tiêu hoặc dán/chụp ảnh hóa đơn (Ctrl+V)... VD: 85k ăn trưa"
                 aria-label="Viết giấy nhớ mới"
                 className="w-full bg-transparent resize-none text-base sm:text-sm font-medium leading-relaxed focus:outline-none placeholder:opacity-55"
               />
+
+              {/* Receipt Image Preview & Scanner Feedback */}
+              {(receiptPreviewUrl || isScanningReceipt || scanResult || scanError) && (
+                <div
+                  role="status"
+                  aria-live="polite"
+                  className="mt-2 p-2.5 rounded-xl bg-white/80 border border-black/10 space-y-2"
+                >
+                  <div className="flex items-start gap-2.5">
+                    {receiptPreviewUrl && (
+                      <img
+                        src={receiptPreviewUrl}
+                        alt="Ảnh hóa đơn vừa chọn"
+                        className="w-14 h-14 rounded-lg object-cover border border-black/10 shrink-0"
+                      />
+                    )}
+                    <div className="flex-1 min-w-0 space-y-1">
+                      {isScanningReceipt && (
+                        <>
+                          <div className="flex items-center gap-1.5 text-xs font-bold text-amber-800">
+                            <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                            <span className="truncate">
+                              {scanProgress?.message || 'Đang nhận diện hóa đơn...'}
+                            </span>
+                          </div>
+                          <div className="w-full h-1.5 rounded-full bg-amber-100 overflow-hidden">
+                            <div
+                              className="h-full bg-amber-500 transition-all duration-200"
+                              style={{ width: `${Math.max(10, scanProgress?.percent || 20)}%` }}
+                            />
+                          </div>
+                        </>
+                      )}
+
+                      {!isScanningReceipt && scanResult && (
+                        <>
+                          <div className="flex items-center gap-1.5 flex-wrap text-[11px]">
+                            <span
+                              className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md font-bold ${
+                                scanResult.engine === 'gemini'
+                                  ? 'bg-indigo-100 text-indigo-800'
+                                  : 'bg-emerald-100 text-emerald-800'
+                              }`}
+                            >
+                              {scanResult.engine === 'gemini' ? (
+                                <>
+                                  <Sparkles className="w-3 h-3" /> Gemini AI
+                                </>
+                              ) : (
+                                <>OCR Miễn phí</>
+                              )}
+                            </span>
+                            <span className="font-bold text-family-text truncate">
+                              {scanResult.merchant}
+                              {scanResult.totalMillion > 0
+                                ? ` · ${formatTableMoneyVNDMillion(scanResult.totalMillion)}`
+                                : ' · Không thấy rõ tổng tiền'}
+                            </span>
+                          </div>
+                          {scanResult.fallbackReason && (
+                            <p className="text-[10px] text-amber-800/80">
+                              AI tạm bận nên đã quét bằng OCR miễn phí trên máy. Bạn kiểm tra lại số trước khi gửi nhé!
+                            </p>
+                          )}
+                          <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
+                            {lastScannedFileRef.current && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const file = lastScannedFileRef.current;
+                                  if (!file) return;
+                                  const nextEngine =
+                                    scanResult.engine === 'gemini' ? 'offline_ocr' : hasGeminiKey ? 'gemini' : 'offline_ocr';
+                                  void handleScanReceiptFile(file, nextEngine);
+                                }}
+                                className="px-2 py-0.5 rounded-md bg-black/8 hover:bg-black/14 text-[10px] font-semibold cursor-pointer"
+                              >
+                                Quét lại ({scanResult.engine === 'gemini' ? 'OCR' : hasGeminiKey ? 'AI' : 'OCR'})
+                              </button>
+                            )}
+                            {!hasGeminiKey && (
+                              <button
+                                type="button"
+                                onClick={() => { setShowKeyInput((prev) => !prev); }}
+                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[10px] font-semibold cursor-pointer"
+                              >
+                                <KeyRound className="w-3 h-3" /> Gắn Gemini Key miễn phí
+                              </button>
+                            )}
+                          </div>
+                        </>
+                      )}
+
+                      {!isScanningReceipt && scanError && (
+                        <div className="text-xs text-rose-700 font-semibold">
+                          {scanError}
+                        </div>
+                      )}
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={clearReceiptAttachment}
+                      aria-label="Xóa ảnh hóa đơn đính kèm"
+                      className="p-1.5 rounded-lg text-stone-400 hover:text-stone-700 hover:bg-black/8 cursor-pointer shrink-0"
+                      title="Bỏ ảnh hóa đơn"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+
+                  {showKeyInput && !hasGeminiKey && (
+                    <div className="pt-2 border-t border-black/10 flex flex-wrap sm:flex-nowrap items-center gap-1.5">
+                      <input
+                        type="password"
+                        value={geminiKeyInput}
+                        onChange={(e) => { setGeminiKeyInput(e.target.value); }}
+                        placeholder="Dán Gemini API Key miễn phí (aistudio.google.com)..."
+                        className="flex-1 min-w-[180px] h-9 sm:h-7 px-2.5 rounded-lg border border-indigo-200 bg-white text-base sm:text-[11px] focus:outline-none focus:border-indigo-400"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const trimmed = geminiKeyInput.trim();
+                          if (!trimmed) return;
+                          localStorage.setItem('gemini_api_key', trimmed);
+                          setHasGeminiKey(true);
+                          setGeminiKeyInput('');
+                          setShowKeyInput(false);
+                          if (lastScannedFileRef.current) {
+                            void handleScanReceiptFile(lastScannedFileRef.current, 'gemini');
+                          }
+                        }}
+                        className="h-9 sm:h-7 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-[11px] font-bold cursor-pointer"
+                      >
+                        Lưu & Quét AI
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+
               {draftAnalysis.shouldSuggest && (
                 <div className="mt-1.5 pt-1.5 border-t border-black/10 flex items-center gap-1.5 flex-wrap text-xs sm:text-[11px]">
                   <Calculator className="w-3.5 h-3.5 sm:w-3 sm:h-3 opacity-70 shrink-0" />
@@ -862,7 +1161,7 @@ export const QuickNoteModal: React.FC<QuickNoteModalProps> = ({ isOpen, onClose 
                 </div>
               )}
               <div className="flex flex-wrap items-center justify-between gap-2 pt-2 mt-1.5 border-t border-black/10">
-                <div className="flex items-center gap-2 sm:gap-1.5">
+                <div className="flex flex-wrap items-center gap-1.5">
                   {(Object.keys(STICKY_COLORS) as StickyColor[]).map((c) => (
                     <button
                       key={c}
@@ -878,21 +1177,56 @@ export const QuickNoteModal: React.FC<QuickNoteModalProps> = ({ isOpen, onClose 
                   <button
                     type="button"
                     onClick={handleInsertTimestamp}
-                    className="ml-1 min-h-[34px] sm:min-h-[28px] inline-flex items-center gap-1 px-2.5 sm:px-2 py-1 sm:py-0.5 rounded-xl sm:rounded-lg bg-black/8 hover:bg-black/14 text-xs sm:text-[10px] font-semibold transition-colors cursor-pointer"
+                    className="ml-0.5 min-h-[36px] sm:min-h-[28px] inline-flex items-center gap-1 px-2.5 sm:px-2 py-1 sm:py-0.5 rounded-xl sm:rounded-lg bg-black/8 hover:bg-black/14 text-xs sm:text-[10px] font-semibold transition-colors cursor-pointer"
                     title="Chèn ngày giờ hiện tại vào nội dung ghi chú"
                     aria-label="Chèn ngày giờ hiện tại"
                   >
                     <Clock className="w-3.5 h-3.5 sm:w-3 sm:h-3 shrink-0" />
                     <span>Ngày giờ</span>
                   </button>
+                  <button
+                    type="button"
+                    disabled={isScanningReceipt}
+                    onClick={() => { cameraInputRef.current?.click(); }}
+                    className="min-h-[36px] sm:min-h-[28px] inline-flex items-center gap-1 px-2.5 sm:px-2 py-1 sm:py-0.5 rounded-xl sm:rounded-lg bg-amber-900/10 hover:bg-amber-900/18 disabled:opacity-50 text-xs sm:text-[10px] font-bold transition-colors cursor-pointer"
+                    title="Chụp ảnh hóa đơn / bill chuyển khoản bằng camera"
+                    aria-label="Chụp hóa đơn"
+                  >
+                    <Camera className="w-3.5 h-3.5 sm:w-3 sm:h-3 shrink-0" />
+                    <span>Chụp bill</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isScanningReceipt}
+                    onClick={() => { galleryInputRef.current?.click(); }}
+                    className="min-h-[36px] sm:min-h-[28px] inline-flex items-center gap-1 px-2.5 sm:px-2 py-1 sm:py-0.5 rounded-xl sm:rounded-lg bg-amber-900/10 hover:bg-amber-900/18 disabled:opacity-50 text-xs sm:text-[10px] font-bold transition-colors cursor-pointer"
+                    title="Chọn ảnh hóa đơn hoặc ảnh chụp chuyển khoản (hoặc dán Ctrl+V)"
+                    aria-label="Chọn ảnh hóa đơn"
+                  >
+                    <ImagePlus className="w-3.5 h-3.5 sm:w-3 sm:h-3 shrink-0" />
+                    <span>Ảnh bill</span>
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={enterToSend}
+                    onClick={toggleEnterToSend}
+                    className={`hidden sm:inline-flex min-h-[28px] items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-semibold transition-colors cursor-pointer border ${
+                      enterToSend
+                        ? 'bg-family-text text-white border-family-text'
+                        : 'bg-white/50 text-black/65 border-black/15 hover:bg-white/80'
+                    }`}
+                    title="Bật để nhấn Enter gửi nhanh như nhắn tin (tắt nếu muốn Enter xuống dòng nhiều mục)"
+                  >
+                    <span>Enter gửi</span>
+                  </button>
                 </div>
                 <button
                   type="submit"
-                  disabled={!draft.trim()}
-                  className="min-h-[40px] sm:min-h-[34px] px-4 sm:px-3.5 py-1.5 rounded-xl bg-family-text hover:bg-black disabled:opacity-40 text-white text-xs font-bold flex items-center gap-1 transition cursor-pointer ml-auto"
+                  disabled={!draft.trim() || isScanningReceipt}
+                  className="min-h-[40px] sm:min-h-[34px] px-4 sm:px-3.5 py-1.5 rounded-xl bg-family-text hover:bg-black disabled:opacity-40 text-white text-xs font-bold flex items-center gap-1.5 transition cursor-pointer ml-auto"
                 >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>Dán giấy nhớ</span>
+                  <Send className="w-3.5 h-3.5" />
+                  <span>Gửi note</span>
                 </button>
               </div>
             </div>
