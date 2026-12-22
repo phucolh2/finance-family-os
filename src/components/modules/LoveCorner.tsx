@@ -789,28 +789,32 @@ export const LoveCorner: React.FC<LoveCornerProps> = ({ isHidden = false, varian
 
       <PortalOverlay
         isOpen={isOpen}
-        onClose={() => setIsOpen(false)}
+        onClose={() => { setIsOpen(false); }}
         zIndexClass="z-[100]"
         backdropClassName="bg-slate-900/40 backdrop-blur-[2px] print:hidden"
-        containerClassName="flex items-center justify-center p-0 md:p-6 lg:p-8 print:hidden"
+        containerClassName="flex items-end md:items-center justify-center p-0 md:p-6 lg:p-8 print:hidden"
       >
         {({ panelAnimClass }) => (
           <div 
-            className={`relative z-10 bg-[#fcfaf9] w-full h-[100dvh] md:h-full md:rounded-[2rem] shadow-2xl flex flex-col lg:flex-row overflow-hidden ${panelAnimClass}`}
-            onClick={(e) => e.stopPropagation()}
+            style={{ touchAction: 'auto' }}
+            className={`relative z-10 bg-[#fcfaf9] w-full h-[min(93dvh,calc(100dvh-env(safe-area-inset-top,0px)-0.75rem))] md:h-full rounded-t-3xl md:rounded-[2rem] shadow-2xl flex flex-col lg:flex-row overflow-hidden pb-[env(safe-area-inset-bottom,0px)] ${panelAnimClass}`}
+            onClick={(e) => { e.stopPropagation(); }}
           >
-            {/* Mobile Header with Tabs */}
-            <div className="lg:hidden flex flex-col bg-white/95 backdrop-blur-md border-b border-pink-100/60 sticky top-0 z-30 shadow-sm shrink-0">
-               <div className="flex items-center justify-between p-4 pb-2">
-                 <div>
-                   <h2 className="text-xl font-serif font-bold bg-clip-text text-transparent bg-gradient-to-r from-pink-500 to-rose-400">Góc Yêu Thương</h2>
-                   <p className="text-xs font-medium text-pink-400/80">Không gian lãng mạn của hai ta ✨</p>
+            {/* Mobile Header with Tabs (Isolated at top z-40 above board cards) */}
+            <div className="lg:hidden flex flex-col bg-white/95 backdrop-blur-md border-b border-pink-100/60 z-40 shadow-sm shrink-0">
+               <div className="flex items-center justify-between gap-2 px-4 pt-3 pb-2">
+                 <div className="min-w-0">
+                   <h2 className="text-lg font-serif font-bold bg-clip-text text-transparent bg-gradient-to-r from-pink-500 to-rose-400 truncate">Góc Yêu Thương</h2>
+                   <p className="text-xs font-medium text-pink-400/80 truncate">Không gian lãng mạn của hai ta ✨</p>
                  </div>
-                 <button 
-                   onClick={() => setIsOpen(false)}
-                   className="p-2 rounded-full hover:bg-pink-50 text-pink-600 transition-colors"
+                 <button
+                   type="button"
+                   onClick={() => { setIsOpen(false); }}
+                   aria-label="Đóng Góc Yêu Thương"
+                   className="inline-flex items-center gap-1 min-h-[44px] px-3 py-2 rounded-full bg-pink-50 hover:bg-pink-100 active:scale-95 text-pink-600 font-bold text-xs border border-pink-200/80 transition-colors cursor-pointer shrink-0 relative z-50 touch-manipulation"
                  >
-                   <X className="w-6 h-6" />
+                   <X className="w-5 h-5" />
+                   <span>Đóng</span>
                  </button>
                </div>
                
@@ -844,8 +848,10 @@ export const LoveCorner: React.FC<LoveCornerProps> = ({ isHidden = false, varian
                     <p className="text-sm font-medium text-pink-400/80 mt-1">Không gian lãng mạn của hai ta ✨</p>
                   </div>
                   <button 
-                    onClick={() => setIsOpen(false)}
-                    className="p-2 rounded-full hover:bg-pink-50 text-pink-600 transition-colors"
+                    type="button"
+                    aria-label="Đóng Góc Yêu Thương"
+                    onClick={() => { setIsOpen(false); }}
+                    className="p-2 rounded-full hover:bg-pink-50 text-pink-600 transition-colors cursor-pointer"
                   >
                     <X className="w-6 h-6" />
                   </button>
@@ -1192,7 +1198,7 @@ export const LoveCorner: React.FC<LoveCornerProps> = ({ isHidden = false, varian
             </div>
 
             {/* RIGHT PANEL: WALL / PINBOARD OF LOVE */}
-            <div className={`flex-1 overflow-auto p-4 sm:p-6 lg:p-10 relative bg-[#fcfaf9] ${mobileTab === 'wall' ? 'flex-1 flex flex-col' : 'hidden lg:flex lg:flex-col'}`}>
+            <div className={`flex-1 min-h-0 overflow-auto p-4 sm:p-6 lg:p-10 relative z-10 bg-[#fcfaf9] ${mobileTab === 'wall' ? 'flex-1 flex flex-col' : 'hidden lg:flex lg:flex-col'}`}>
                {/* Corkboard / Pinboard subtle background pattern */}
                <div 
                  className="absolute inset-0 pointer-events-none opacity-40"
