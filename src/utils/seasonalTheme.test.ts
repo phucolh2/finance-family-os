@@ -40,6 +40,7 @@ describe('seasonalTheme utilities', () => {
   });
 
   it('persists valid preferences safely including festive tier and pointerMagic', () => {
+    expect(DEFAULT_SEASONAL_PREFS.mode).toBe('off');
     expect(readSeasonalPreferences()).toEqual(DEFAULT_SEASONAL_PREFS);
 
     writeSeasonalPreferences({

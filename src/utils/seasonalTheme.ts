@@ -32,7 +32,7 @@ export const SEASONAL_CHANGE_EVENT = 'family-os:season-change';
 export const SEASONAL_BURST_EVENT = 'family-os:season-burst';
 
 export const DEFAULT_SEASONAL_PREFS: SeasonalPreferences = {
-  mode: 'auto',
+  mode: 'off',
   intensity: 'lively',
   paused: false,
   pointerMagic: true,

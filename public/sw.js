@@ -1,5 +1,5 @@
 // Service Worker for Finance Family OS
-const CACHE_NAME = 'family-os-cache-v2';
+const CACHE_NAME = 'family-os-cache-v3';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
